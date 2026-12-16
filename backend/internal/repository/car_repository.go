@@ -139,57 +139,50 @@ func (r *carRepository) GetStatus(ctx context.Context, carID int16) (*model.CarS
 		rangeColumn = "rated_battery_range_km"
 	}
 
-	rangeQuery := fmt.Sprintf(`
-		SELECT COALESCE(
-			(SELECT %s FROM positions
-				WHERE car_id = $1 AND ideal_battery_range_km IS NOT NULL
-				ORDER BY date DESC LIMIT 1),
-			(SELECT c.%s FROM charges c
-				JOIN charging_processes p ON p.id = c.charging_process_id
-				WHERE p.car_id = $1 ORDER BY c.date DESC LIMIT 1),
-			0
-		) as range_km
+	// A parked position may predate the latest charge. Compare timestamps
+	// across both sources instead of preferring any non-null position.
+	status.RangeUnit = unitOfLength
+	latestQuery := fmt.Sprintf(`
+		SELECT date, battery_level, range_km FROM (
+			(SELECT date, battery_level, %s AS range_km
+			 FROM positions WHERE car_id=$1 AND battery_level IS NOT NULL
+			 ORDER BY date DESC LIMIT 1)
+			UNION ALL
+			(SELECT c.date, c.battery_level, c.%s AS range_km
+			 FROM charges c JOIN charging_processes p ON p.id=c.charging_process_id
+			 WHERE p.car_id=$1 AND c.battery_level IS NOT NULL
+			 ORDER BY c.date DESC LIMIT 1)
+		) samples ORDER BY date DESC LIMIT 1
 	`, rangeColumn, rangeColumn)
-	var rangeKm float64
-	if err := r.db.GetContext(ctx, &rangeKm, rangeQuery, carID); err == nil {
-		// 根据单位转换
+	var rangeKm sql.NullFloat64
+	err = r.db.QueryRowxContext(ctx, latestQuery, carID).Scan(&status.BatteryTime, &status.BatteryLevel, &rangeKm)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, err
+	}
+	status.HasBattery = err == nil
+	status.HasRange = rangeKm.Valid
+	if rangeKm.Valid {
+		status.IdealRange = rangeKm.Float64
 		if unitOfLength == "mi" {
-			status.IdealRange = rangeKm * 0.621371
-		} else {
-			status.IdealRange = rangeKm
+			status.IdealRange *= 0.621371
 		}
 	}
 
-	// 获取电池电量（从 positions 和 charges 表联合查询）
-	batteryQuery := `
-		SELECT COALESCE(
-			(SELECT battery_level FROM positions
-				WHERE car_id = $1 AND ideal_battery_range_km IS NOT NULL
-				ORDER BY date DESC LIMIT 1),
-			(SELECT c.battery_level FROM charges c
-				JOIN charging_processes p ON p.id = c.charging_process_id
-				WHERE p.car_id = $1 ORDER BY c.date DESC LIMIT 1)
-		) as battery_level
-	`
-	var batteryLevel sql.NullInt64
-	if err := r.db.GetContext(ctx, &batteryLevel, batteryQuery, carID); err == nil && batteryLevel.Valid {
-		status.BatteryLevel = int(batteryLevel.Int64)
-	}
-
 	// 获取最新位置信息
+	// Haversine on just the latest row keeps location available without PostGIS.
 	positionQuery := `
 		SELECT
 			p.latitude, p.longitude, p.odometer, p.ideal_battery_range_km,
 			p.est_battery_range_km, p.rated_battery_range_km, p.usable_battery_level,
 			p.inside_temp, p.outside_temp, p.is_climate_on,
 			g.name as geofence_name
-		FROM positions p
-		LEFT JOIN geofences g ON ST_Contains(
-			ST_Buffer(ST_SetSRID(ST_MakePoint(g.longitude, g.latitude), 4326)::geography, g.radius)::geometry,
-			ST_SetSRID(ST_MakePoint(p.longitude, p.latitude), 4326)
-		)
-		WHERE p.car_id = $1
-		ORDER BY p.date DESC
+		FROM (SELECT * FROM positions WHERE car_id = $1 ORDER BY date DESC LIMIT 1) p
+		LEFT JOIN geofences g ON
+			POWER(SIN(RADIANS((g.latitude-p.latitude)/2)),2) +
+			COS(RADIANS(p.latitude))*COS(RADIANS(g.latitude))*
+			POWER(SIN(RADIANS((g.longitude-p.longitude)/2)),2)
+			<= POWER(SIN(g.radius::float8 / 12742000),2)
+		ORDER BY g.radius ASC
 		LIMIT 1
 	`
 	var pos struct {

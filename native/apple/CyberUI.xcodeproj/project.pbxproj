@@ -1,0 +1,547 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		113A834E544009A2CA108D98 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0E1304BE5DD1FC320F966EB5 /* Assets.xcassets */; };
+		179E7E99D7CD1789E2EEEF5C /* VehicleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D42EE4E3D058226E8B4A3506 /* VehicleScene.swift */; };
+		192A7585CF0103EF186F7B5B /* vehicle-cybertruck.json in Resources */ = {isa = PBXBuildFile; fileRef = E5C055F5E0CE54FCBD5B34B9 /* vehicle-cybertruck.json */; };
+		2D8A4FF40996B519AB45ED6A /* WebAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C5A721A822DBA60BBCC51F /* WebAssets.swift */; };
+		4E1C769DA606B2817920D49A /* vehicle-highland.json in Resources */ = {isa = PBXBuildFile; fileRef = 15673BC839EF8F18BA7B4492 /* vehicle-highland.json */; };
+		55BF67D28C23A73E1F59606F /* CyberUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B0F31C3431C82BCEA577883 /* CyberUI.swift */; };
+		6EF00A60C82A4265C17D6788 /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A7D73B450049FFAC54FF7A /* Glance.swift */; };
+		8BC9FC53FDA354AC981400D3 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F94242E3F987B74BB3EE46 /* WatchApp.swift */; };
+		8DA6B78373D2A64F22C5D35E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3F09B38C2AF8568D23BF60D4 /* Assets.xcassets */; };
+		9985C40420B842E5B8A951DD /* vehicle-modelx.json in Resources */ = {isa = PBXBuildFile; fileRef = 533E3E094F4552882F8D4DB7 /* vehicle-modelx.json */; };
+		9A8A973819DCB359CDB31291 /* vehicle-model3.json in Resources */ = {isa = PBXBuildFile; fileRef = E1AAE85C757EDDCDBFFF97B5 /* vehicle-model3.json */; };
+		AE8C1142EDC2084C76EBAB03 /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A7D73B450049FFAC54FF7A /* Glance.swift */; };
+		BB6C5BACBCEE6F3C1891C517 /* vehicle-semi.json in Resources */ = {isa = PBXBuildFile; fileRef = E6474DC6B5F238843B47460D /* vehicle-semi.json */; };
+		C10DFC10E1565EEBD8A9B129 /* vehicle-juniper.json in Resources */ = {isa = PBXBuildFile; fileRef = 6904B198D57EE81031582C72 /* vehicle-juniper.json */; };
+		D2FED2A351CF5E2D82B228DF /* vehicle-models.json in Resources */ = {isa = PBXBuildFile; fileRef = AEFD02E724BD74CFB3EDAB1B /* vehicle-models.json */; };
+		D501AF69BBD1E9ABAAB9941D /* CyberUIWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A1B4CEAE48D51E80106397D3 /* CyberUIWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DC5EE5301B21902CF6EB3CDD /* vehicle-modelyl.json in Resources */ = {isa = PBXBuildFile; fileRef = 7B9F30EAFB9391EC6C980A6B /* vehicle-modelyl.json */; };
+		DED61E6B584175AFE5FC1D13 /* WristBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0894BCB0029C7B13750DA38 /* WristBoard.swift */; };
+		E92AEFB302177338E93F2B1F /* CREDITS.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3E4400F710A815BADFFDF073 /* CREDITS.txt */; };
+		EBA76CCC016B3250CBB60F75 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF3CCF4FFFFAAEA0299CA9C4 /* PhoneLink.swift */; };
+		F91702DD22BC29F850222388 /* vehicle-roadster.json in Resources */ = {isa = PBXBuildFile; fileRef = 67B3F1BB7123326EFB36A318 /* vehicle-roadster.json */; };
+		F9A509D3E7B21CC72E918CBB /* VEHICLE-MIT.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1E224E733775E6F2ADB9BBD3 /* VEHICLE-MIT.txt */; };
+		FD4381AD2340389622E480A1 /* vehicle-modely.json in Resources */ = {isa = PBXBuildFile; fileRef = 69D9063F02688DC38B7CE44E /* vehicle-modely.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		8CB8D8EA685B60EAC6EFBA74 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3A6BCB73330E16783FC3E857 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 884CD194355965CAEF07FBD8;
+			remoteInfo = CyberUIWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		8EC0B649FEB612010CFF6BE2 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				D501AF69BBD1E9ABAAB9941D /* CyberUIWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		02A7D73B450049FFAC54FF7A /* Glance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glance.swift; sourceTree = "<group>"; };
+		0E1304BE5DD1FC320F966EB5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		15673BC839EF8F18BA7B4492 /* vehicle-highland.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-highland.json"; sourceTree = "<group>"; };
+		19F94242E3F987B74BB3EE46 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		1D32484F2512E3CEEB2CE88B /* CyberUI.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CyberUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E224E733775E6F2ADB9BBD3 /* VEHICLE-MIT.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "VEHICLE-MIT.txt"; sourceTree = "<group>"; };
+		2B0F31C3431C82BCEA577883 /* CyberUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyberUI.swift; sourceTree = "<group>"; };
+		372A40BEA4C28C295AB47885 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3E4400F710A815BADFFDF073 /* CREDITS.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = CREDITS.txt; sourceTree = "<group>"; };
+		3F09B38C2AF8568D23BF60D4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		533E3E094F4552882F8D4DB7 /* vehicle-modelx.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-modelx.json"; sourceTree = "<group>"; };
+		56C5A721A822DBA60BBCC51F /* WebAssets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAssets.swift; sourceTree = "<group>"; };
+		67B3F1BB7123326EFB36A318 /* vehicle-roadster.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-roadster.json"; sourceTree = "<group>"; };
+		6904B198D57EE81031582C72 /* vehicle-juniper.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-juniper.json"; sourceTree = "<group>"; };
+		69D9063F02688DC38B7CE44E /* vehicle-modely.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-modely.json"; sourceTree = "<group>"; };
+		7B9F30EAFB9391EC6C980A6B /* vehicle-modelyl.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-modelyl.json"; sourceTree = "<group>"; };
+		A1B4CEAE48D51E80106397D3 /* CyberUIWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CyberUIWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AEFD02E724BD74CFB3EDAB1B /* vehicle-models.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-models.json"; sourceTree = "<group>"; };
+		D42EE4E3D058226E8B4A3506 /* VehicleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleScene.swift; sourceTree = "<group>"; };
+		E0FC3374A2B40CF43CF56D33 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E1AAE85C757EDDCDBFFF97B5 /* vehicle-model3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-model3.json"; sourceTree = "<group>"; };
+		E5C055F5E0CE54FCBD5B34B9 /* vehicle-cybertruck.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-cybertruck.json"; sourceTree = "<group>"; };
+		E6474DC6B5F238843B47460D /* vehicle-semi.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "vehicle-semi.json"; sourceTree = "<group>"; };
+		F0894BCB0029C7B13750DA38 /* WristBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WristBoard.swift; sourceTree = "<group>"; };
+		FF3CCF4FFFFAAEA0299CA9C4 /* PhoneLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		594031F4CADAA186B7C1EB79 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				02A7D73B450049FFAC54FF7A /* Glance.swift */,
+				56C5A721A822DBA60BBCC51F /* WebAssets.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		95FBEADC30CAC3F40C0E9F10 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1D32484F2512E3CEEB2CE88B /* CyberUI.app */,
+				A1B4CEAE48D51E80106397D3 /* CyberUIWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A4F41EE72DEA891E06206D63 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				0E1304BE5DD1FC320F966EB5 /* Assets.xcassets */,
+				2B0F31C3431C82BCEA577883 /* CyberUI.swift */,
+				E0FC3374A2B40CF43CF56D33 /* Info.plist */,
+				FF3CCF4FFFFAAEA0299CA9C4 /* PhoneLink.swift */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		AE2E4B7C0BBB64807693970A /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				3F09B38C2AF8568D23BF60D4 /* Assets.xcassets */,
+				372A40BEA4C28C295AB47885 /* Info.plist */,
+				D42EE4E3D058226E8B4A3506 /* VehicleScene.swift */,
+				19F94242E3F987B74BB3EE46 /* WatchApp.swift */,
+				F0894BCB0029C7B13750DA38 /* WristBoard.swift */,
+				D2B950BE411D1E1850C15F3F /* Resources */,
+			);
+			path = Watch;
+			sourceTree = "<group>";
+		};
+		B0EC9EC3FEE41410322DF2A5 = {
+			isa = PBXGroup;
+			children = (
+				A4F41EE72DEA891E06206D63 /* iOS */,
+				594031F4CADAA186B7C1EB79 /* Shared */,
+				AE2E4B7C0BBB64807693970A /* Watch */,
+				95FBEADC30CAC3F40C0E9F10 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D2B950BE411D1E1850C15F3F /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3E4400F710A815BADFFDF073 /* CREDITS.txt */,
+				E5C055F5E0CE54FCBD5B34B9 /* vehicle-cybertruck.json */,
+				15673BC839EF8F18BA7B4492 /* vehicle-highland.json */,
+				6904B198D57EE81031582C72 /* vehicle-juniper.json */,
+				1E224E733775E6F2ADB9BBD3 /* VEHICLE-MIT.txt */,
+				E1AAE85C757EDDCDBFFF97B5 /* vehicle-model3.json */,
+				AEFD02E724BD74CFB3EDAB1B /* vehicle-models.json */,
+				533E3E094F4552882F8D4DB7 /* vehicle-modelx.json */,
+				69D9063F02688DC38B7CE44E /* vehicle-modely.json */,
+				7B9F30EAFB9391EC6C980A6B /* vehicle-modelyl.json */,
+				67B3F1BB7123326EFB36A318 /* vehicle-roadster.json */,
+				E6474DC6B5F238843B47460D /* vehicle-semi.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8102941C021EB0FF4F42710E /* CyberUI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B77A59C0E509039E30BC7EAD /* Build configuration list for PBXNativeTarget "CyberUI" */;
+			buildPhases = (
+				50F8A67B86DB4E366C4D94A2 /* Sources */,
+				3AF1A51F3E5307F46D792998 /* Resources */,
+				8EC0B649FEB612010CFF6BE2 /* Embed Watch Content */,
+				06FE1AAB3668CD808F85787E /* Embed CyberUI web application */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				384B3D91633BCE6F66C5E940 /* PBXTargetDependency */,
+			);
+			name = CyberUI;
+			packageProductDependencies = (
+			);
+			productName = CyberUI;
+			productReference = 1D32484F2512E3CEEB2CE88B /* CyberUI.app */;
+			productType = "com.apple.product-type.application";
+		};
+		884CD194355965CAEF07FBD8 /* CyberUIWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 375EA074785A3813229E43EF /* Build configuration list for PBXNativeTarget "CyberUIWatch" */;
+			buildPhases = (
+				FF6F06DC7466F4FE07E302EB /* Sources */,
+				F3FBEF90D2E412F8B5A66E4E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CyberUIWatch;
+			packageProductDependencies = (
+			);
+			productName = CyberUIWatch;
+			productReference = A1B4CEAE48D51E80106397D3 /* CyberUIWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3A6BCB73330E16783FC3E857 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					8102941C021EB0FF4F42710E = {
+						ProvisioningStyle = Automatic;
+					};
+					884CD194355965CAEF07FBD8 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 24CC04AE069FDD0F29EAAB5B /* Build configuration list for PBXProject "CyberUI" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = B0EC9EC3FEE41410322DF2A5;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 95FBEADC30CAC3F40C0E9F10 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8102941C021EB0FF4F42710E /* CyberUI */,
+				884CD194355965CAEF07FBD8 /* CyberUIWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3AF1A51F3E5307F46D792998 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				113A834E544009A2CA108D98 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F3FBEF90D2E412F8B5A66E4E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8DA6B78373D2A64F22C5D35E /* Assets.xcassets in Resources */,
+				E92AEFB302177338E93F2B1F /* CREDITS.txt in Resources */,
+				F9A509D3E7B21CC72E918CBB /* VEHICLE-MIT.txt in Resources */,
+				192A7585CF0103EF186F7B5B /* vehicle-cybertruck.json in Resources */,
+				4E1C769DA606B2817920D49A /* vehicle-highland.json in Resources */,
+				C10DFC10E1565EEBD8A9B129 /* vehicle-juniper.json in Resources */,
+				9A8A973819DCB359CDB31291 /* vehicle-model3.json in Resources */,
+				D2FED2A351CF5E2D82B228DF /* vehicle-models.json in Resources */,
+				9985C40420B842E5B8A951DD /* vehicle-modelx.json in Resources */,
+				FD4381AD2340389622E480A1 /* vehicle-modely.json in Resources */,
+				DC5EE5301B21902CF6EB3CDD /* vehicle-modelyl.json in Resources */,
+				F91702DD22BC29F850222388 /* vehicle-roadster.json in Resources */,
+				BB6C5BACBCEE6F3C1891C517 /* vehicle-semi.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		06FE1AAB3668CD808F85787E /* Embed CyberUI web application */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed CyberUI web application";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nbundle=\"$SRCROOT/../../frontend/build/native\"\nif [ ! -f \"$bundle/index.html\" ]; then\n  echo \"error: Build the shared web UI first (cd frontend && npm ci && npm run build:native).\"\n  exit 1\nfi\ndest=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Web\"\nmkdir -p \"$dest\"\nrsync -a --delete \"$bundle/\" \"$dest/\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		50F8A67B86DB4E366C4D94A2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				55BF67D28C23A73E1F59606F /* CyberUI.swift in Sources */,
+				AE8C1142EDC2084C76EBAB03 /* Glance.swift in Sources */,
+				EBA76CCC016B3250CBB60F75 /* PhoneLink.swift in Sources */,
+				2D8A4FF40996B519AB45ED6A /* WebAssets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF6F06DC7466F4FE07E302EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6EF00A60C82A4265C17D6788 /* Glance.swift in Sources */,
+				179E7E99D7CD1789E2EEEF5C /* VehicleScene.swift in Sources */,
+				8BC9FC53FDA354AC981400D3 /* WatchApp.swift in Sources */,
+				DED61E6B584175AFE5FC1D13 /* WristBoard.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		384B3D91633BCE6F66C5E940 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 884CD194355965CAEF07FBD8 /* CyberUIWatch */;
+			targetProxy = 8CB8D8EA685B60EAC6EFBA74 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0DCD46F0FF807CE4B9F47FCF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BASE_ID)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0FA92422443F10D405801616 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_BASE_ID = com.teslamate.cyberui;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 2.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		5E8B8209F9AF11F2CA91DA1E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BASE_ID)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A16D40E653B5C726A94871FC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = Watch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BASE_ID).watchkitapp";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		AB5CD12F9C5CB969EA3E6F81 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = Watch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BASE_ID).watchkitapp";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		AE2F652FB835F58A7CB51144 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_BASE_ID = com.teslamate.cyberui;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 2;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 2.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		24CC04AE069FDD0F29EAAB5B /* Build configuration list for PBXProject "CyberUI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE2F652FB835F58A7CB51144 /* Debug */,
+				0FA92422443F10D405801616 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		375EA074785A3813229E43EF /* Build configuration list for PBXNativeTarget "CyberUIWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB5CD12F9C5CB969EA3E6F81 /* Debug */,
+				A16D40E653B5C726A94871FC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B77A59C0E509039E30BC7EAD /* Build configuration list for PBXNativeTarget "CyberUI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0DCD46F0FF807CE4B9F47FCF /* Debug */,
+				5E8B8209F9AF11F2CA91DA1E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3A6BCB73330E16783FC3E857 /* Project object */;
+}

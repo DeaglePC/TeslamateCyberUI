@@ -45,6 +45,7 @@ type ChargeListItem struct {
 
 // ChargeDetail 充电详情
 type ChargeDetail struct {
+	CostSource        string     `json:"costSource,omitempty"`
 	ID                int64      `json:"id"`
 	StartDate         time.Time  `json:"startDate"`
 	EndDate           *time.Time `json:"endDate,omitempty"`
@@ -113,6 +114,8 @@ type ChargeDataPoint struct {
 
 // DailyChargeStat 每日充电统计
 type DailyChargeStat struct {
+	Duration    float64 `db:"duration" json:"duration"`
+	PricedCount int     `db:"priced_count" json:"pricedCount"`
 	Date        string  `db:"date" json:"date"`                // YYYY-MM-DD
 	EnergyAdded float64 `db:"energy_added" json:"energyAdded"` // kWh
 	Cost        float64 `db:"cost" json:"cost"`                // Currency

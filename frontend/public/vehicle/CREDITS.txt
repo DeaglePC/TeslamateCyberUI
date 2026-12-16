@@ -1,0 +1,68 @@
+# CyberUI · 车辆素材与许可
+
+## 自制皮卡 / MIT
+
+cybertruck.glb 及其 WebP 渲染图和 Apple Watch 简化网格由 CyberUI 自制。车身、车轮、灯组、车窗、五座内饰、中控和方向盘由 frontend/scripts/vehicles 的参数化代码在本地生成。尺寸参考 [Cybertruck 车主手册](https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-12A976DD-EB60-431B-AFF1-5A37E95006DB.html) 的公开尺寸数据。MIT 许可全文见文末及 VEHICLE-MIT.txt。
+
+所有车身均为应用内的近似示意。Tesla 未赞助或认可本项目。车名仅作车型识别，商标、专利及外观设计等第三方权利不在许可范围内。
+
+## 2024 Tesla Model 3
+
+- 三维模型作者为 [RBLXSupercars](https://sketchfab.com/RBLXSupercars)，作品名为 **2024 Tesla Model 3**。文件内的[原作链接](https://sketchfab.com/3d-models/2024-tesla-model-3-fd22be415215453693d67e33aa7812d0)可能已失效。另署名下载页上传者 [brandonleong28](https://sketchfab.com/3d-models/tesla-model-3-2024-36c52f3f89f6439c90310f14e8ff33f2)。
+- 原始文件取自 [erictfree/Carbon-Footprint-AI-Visualizer 的公开副本](https://github.com/erictfree/Carbon-Footprint-AI-Visualizer/blob/af4bef33ca371b24c1f043486f09a13571f4919b/models/tesla-model-3-2024/source/2024_tesla_model_3.glb)，另见其[署名页](https://github.com/erictfree/Carbon-Footprint-AI-Visualizer/blob/af4bef33ca371b24c1f043486f09a13571f4919b/models/tesla-model-3-2024/CREDITS.md)。通过 [Tesla Studio 的素材说明](https://github.com/aditano/tesla-studio/blob/main/public/models/highland/CREDITS.md)定位到此文件。
+- 原始 GLB 的 SHA-256 为 `6ef6933d93ee0812d4049446a38e9b46273cab03b21be1e2ef1d502eccdb684b`。文件内署名与授权信息保留在压缩模型中。模型和在本应用中派生的车图按 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) 署名使用。请在复用模型或包含该模型的界面截图时保留作者、来源、许可链接和修改说明。
+- CyberUI 使用 meshoptimizer 压缩原始顶点数据，以 highland.glb 提供本地模型。保留 179,692 个三角面，显示时缩放、居中、自定义车漆、车窗、内饰和轮毂材质，并加入摄影棚灯光、环境反射、接地阴影和环绕视角。重新标注材质名称，保留原始文件内的作者信息。
+- 渲染颜色仅供参考。该模型由社区创作，车辆名称与商标归各自权利人所有。
+
+- 配套车漆图集和 Apple Watch 精简网格由此模型生成，适用相同署名要求。原始作者页面和现有上传页面不同，若计划商用，建议先核实原作者授权。
+
+## 其他社区车身 / CC BY 4.0
+
+以下各项沿用源文件标注的 [Creative Commons Attribution 4.0 International / CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。CyberUI 将各车统一到同一坐标系，合并并精简几何，重新分配车漆、车窗、车轮与灯组，使用本地摄影棚灯光和阴影。静态 WebP 图由这些车模渲染。Apple Watch 使用重新量化的简化网格。复用这些素材和衍生渲染时请保留作者、来源、许可及修改记录。部分素材来自 [Allen Institute for AI 的 Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse)，其余公开副本单独列出。GLB 内保留来源和作者信息。
+
+- model3.glb · [Tesla 2018 Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f) by [Ameer Studio / uchiha.321abc](https://sketchfab.com/uchiha.321abc).
+- modely.glb · [2021 Tesla Model Y](https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d) by [tonielpro520](https://sketchfab.com/tonielpro520). 使用 [ModelYMate 的拆件版和修改记录](https://github.com/Franky-01/ModelYMate/blob/b87b8ac4a439b523eb4ce1c52643c63ce66d0233/public/assets/vehicles/modely-2021/ATTRIBUTION.txt)。CyberUI 区分玻璃、前后灯罩和轮毂并重新调色。
+- juniper.glb 和 modelyl.glb · [Tesla Model Y 2021](https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970) by [763468712](https://sketchfab.com/763468712)，经 [ItaStudio / simonsmh](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/public/credits.md) 改造灯组、饰件与轴距的近似版本。采用其 [modely-2025-premium.glb 与 modely-l.glb 发布清单](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/cloudflare/media.json)，另调整前舱、侧面反射、玻璃和车轮。两款均为改型示意。
+- modelx.glb · [Tesla Model X obj](https://sketchfab.com/3d-models/tesla-model-x-obj-e35b1b898dc54d87af212944bdac51f8) by [jokergamer](https://sketchfab.com/jokergamer). 经 Objaverse 取得。平滑车身法线，调整玻璃和饰条。
+- models.glb · [Tesla Model S Plaid 2021](https://sketchfab.com/3d-models/tesla-model-s-plaid-2021-481866a0b23143b18e8e4e7f642cee53) by [3D Hawk](https://sketchfab.com/lachie.mullard). 采用 [ModelYMate 的归一化版本及修改记录](https://github.com/Franky-01/ModelYMate/blob/b87b8ac4a439b523eb4ce1c52643c63ce66d0233/public/assets/vehicles/models-2021/ATTRIBUTION.txt)。按改款后的外形展示。CyberUI 移除车牌图案并区分灯光与轮圈。
+- roadster.glb · [Tesla Roadster 2020](https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8) by [metarex.4d](https://sketchfab.com/metarex.4d). 概念车型，与初代 Roadster 不同。
+- semi.glb · [Tesla Semi](https://sketchfab.com/3d-models/tesla-semi-39ffc7c746184e0c9ebd5bbcd0b405dd) by [Oleksii Rozumnyi](https://sketchfab.com/Oleksii.Rozumnyi)，原文件署名 Aleksei Rozumnyi。经 Objaverse 取得，调整底盘整流罩，使后轴车轮可见，并添加中置驾驶座、方向盘、仪表台和双屏的示意几何。
+
+## 其他资源
+
+- [Three.js](https://github.com/mrdoob/three/tree/r180) r180，包括 GLTFLoader，使用 [MIT 许可](./THREE-LICENSE.txt)。内置的 MeshoptDecoder 由 Arseny Kapoulkine 开发，Copyright © 2016–2024，另见 [meshoptimizer 的 MIT 许可](./MESHOPT-LICENSE.txt)。
+
+## 自制车身许可全文 / License for generated illustrations
+
+CyberUI parametric vehicle illustrations
+
+This notice covers the generator in frontend/scripts/vehicles, the generated
+Cybertruck illustration and its renders and Watch mesh, and the optional
+standalone sedan-mit.glb export. It does not cover the third-party
+highland.glb and its derivatives. See CREDITS.txt for those assets.
+
+Commercial use, modification and redistribution of the covered materials
+are permitted under the MIT terms below. Third-party trademarks, patents
+and designs are outside the scope of this license.
+
+The MIT License
+
+Copyright (c) 2026 CyberUI contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

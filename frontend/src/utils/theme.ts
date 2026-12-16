@@ -3,186 +3,103 @@ import { generateThemeFromColor } from '@/utils/colorExtractor';
 
 // Complete theme color definitions
 export interface ThemeColors {
-    // Base colors
-    primary: string;
-    muted: string;
-    success: string;
-    warning: string;
-    danger: string;
-    accent: string;
+  // Base colors
+  primary: string;
+  muted: string;
+  success: string;
+  warning: string;
+  danger: string;
+  accent: string;
 
-    // Background colors
-    bg: string;
-    cardBg: string;
-    border: string;
+  // Background colors
+  bg: string;
+  cardBg: string;
+  border: string;
 
-    // Gradient for charts
-    gradient: [string, string];
+  // Gradient for charts
+  gradient: [string, string];
 
-    // Timeline state colors
-    timeline: {
-        driving: string;
-        charging: string;
-        offline: string;
-        asleep: string;
-        online: string;
-        updating: string;
-    };
+  // Timeline state colors
+  timeline: {
+    driving: string;
+    charging: string;
+    offline: string;
+    asleep: string;
+    online: string;
+    updating: string;
+  };
 
-    // Chart colors (for multi-series charts)
-    chart: string[];
+  // Chart colors (for multi-series charts)
+  chart: string[];
 }
 
-// 缓存自动生成的主题色
-let cachedAutoTheme: ThemeColors | null = null;
-let cachedAutoThemePrimary: string = '';
-
-// 预定义主题类型（不包含 auto）
-type PresetThemeType = Exclude<ThemeType, 'auto'>;
-
-export const themeConfigs: Record<PresetThemeType, ThemeColors> = {
-    // 1. Cyberpunk: High contrast, neon lights. Cyan primary.
-    cyber: {
-        primary: '#00f0ff',   // Cyan
-        muted: '#8395a7',
-        success: '#39ff14',   // Neon Green
-        warning: '#fcee0a',   // Neon Yellow
-        danger: '#ff3f34',    // Neon Red
-        accent: '#00f0ff',
-        bg: '#050505',
-        cardBg: 'rgba(20, 20, 35, 0.95)',
-        border: 'rgba(0, 240, 255, 0.4)',
-        gradient: ['rgba(0, 240, 255, 0.5)', 'rgba(0, 240, 255, 0)'],
-        timeline: {
-            driving: '#fcee0a',   // Yellow
-            charging: '#39ff14',  // Green
-            offline: '#3d3d3d',   // Dark Grey (Merged)
-            asleep: '#3d3d3d',    // Dark Grey (Merged)
-            online: '#00f0ff',    // Cyan
-            updating: '#ff9f43',  // Orange
-        },
-        chart: ['#00f0ff', '#ff00aa', '#39ff14', '#ff3f34', '#a29bfe'],
-    },
-
-    // 2. Tesla: OEM style. Red primary. Semantically standard.
-    tesla: {
-        primary: '#e82127',   // Tesla Red
-        muted: '#9e9e9e',
-        success: '#3e8e41',   // Standard Green
-        warning: '#f0ad4e',
-        danger: '#d9534f',
-        accent: '#e82127',
-        bg: '#18181b',
-        cardBg: 'rgba(30, 30, 30, 0.9)',
-        border: 'rgba(232, 33, 39, 0.2)',
-        gradient: ['rgba(232, 33, 39, 0.5)', 'rgba(232, 33, 39, 0)'],
-        timeline: {
-            driving: '#e82127',   // Red
-            charging: '#3e8e41',  // Green
-            offline: '#424242',   // Dark Grey (Merged)
-            asleep: '#424242',    // Dark Grey (Merged)
-            online: '#ffffff',    // White
-            updating: '#ff9800',  // Orange
-        },
-        chart: ['#e82127', '#ffffff', '#3e8e41', '#f0ad4e', '#2196f3'],
-    },
-
-    // 3. Dark: "Dracula" inspired. Purple primary.
-    dark: {
-        primary: '#bd93f9',   // Dracula Purple
-        muted: '#6272a4',     // Comment Blue
-        success: '#50fa7b',   // Green
-        warning: '#ffb86c',   // Orange
-        danger: '#ff5555',    // Red
-        accent: '#bd93f9',
-        bg: '#282a36',        // Dracula Background
-        cardBg: 'rgba(68, 71, 90, 0.9)', // Current Line
-        border: 'rgba(189, 147, 249, 0.3)',
-        gradient: ['rgba(189, 147, 249, 0.5)', 'rgba(189, 147, 249, 0)'],
-        timeline: {
-            driving: '#ff79c6',   // Pink
-            charging: '#50fa7b',  // Green
-            offline: '#44475a',   // Dark Grey (Merged)
-            asleep: '#44475a',    // Dark Grey (Merged)
-            online: '#8be9fd',    // Cyan
-            updating: '#ffb86c',  // Orange
-        },
-        chart: ['#bd93f9', '#ff79c6', '#8be9fd', '#50fa7b', '#ffb86c'],
-    },
-
-    // 4. Tech: "Deep Space". Blue primary. Cool, professional.
-    tech: {
-        primary: '#4361ee',   // Vivid Blue
-        muted: '#8d99ae',
-        success: '#4cc9f0',   // Light Blue/Cyan
-        warning: '#f72585',   // Highlight Pink
-        danger: '#e63946',    // Red
-        accent: '#4361ee',
-        bg: '#0b132b',        // Very Dark Blue
-        cardBg: 'rgba(28, 37, 65, 0.9)',
-        border: 'rgba(67, 97, 238, 0.3)',
-        gradient: ['rgba(67, 97, 238, 0.5)', 'rgba(67, 97, 238, 0)'],
-        timeline: {
-            driving: '#480ca8',   // Deep Purple
-            charging: '#4cc9f0',  // Cyan
-            offline: '#1c2541',   // Navy (Merged)
-            asleep: '#1c2541',    // Navy (Merged)
-            online: '#4361ee',    // Blue
-            updating: '#f72585',  // Pink (Distinct)
-        },
-        chart: ['#4361ee', '#f72585', '#4cc9f0', '#7209b7', '#3a0ca3'],
-    },
-
-    // 5. Aurora: "Synthwave". Pink primary. Retro future.
-    aurora: {
-        primary: '#ff2a6d',   // Neon Pink
-        muted: '#635985',     // Muted Purple
-        success: '#05d9e8',   // Neon Blue
-        warning: '#ffc857',
-        danger: '#ff595e',
-        accent: '#ff2a6d',
-        bg: '#18122B',        // Deep Purple/Black
-        cardBg: 'rgba(57, 43, 88, 0.9)',
-        border: 'rgba(255, 42, 109, 0.3)',
-        gradient: ['rgba(255, 42, 109, 0.5)', 'rgba(255, 42, 109, 0)'],
-        timeline: {
-            driving: '#d300c5',   // Magenta
-            charging: '#05d9e8',  // Cyan
-            offline: '#2d0669',   // Dark Purple (Merged)
-            asleep: '#2d0669',    // Dark Purple (Merged)
-            online: '#ff8c00',    // Orange - distinct from driving
-            updating: '#ffc857',  // Yellow
-        },
-        chart: ['#ff2a6d', '#05d9e8', '#d300c5', '#ffc857', '#635985'],
-    },
+// Keep the operational colors (charge, drive, low battery) stable when
+// changing the surrounding surfaces and accent.
+const dark: ThemeColors = {
+  primary: '#65b0ff',
+  muted: '#a7acb3',
+  success: '#54dab0',
+  warning: '#ffbb67',
+  danger: '#ff837c',
+  accent: '#9cb2d6',
+  bg: '#111213',
+  cardBg: '#1e1f20',
+  border: 'rgba(219,227,242,.12)',
+  gradient: ['#9cb2d640', '#9cb2d601'],
+  timeline: {
+    driving: '#55acff',
+    charging: '#39c7a1',
+    offline: '#55595c',
+    asleep: '#44484d',
+    online: '#9299a3',
+    updating: '#ffbb67',
+  },
+  chart: ['#55acff', '#39c7a1', '#939fff', '#f5ba59', '#cc8fe8'],
+};
+const light: ThemeColors = {
+  primary: '#0a5bbc',
+  muted: '#5e6877',
+  success: '#006c50',
+  warning: '#984909',
+  danger: '#b83238',
+  accent: '#52647e',
+  bg: '#f4f6f8',
+  cardBg: '#ffffff',
+  border: 'rgba(38,55,81,.12)',
+  gradient: ['#52647e35', '#52647e01'],
+  timeline: {
+    driving: '#2176dc',
+    charging: '#078967',
+    offline: '#bfc5ce',
+    asleep: '#dce2e9',
+    online: '#8290a3',
+    updating: '#984909',
+  },
+  chart: ['#2176dc', '#078967', '#5867d6', '#ad6106', '#924bbb'],
 };
 
-// 设置自动主题色（从背景图提取的主色）
-export function setAutoThemeColor(primaryHex: string): ThemeColors {
-    if (primaryHex === cachedAutoThemePrimary && cachedAutoTheme) {
-        return cachedAutoTheme;
-    }
-    const generated = generateThemeFromColor(primaryHex);
-    cachedAutoTheme = generated as ThemeColors;
-    cachedAutoThemePrimary = primaryHex;
-    return cachedAutoTheme;
-}
+export const themeNames: Record<ThemeType | 'auto', { zh: string; en: string }> = {
+  dark: { zh: '深色', en: 'Dark' },
+  light: { zh: '浅色', en: 'Light' },
+  cyber: { zh: '赛博', en: 'Cyber' },
+  tesla: { zh: '特斯拉', en: 'Tesla' },
+  tech: { zh: '科技蓝', en: 'Indigo' },
+  aurora: { zh: '极光', en: 'Aurora' },
+  auto: { zh: '自动取色', en: 'Adaptive' },
+};
+export const themeConfigs: Record<ThemeType, ThemeColors> = {
+  dark,
+  light,
+  cyber: { ...dark, primary: '#60dacc', bg: '#0e1618', cardBg: '#1a282b' },
+  tesla: { ...dark, primary: '#ff8b90', bg: '#181314', cardBg: '#281f21' },
+  tech: { ...dark, primary: '#98acff', bg: '#101421', cardBg: '#1c2436' },
+  aurora: { ...dark, primary: '#e2a4f1', bg: '#191421', cardBg: '#2a2134' },
+};
 
-// 获取自动主题的缓存
-export function getAutoThemeColors(): ThemeColors | null {
-    return cachedAutoTheme;
+export function isPreset(value: unknown): value is ThemeType {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(themeConfigs, value);
 }
-
-// 清除自动主题缓存
-export function clearAutoThemeCache(): void {
-    cachedAutoTheme = null;
-    cachedAutoThemePrimary = '';
-}
-
-// Helper hook to get current theme colors
-export function getThemeColors(theme: ThemeType): ThemeColors {
-    if (theme === 'auto' && cachedAutoTheme) {
-        return cachedAutoTheme;
-    }
-    return themeConfigs[theme as PresetThemeType] || themeConfigs.cyber;
+export function getThemeColors(theme: ThemeType, wallpaperColor = ''): ThemeColors {
+  const base = isPreset(theme) ? themeConfigs[theme] : dark;
+  return wallpaperColor ? { ...base, ...generateThemeFromColor(wallpaperColor, theme === 'light') } : base;
 }

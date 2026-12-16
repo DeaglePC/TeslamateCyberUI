@@ -1,11 +1,14 @@
 import axios from 'axios';
 import type {
   ApiResponse,
+  DatabaseSize,
   ListResponse,
   Car,
   CarStatus,
   ChargeListItem,
   ChargeDetail,
+  ChargePricing,
+  PricingChange,
   ChargeStats,
   DriveListItem,
   DriveDetail,
@@ -52,9 +55,9 @@ api.interceptors.request.use((config) => {
   }
 
   // Set baseURL dynamically
-  config.baseURL = `${baseUrl}/api/v1`;
+  config.baseURL = `${baseUrl.replace(/\/+$/, '')}/api/v1`;
   // Add API key header
-  config.headers['X-API-Key'] = apiKey;
+  if (apiKey) config.headers['X-API-Key'] = apiKey;
 
   return config;
 });
@@ -69,26 +72,37 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    console.error('API Error:', error);
     return Promise.reject(error);
   }
 );
 
 // 车辆 API
 export const carApi = {
-  getAll: async (): Promise<Car[]> => {
-    const res = await api.get<ApiResponse<Car[]>>('/cars');
+  getAll: async (signal?:AbortSignal): Promise<Car[]> => {
+    const res = await api.get<ApiResponse<Car[]>>('/cars',{signal});
     return res.data.data || [];
   },
 
-  getStatus: async (carId: number): Promise<CarStatus> => {
-    const res = await api.get<ApiResponse<CarStatus>>(`/cars/${carId}/status`);
+  getStatus: async (carId:number,signal?:AbortSignal): Promise<CarStatus> => {
+    const res = await api.get<ApiResponse<CarStatus>>(`/cars/${carId}/status`,{signal});
     return res.data.data!;
   },
 };
 
 // 充电 API
 export const chargeApi = {
+  getPricing: async (id: number, signal?: AbortSignal): Promise<ChargePricing> => {
+    const res = await api.get<ApiResponse<ChargePricing>>(`/charges/${id}/pricing`, { signal });
+    if (!res.data.data?.revision) throw new Error('Charge pricing unavailable');
+    return res.data.data;
+  },
+
+  savePricing: async (id: number, change: PricingChange): Promise<ChargePricing> => {
+    const res = await api.put<ApiResponse<ChargePricing>>(`/charges/${id}/pricing`, change);
+    if (!res.data.data?.revision) throw new Error('Charge pricing was not saved');
+    return res.data.data;
+  },
+
   getList: async (carId: number, page = 1, pageSize = 20, startDate?: string, endDate?: string): Promise<ListResponse<ChargeListItem>> => {
     const res = await api.get<ApiResponse<ListResponse<ChargeListItem>>>(`/cars/${carId}/charges`, {
       params: { page, pageSize, startDate, endDate },
@@ -162,8 +176,16 @@ export const driveApi = {
 
 // 统计 API
 export const statsApi = {
-  getOverview: async (carId: number): Promise<OverviewStats> => {
-    const res = await api.get<ApiResponse<OverviewStats>>(`/cars/${carId}/stats/overview`);
+  getDatabaseSize: async (signal?: AbortSignal): Promise<DatabaseSize> => {
+    const res = await api.get<ApiResponse<DatabaseSize>>('/stats/database-size', { signal });
+    const size = res.data.data;
+    if (!size || !Number.isSafeInteger(size.sizeBytes) || size.sizeBytes < 0) {
+      throw new Error('database_size_missing');
+    }
+    return size;
+  },
+  getOverview: async (carId:number,signal?:AbortSignal): Promise<OverviewStats> => {
+    const res = await api.get<ApiResponse<OverviewStats>>(`/cars/${carId}/stats/overview`,{signal});
     return res.data.data!;
   },
 
@@ -179,22 +201,22 @@ export const statsApi = {
     return res.data.data!;
   },
 
-  getSocHistory: async (carId: number, hours = 24, from?: string, to?: string): Promise<SocDataPoint[]> => {
-    const params: Record<string, any> = { hours };
+  getSocHistory: async (carId: number, hours = 24, from?: string, to?: string, signal?:AbortSignal): Promise<SocDataPoint[]> => {
+    const params: Record<string, number|string> = { hours };
     if (from) params.from = from;
     if (to) params.to = to;
     const res = await api.get<ApiResponse<SocDataPoint[]>>(`/cars/${carId}/stats/soc-history`, {
-      params,
+      params,signal,
     });
     return res.data.data || [];
   },
 
-  getStatesTimeline: async (carId: number, hours = 24, from?: string, to?: string): Promise<StateTimelineItem[]> => {
-    const params: Record<string, any> = { hours };
+  getStatesTimeline: async (carId: number, hours = 24, from?: string, to?: string, signal?:AbortSignal): Promise<StateTimelineItem[]> => {
+    const params: Record<string, number|string> = { hours };
     if (from) params.from = from;
     if (to) params.to = to;
     const res = await api.get<ApiResponse<StateTimelineItem[]>>(`/cars/${carId}/stats/states-timeline`, {
-      params,
+      params,signal,
     });
     return res.data.data || [];
   },
@@ -220,7 +242,7 @@ export const settingsApi = {
 export const backgroundApi = {
   // 获取背景图片
   get: async (): Promise<{ image: string; originalImage: string; hash: string }> => {
-    const res = await api.get<ApiResponse<{ image: string; originalImage: string; hash: string }>>('/background-image');
+    const res = await api.get<ApiResponse<{ image: string; originalImage: string; hash: string }>>('/background-image', { timeout: 90000 });
     return {
       image: res.data.data?.image || '',
       originalImage: res.data.data?.originalImage || '',
@@ -235,12 +257,13 @@ export const backgroundApi = {
   },
 
   // 上传背景图片（Base64 格式）
-  upload: async (imageBase64: string, originalImage?: string): Promise<void> => {
+  upload: async (imageBase64: string, originalImage?: string): Promise<string> => {
     const payload: { image: string; originalImage?: string } = { image: imageBase64 };
     if (originalImage) {
       payload.originalImage = originalImage;
     }
-    await api.post('/background-image', payload);
+    const res = await api.post<ApiResponse<{ hash?: string }>>('/background-image', payload, { timeout: 90000 });
+    return res.data.data?.hash || '';
   },
 
   // 删除背景图片

@@ -1,0 +1,467 @@
+/* Keep the platform's tab targets intact in opaque and accessibility modes. */
+:root {
+  --lens-edge: rgb(255 255 255/0.21);
+  --lens-highlight: rgb(255 255 255/0.11);
+  --lens-tint: rgb(30 32 36/0.68);
+  --lens-shadow: rgb(0 0 0/0.38);
+  --lens-fill: rgb(42 66 96/0.44);
+  --tab-active: #6abaff;
+  --lens-subtle: rgb(255 255 255/0.045);
+  --lens-low: rgb(0 0 0/0.22);
+}
+:root[data-theme='light'] {
+  --lens-edge: rgb(255 255 255/0.97);
+  --lens-highlight: rgb(255 255 255/0.72);
+  --lens-tint: rgb(251 253 255/0.66);
+  --lens-shadow: rgb(31 44 64/0.17);
+  --lens-fill: rgb(27 91 169/0.11);
+  --tab-active: #074faa;
+  --lens-subtle: rgb(255 255 255/0.29);
+  --lens-low: rgb(79 66 57/0.16);
+}
+
+.shell {
+  display: flex;
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.workspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  position: relative;
+}
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+}
+.appbar {
+  min-height: 76px;
+  padding: 10px var(--gutter);
+  gap: 15px;
+}
+.title {
+  min-width: 0;
+}
+.title h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.035em;
+}
+.head-actions {
+  justify-content: flex-end;
+  gap: 15px;
+  flex: none;
+}
+.appbar .refresh {
+  gap: 6px;
+  color: var(--muted);
+  min-height: var(--hit);
+}
+.appbar .icon-btn {
+  color: var(--muted);
+}
+.sidebar {
+  width: 198px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  padding: 0 14px calc(19px + env(safe-area-inset-bottom));
+  flex: none;
+}
+.sidebar > .between {
+  height: 77px;
+  padding-left: 9px;
+}
+.sidebar .brand {
+  font-size: 20px;
+}
+.sidebar .icon-btn {
+  color: var(--muted);
+}
+.rail-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.rail-tabs .nav-item:last-child {
+  margin-top: auto;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 510;
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.nav-item i {
+  display: grid;
+  place-items: center;
+}
+.nav-item[aria-current='page'] {
+  color: var(--accent);
+  background: var(--shade);
+  box-shadow: inset 0 0 0 1px var(--shade-ring);
+}
+.garage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: 16px 3px 0;
+}
+.garage .grow,
+.garage-row .grow {
+  display: grid;
+  gap: 3px;
+}
+.garage .grow > *,
+.garage-row .grow > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.garage small {
+  font-size: 11px;
+}
+.garage > svg {
+  color: var(--muted);
+}
+.side-car,
+.settings-car {
+  display: block;
+  position: relative;
+  width: 56px;
+  height: 35px;
+  flex: none;
+}
+.settings-car {
+  width: 90px;
+  height: 57px;
+}
+.sidebar.fold {
+  width: 76px;
+  padding-inline: 11px;
+}
+.sidebar.fold .brand,
+.sidebar.fold .nav-item span,
+.sidebar.fold .garage .grow,
+.sidebar.fold .garage > svg {
+  display: none;
+}
+.sidebar.fold .nav-item,
+.sidebar.fold > .between {
+  justify-content: center;
+  padding: 0;
+}
+[data-platform='android'] .fold .brand {
+  display: inline-flex;
+  font-size: 0;
+  gap: 0;
+}
+[data-platform='android'] .fold .nav-item {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  min-height: 60px;
+}
+[data-platform='android'] .fold .nav-item span {
+  display: block;
+}
+.tablet .appbar {
+  min-height: 70px;
+}
+.tablet .title,
+.tablet .head-actions {
+  flex: 1;
+}
+.tablet .title h1 {
+  font-size: 21px;
+}
+.top-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 28px;
+  background: var(--card);
+  padding: 4px;
+}
+.top-tabs .nav-item {
+  gap: 6px;
+  padding: 0 15px;
+  border-radius: 24px;
+  font-size: 14px;
+  min-height: 38px;
+}
+.tablet .head-actions .icon-btn,
+.tablet .refresh small {
+  display: none;
+}
+.tabs {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  left: 18px;
+  right: 18px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 5px;
+}
+.tabs .nav-item {
+  justify-content: center;
+  flex-direction: column;
+  padding: 0;
+  min-width: 0;
+}
+.tabs .lens {
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 4);
+  translate: var(--position, calc(var(--selected) * 100%)) 0;
+  transition:
+    translate 0.25s cubic-bezier(0.2, 0.85, 0.26, 1.12),
+    transform 0.15s;
+}
+.tabs.dragging .lens {
+  transition: transform 0.15s;
+}
+:root[data-material='android'] .tabs {
+  inset: auto 0 0;
+  min-height: 74px;
+  padding: 7px 6px calc(9px + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+:root[data-material='android'] .tabs .nav-item {
+  font-size: 12px;
+  gap: 3px;
+  min-height: 54px;
+  box-shadow: none;
+  background: none;
+}
+:root[data-material='android'] .tabs i {
+  width: 62px;
+  height: 31px;
+  border-radius: 22px;
+}
+:root[data-material='android'] .tabs .nav-item[aria-current='page'] i {
+  background: var(--shade);
+}
+.narrow .page-scroll {
+  padding-bottom: calc(var(--navh) + env(safe-area-inset-bottom) + 8px);
+  scroll-padding-bottom: calc(var(--navh) + env(safe-area-inset-bottom));
+  scrollbar-width: none;
+}
+.no-tabs {
+  --navh: 10px;
+}
+.narrow .appbar {
+  min-height: 58px;
+  gap: 10px;
+  padding: 5px calc(var(--gutter) + 3px);
+}
+.narrow .appbar .title {
+  gap: 0;
+}
+.narrow .appbar h1 {
+  font-size: 25px;
+  font-weight: 640;
+}
+.narrow .back {
+  margin-left: -12px;
+}
+.narrow.no-tabs .title h1 {
+  font-size: 20px;
+}
+.narrow .appbar .pill {
+  min-height: 38px;
+}
+@media (max-width: 880px) {
+  .top-tabs .nav-item {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  .appbar {
+    gap: 8px;
+  }
+  .tablet .appbar h1 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 800px) {
+  .top-tabs i {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .narrow .title h1 {
+    font-size: 21px;
+  }
+  .narrow .refresh small {
+    font-size: 11px;
+  }
+}
+@media (hover: hover) {
+  .nav-item:hover:not([aria-current]),
+  .garage:hover {
+    color: var(--ink);
+  }
+}
+:root:is([data-material='glass'], [data-material='solid']) .narrow .tabs {
+  isolation: isolate;
+  gap: 0;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 18px;
+  right: 18px;
+  padding: 5px;
+  border-radius: 99px;
+  border: 0;
+  outline: 0;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  --shine: 24%;
+  background: var(--card);
+  box-shadow:
+    0 1px 1px var(--line),
+    0 4px 16px var(--lens-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:is([data-material='glass'], [data-material='solid']) .narrow .tabs .nav-item {
+  position: relative;
+  z-index: 1;
+  height: 52px;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 540;
+  letter-spacing: 0.002em;
+  color: var(--ink2);
+  background: none;
+  box-shadow: none;
+  touch-action: pan-y;
+  transition: color 0.18s;
+}
+:root:is([data-material='glass'], [data-material='solid']) .narrow .tabs .nav-item svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.85;
+}
+:root:is([data-material='glass'], [data-material='solid']) .narrow .tabs .nav-item[aria-current='page'],
+:root[data-material='glass'] .narrow .tabs.dragging .nav-item.over {
+  font-weight: 650;
+  color: var(--tab-active);
+}
+:root:is([data-material='glass'], [data-material='solid']) .narrow .tabs .nav-item[aria-current='page'] svg {
+  stroke-width: 2.35;
+}
+.lens {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 999px;
+  background: var(--soft);
+  transform-origin: center;
+  z-index: 0;
+}
+/* Masking the scroll container cuts its cards off from the photo behind it. */
+:root[data-material='glass'] .cyber:not(.background-set) .narrow .page-scroll {
+  mask-image: linear-gradient(to bottom, black calc(100% - 64px), transparent calc(100% - 8px));
+}
+:root[data-material='glass'] .narrow .tabs {
+  background:
+    linear-gradient(118deg, var(--lens-subtle), transparent 37%, transparent 70%, var(--lens-subtle)),
+    var(--lens-tint);
+  backdrop-filter: saturate(165%) blur(8px);
+  -webkit-backdrop-filter: saturate(165%) blur(8px);
+  box-shadow:
+    0 6px 22px -3px var(--lens-shadow),
+    0 2px 5px -1px var(--lens-low),
+    inset 0 1px 1px var(--lens-edge),
+    inset 0 -1px 1px var(--lens-highlight),
+    inset 0 0 0 0.6px var(--lens-highlight);
+}
+/* Directional specular rim, lit by pointer movement. */
+:root[data-material='glass'] .narrow .tabs:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.2px;
+  background:
+    radial-gradient(ellipse at var(--shine) 0%, var(--bright), transparent 58%),
+    linear-gradient(
+      128deg,
+      var(--lens-edge),
+      transparent 26%,
+      var(--lens-low) 54%,
+      transparent 70%,
+      var(--lens-edge)
+    );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.68;
+}
+:root[data-material='glass'] .lens {
+  background: var(--lens-fill);
+  box-shadow:
+    inset 0 1px 0.8px var(--lens-subtle),
+    inset 0 -1px 0.8px var(--lens-highlight);
+  transition:
+    translate 0.26s cubic-bezier(0.2, 0.85, 0.26, 1.08),
+    transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1),
+    box-shadow 0.22s,
+    background-color 0.22s;
+}
+:root[data-material='glass'] .narrow .tabs.pressing .lens {
+  transform: scale(1.105, 1.18);
+  background: linear-gradient(130deg, var(--lens-highlight), var(--lens-subtle) 43%, var(--lens-highlight));
+  border: 1px solid var(--lens-edge);
+  box-shadow:
+    inset 0 1px 1px var(--lens-edge),
+    0 4px 14px var(--lens-shadow),
+    inset 0 -2px 4px var(--lens-low);
+}
+:root[data-material='glass'] .narrow .tabs.dragging .nav-item:not(.over) {
+  color: var(--muted);
+  font-weight: 500;
+}
+:root[data-material='solid'] .narrow .tabs {
+  background: var(--card);
+  border: 1px solid var(--stroke);
+}
+:root[data-material='solid'] .lens {
+  background: var(--shade);
+}
+.tabs.dragging .lens {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs .lens {
+    transition: none !important;
+    transform: none !important;
+  }
+}

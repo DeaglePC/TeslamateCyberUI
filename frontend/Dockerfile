@@ -4,8 +4,8 @@
 # ============================================
 
 # Stage 1: Build the React application
-# 如果拉取失败，可以替换为: registry.cn-hangzhou.aliyuncs.com/library/node:18-alpine
-FROM --platform=$BUILDPLATFORM node:18-alpine AS builder
+# 如果拉取失败，可以替换为: registry.cn-hangzhou.aliyuncs.com/library/node:22-alpine
+FROM --platform=$BUILDPLATFORM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci --only=production=false
+RUN npm ci --include=dev --no-fund --no-audit
 
 # Copy source code
 COPY . .
@@ -21,6 +21,8 @@ COPY . .
 # Build the application
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG VITE_AMAP_SERVICE_HOST
+ENV VITE_AMAP_SERVICE_HOST=$VITE_AMAP_SERVICE_HOST
 RUN npm run build
 
 # ============================================

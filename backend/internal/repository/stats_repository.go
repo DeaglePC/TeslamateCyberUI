@@ -13,6 +13,7 @@ import (
 
 // StatsRepository 统计数据仓储接口
 type StatsRepository interface {
+	GetDatabaseSize(ctx context.Context) (int64, error)
 	GetOverview(ctx context.Context, carID int16) (*model.OverviewStats, error)
 	GetEfficiency(ctx context.Context, carID int16, days int) (*model.EfficiencyStats, error)
 	GetBattery(ctx context.Context, carID int16) (*model.BatteryStats, error)
@@ -27,6 +28,13 @@ type statsRepository struct {
 // NewStatsRepository 创建统计仓储
 func NewStatsRepository(db *sqlx.DB) StatsRepository {
 	return &statsRepository{db: db}
+}
+
+// GetDatabaseSize returns the disk footprint of the connected TeslaMate database in bytes.
+func (r *statsRepository) GetDatabaseSize(ctx context.Context) (int64, error) {
+	var size int64
+	err := r.db.GetContext(ctx, &size, `SELECT pg_database_size(current_database())`)
+	return size, err
 }
 
 // GetOverview 获取概览统计
@@ -76,13 +84,17 @@ func (r *statsRepository) GetOverview(ctx context.Context, carID int16) (*model.
 	}
 
 	// 充电统计
+	source, err := chargeSource(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
 	chargeQuery := `
 		SELECT 
 			COUNT(*) as total_charges,
 			COALESCE(SUM(charge_energy_added), 0) as total_energy,
 			COALESCE(SUM(duration_min), 0) as total_duration,
-			SUM(cost) as total_cost
-		FROM charging_processes
+			SUM(display_cost) as total_cost
+		FROM ` + source + `
 		WHERE car_id = $1
 	`
 	var chargeStats struct {
@@ -130,11 +142,10 @@ func (r *statsRepository) GetOverview(ctx context.Context, carID int16) (*model.
 			SELECT 
 				a.latitude, 
 				a.longitude, 
-				COALESCE(g.name, array_to_string(((string_to_array(a.display_name, ', ', ''))[0:2]), ', ')) AS address,
+				cp.place AS address,
 				COALESCE(cp.end_date, cp.start_date) AS location_time
-			FROM charging_processes cp
+			FROM ` + source + `
 			INNER JOIN addresses a ON cp.address_id = a.id
-			LEFT JOIN geofences g ON cp.geofence_id = g.id
 			WHERE cp.car_id = $1
 			UNION
 			SELECT 

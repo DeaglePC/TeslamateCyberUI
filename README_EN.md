@@ -20,7 +20,13 @@
   </a>
 </p>
 
-<p align="center">A modern Tesla data visualization dashboard that connects to TeslaMate database with cyberpunk-style design.</p>
+<p align="center">A TeslaMate dashboard for the web, macOS, Android, iPhone, iPad and Apple Watch.</p>
+
+[Platform setup and build instructions](./native/README.md) · [Web client](./frontend) · [Xcode project](./native/apple/CyberUI.xcodeproj)
+
+![CyberUI web dashboard](./screenshots/web.webp)
+
+Screenshots use a test database. Model 3 by RBLXSupercars / brandonleong28, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified geometry, lighting and materials. See [asset credits](./frontend/public/vehicle/CREDITS.txt). Maps by OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors.
 
 > **🌟 Online Demo**
 >
@@ -86,8 +92,8 @@
 
 ### 🚗 Vehicle Status Monitoring
 - **Real-time Status** - Battery level, range, vehicle location, current state
-- **Vehicle Image** - Automatically displays Tesla official configurator images based on model and color
-- **Flip Card** - Click to view detailed info (VIN, model, color, software version)
+- **Vehicle preview** - TeslaMate model and paint select a local 3D Model S, 3, X, Y or Cybertruck. Rotate the car or preview another finish in the inspector. Matching local renders are available without WebGL. [Model credits](./frontend/public/vehicle/CREDITS.txt)
+- **Vehicle details** - Select a vehicle to see details (VIN, model, color, software version)
 - **Location Map** - Display current vehicle location and address
 - **Charging Status** - Real-time charging voltage and power display
 
@@ -99,8 +105,8 @@
 ### ⚡ Charging Management
 - **Charging Records List** - All charging history with filtering and sorting
 - **Charging Details** - Charging curve charts (level, power), duration, energy stats
-- **Cost Calculation** - Display charging costs (if configured in TeslaMate)
-- **Location Info** - Charging location map
+- **Fence & pricing** - Set a payment for one charge or name a charging site, preview its radius and set a rate per kWh. CyberUI estimates missing costs for past and future visits. An explicit payment takes priority over the original TeslaMate amount, which takes priority over the estimate. Zero means free.
+- **Charging calendar** - Browse active months, select a charging day to see its sessions, and compare locations on a map or in a ranked list.
 
 ### 🛣️ Driving Records
 - **Driving Records List** - All driving history with filtering and sorting
@@ -111,18 +117,18 @@
 - **China Coordinate Correction** - Amap automatically handles GCJ-02 coordinate offset
 
 ### 🎨 Personalization
-- **5 Theme Colors** - Cyberpunk, Tesla, Dark Night, Tech Blue, Aurora
-- **Auto Theme Color** - Automatically generate theme from dominant color extracted from background image
-- **Custom Background** - Upload, crop, and change background image
-- **Card Opacity** - Freely adjust card transparency
+- **Appearance** - Dark and light modes, text size, navigation material and additional themes
+- **Wallpaper colors** - Derive an accent from the photo while keeping light or dark mode
+- **Wallpaper** - Preview your car and battery level over a photo, replace it, crop it again or delete it
+- **Card effects** - Adjust or reset opacity and blur
 - **Multi-language** - Support Chinese/English switching
 - **Unit Switching** - Metric/Imperial unit switching
 
 ### 🔧 System Settings
 - **Map Source Switching** - Amap (recommended for China) / OpenStreetMap
 - **API Connection Config** - Configure backend address and API Key
-- **Amap Key** - Configure Amap API Key
-- **Background Image Management** - Upload, crop, delete background images
+- **AMap key** - Verify, enable or remove a Web JS API key
+- **Database size** - View the latest database footprint in bytes in Settings
 
 ### 🐳 Docker One-Click Deployment
 - **Multi-stage Build** - Independent frontend/backend builds, optimized image size
@@ -138,7 +144,7 @@
 This dashboard fully supports PWA, providing an immersive experience comparable to native apps:
 - **Instant Loading** - Supports local offline caching of core resources
 - **Install to Desktop/Home Screen** - One-click "Install to device" on desktop (Chrome/Edge) or mobile (iOS/Android)
-- **Native Immersion** - Hides browser status bar and navigation bar, presenting a full-screen borderless cyberpunk experience on iOS
+- **Standalone mode** - Open the installed PWA from a desktop or mobile home screen.
 
 > **💡 Best Practices**: We recommend not using it directly within a browser frequently. Please click "Share" -> "Add to Home Screen" at the bottom of your mobile browser (like Safari), or click the "Install App" icon on the right side of the address bar in your desktop browser. Run it as a standalone App for the perfect experience.
 
@@ -148,7 +154,7 @@ This dashboard fully supports PWA, providing an immersive experience comparable 
 - **Go 1.21+** - Backend language
 - **Gin** - Web framework
 - **sqlx** - Database operations
-- **PostgreSQL** - TeslaMate database (read-only)
+- **PostgreSQL** - Read-only access to TeslaMate tables, separate storage for CyberUI settings
 
 ### Frontend
 - **React 18** - UI framework
@@ -170,7 +176,7 @@ graph TD
 ```
 
 **TeslaMate CyberUI is an independent visualization dashboard that:**
-- 🔗 **Read-only access** to TeslaMate's PostgreSQL database
+- 🔗 **Read-only access** to TeslaMate tables. CyberUI stores its settings in separate tables.
 - 📊 **Does not modify** any TeslaMate data
 - 🚀 **Independent deployment**, does not affect TeslaMate operation
 - 🔄 **Real-time reading** of data recorded by TeslaMate
@@ -421,16 +427,14 @@ export TESLA_STATS_API_KEY=your-api-key
 | Route Map       | Amap/OpenStreetMap dual map sources            |
 | Driving Stats   | Distance, duration, average energy consumption |
 
-### Theme System
+### Themes and wallpaper
 
-| Theme      | Color Style                                |
-| ---------- | ------------------------------------------ |
-| Cyberpunk  | Blue-purple neon, default theme            |
-| Tesla      | Red-black, tribute to official             |
-| Dark Night | Deep blue-purple, low-key elegant          |
-| Tech Blue  | Fresh blue tech feel                       |
-| Aurora     | Green-purple gradient, dreamy              |
-| Auto Theme | Auto-generated from background image color |
+Open **Settings → Preferences → Themes and wallpaper**. Choose Dark (default), Light, Cyber, Tesla, Indigo or Aurora.
+
+- Choose an image up to 30 MB. Drag the edges to crop or select **Fit screen**. **Apply wallpaper** saves the crop and the original. You can crop again from the original.
+- **Use wallpaper colors** adapts the interface to the photo. Turn it off to restore the manual theme. Drag the sliders to preview card effects. **Reset** restores 70% opacity and 16 px blur.
+- Choose **Delete** and confirm with **Delete wallpaper** to remove the wallpaper and original from the server. Devices on that server return to a solid background on reload.
+- On iPhone, **Show on Apple Watch** sends a thumbnail to the paired watch. This setting is off by default and is saved only on that iPhone.
 
 ## Development Guide
 
@@ -467,10 +471,13 @@ GET /api/v1/cars/:id/charges        # Charging records
 GET /api/v1/cars/:id/drives         # Driving records
 GET /api/v1/charges/:id             # Charging details
 GET /api/v1/charges/:id/stats       # Charging stats
+GET /api/v1/charges/:id/pricing     # Matched fence and payment settings
+PUT /api/v1/charges/:id/pricing     # Save CyberUI pricing or geofence changes
 GET /api/v1/drives/:id              # Driving details
 GET /api/v1/drives/:id/positions    # Driving positions
 GET /api/v1/cars/:id/stats/overview # Overview stats
-GET /api/v1/cars/:id/stats/soc      # SOC history
+GET /api/v1/stats/database-size     # PostgreSQL footprint in bytes
+GET /api/v1/cars/:id/stats/soc-history # SOC history
 GET /api/v1/cars/:id/stats/timeline # Status timeline
 GET /health                         # Health check
 ```
@@ -496,11 +503,11 @@ Data comes from TeslaMate, refresh frequency depends on TeslaMate settings. Cybe
 
 ### Q: Can I modify TeslaMate data?
 
-No. CyberUI only reads data, it does not modify any TeslaMate data.
+CyberUI leaves TeslaMate records unchanged. It stores preferences in `ui_settings`. The first explicit pricing save creates `cyberui_charge_fences` and `cyberui_charge_costs` in the same database. Browsing charge details requires no schema changes. The database user needs permission to create these tables on first save and to read and update them afterwards.
 
 ## License
 
-MIT License
+The project code and CyberUI's generated Cybertruck model are covered by the [MIT License](./frontend/public/vehicle/VEHICLE-MIT.txt), which permits commercial use and redistribution. The other community models are under CC BY 4.0. Watch meshes and rendered images follow the corresponding vehicle license. Keep the [notices and credits](./frontend/public/vehicle/CREDITS.txt) with any redistribution.
 
 ## Acknowledgments
 

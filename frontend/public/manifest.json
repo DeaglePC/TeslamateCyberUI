@@ -1,25 +1,25 @@
 {
     "name": "TeslaMate CyberUI",
     "short_name": "TeslaMate",
-    "description": "Responsive Cyberpunk Dashboard for TeslaMate",
+    "description": "Vehicle status, drives and charging history for TeslaMate",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#050505",
-    "theme_color": "#050505",
+    "background_color": "#111213",
+    "theme_color": "#111213",
     "icons": [
         {
-            "src": "/pwa-192x192.png",
+            "src": "/cyber-192.png",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "/pwa-512x512.png",
+            "src": "/cyber-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/maskable-icon-512x512.png",
+            "src": "/cyber-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
@@ -27,40 +27,53 @@
     ],
     "screenshots": [
         {
-            "src": "/screenshot-home.webp",
-            "sizes": "800x2686",
+            "src": "/screenshot-web.webp",
+            "sizes": "2880x1860",
             "type": "image/webp",
-            "label": "Home Dashboard"
+            "label": "CyberUI Dashboard",
+            "form_factor": "wide"
+        },
+        {
+            "src": "/screenshot-home.webp",
+            "sizes": "804x1748",
+            "type": "image/webp",
+            "label": "Home Dashboard",
+            "form_factor": "narrow"
         },
         {
             "src": "/screenshot-setting.webp",
-            "sizes": "800x5372",
+            "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Settings"
+            "label": "Settings",
+            "form_factor": "narrow"
         },
         {
             "src": "/screenshot-charge-list.webp",
-            "sizes": "792x2317",
+            "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Charge List"
+            "label": "Charge List",
+            "form_factor": "narrow"
         },
         {
             "src": "/screenshot-charge-detail.webp",
-            "sizes": "800x2788",
+            "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Charge Detail"
+            "label": "Charge Detail",
+            "form_factor": "narrow"
         },
         {
             "src": "/screenshot-drive-list.webp",
-            "sizes": "793x2816",
+            "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Drive List"
+            "label": "Drive List",
+            "form_factor": "narrow"
         },
         {
             "src": "/screenshot-drive-detail.webp",
-            "sizes": "800x5140",
+            "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Drive Detail"
+            "label": "Drive Detail",
+            "form_factor": "narrow"
         }
     ]
 }

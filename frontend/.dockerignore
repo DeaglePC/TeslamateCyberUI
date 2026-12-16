@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Private, separately supplied vehicle assets
+.local-vehicles/
+
 # Build output
 dist/
 build/
@@ -17,6 +20,10 @@ build/
 
 # Test files
 coverage/
+tests/
+test-results/
+playwright-report/
+*.tsbuildinfo
 *.test.ts
 *.test.tsx
 *.spec.ts

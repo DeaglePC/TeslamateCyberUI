@@ -14,6 +14,8 @@ import (
 
 // ChargeRepository 充电数据仓储接口
 type ChargeRepository interface {
+	GetPricing(ctx context.Context, id int64) (*model.ChargePricing, error)
+	SavePricing(ctx context.Context, id int64, change model.PricingChange) (*model.ChargePricing, error)
 	GetList(ctx context.Context, carID int16, page, pageSize int, startDate, endDate *time.Time) (*model.ListResponse[model.ChargeListItem], error)
 	GetDetail(ctx context.Context, chargeID int64) (*model.ChargeDetail, error)
 	GetStats(ctx context.Context, chargeID int64) (*model.ChargeStats, error)
@@ -57,6 +59,10 @@ func (r *chargeRepository) GetList(ctx context.Context, carID int16, page, pageS
 
 	// 获取列表
 	offset := (page - 1) * pageSize
+	source, err := chargeSource(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
 	query := fmt.Sprintf(`
 		SELECT 
 			cp.id,
@@ -66,19 +72,16 @@ func (r *chargeRepository) GetList(ctx context.Context, carID int16, page, pageS
 			COALESCE(cp.charge_energy_added, 0) as charge_energy_added,
 			COALESCE(cp.start_battery_level, 0) as start_battery_level,
 			COALESCE(cp.end_battery_level, 0) as end_battery_level,
-			COALESCE(g.name, a.display_name, 'Unknown') as location,
-			cp.cost,
-			p.latitude,
-			p.longitude,
+			cp.place as location,
+			cp.display_cost as cost,
+			cp.station_lat as latitude,
+			cp.station_lon as longitude,
 			CASE WHEN NULLIF((
 				SELECT mode() WITHIN GROUP (ORDER BY c.charger_phases)
 				FROM charges c 
 				WHERE c.charging_process_id = cp.id
 			), 0) IS NULL THEN 'DC' ELSE 'AC' END as charge_type
-		FROM charging_processes cp
-		LEFT JOIN addresses a ON cp.address_id = a.id
-		LEFT JOIN geofences g ON cp.geofence_id = g.id
-		LEFT JOIN positions p ON cp.position_id = p.id
+		FROM `+source+`
 		%s
 		ORDER BY cp.start_date DESC
 		LIMIT $%d OFFSET $%d
@@ -156,6 +159,10 @@ func (r *chargeRepository) GetList(ctx context.Context, carID int16, page, pageS
 
 // GetDetail 获取充电详情
 func (r *chargeRepository) GetDetail(ctx context.Context, chargeID int64) (*model.ChargeDetail, error) {
+	source, err := chargeSource(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
 	query := `
 		SELECT 
 			cp.id,
@@ -164,6 +171,7 @@ func (r *chargeRepository) GetDetail(ctx context.Context, chargeID int64) (*mode
 			COALESCE(cp.duration_min, 0) as duration_min,
 			COALESCE(cp.charge_energy_added, 0) as charge_energy_added,
 			cp.charge_energy_used,
+			COALESCE(cp.price_source, '') AS price_source,
 			COALESCE(cp.start_battery_level, 0) as start_battery_level,
 			COALESCE(cp.end_battery_level, 0) as end_battery_level,
 			COALESCE(cp.start_ideal_range_km, 0) as start_ideal_range_km,
@@ -171,19 +179,16 @@ func (r *chargeRepository) GetDetail(ctx context.Context, chargeID int64) (*mode
 			COALESCE(cp.start_rated_range_km, 0) as start_rated_range_km,
 			COALESCE(cp.end_rated_range_km, 0) as end_rated_range_km,
 			cp.outside_temp_avg,
-			COALESCE(g.name, a.display_name, 'Unknown') as location,
-			p.latitude,
-			p.longitude,
-			cp.cost,
+			cp.place as location,
+			cp.station_lat as latitude,
+			cp.station_lon as longitude,
+			cp.display_cost as cost,
 			CASE WHEN NULLIF((
 				SELECT mode() WITHIN GROUP (ORDER BY c.charger_phases)
 				FROM charges c 
 				WHERE c.charging_process_id = cp.id
 			), 0) IS NULL THEN 'DC' ELSE 'AC' END as charge_type
-		FROM charging_processes cp
-		LEFT JOIN addresses a ON cp.address_id = a.id
-		LEFT JOIN geofences g ON cp.geofence_id = g.id
-		LEFT JOIN positions p ON cp.position_id = p.id
+		FROM ` + source + `
 		WHERE cp.id = $1
 	`
 
@@ -193,6 +198,7 @@ func (r *chargeRepository) GetDetail(ctx context.Context, chargeID int64) (*mode
 		EndDate           sql.NullTime    `db:"end_date"`
 		DurationMin       int             `db:"duration_min"`
 		ChargeEnergyAdded float64         `db:"charge_energy_added"`
+		CostSource        string          `db:"price_source"`
 		ChargeEnergyUsed  sql.NullFloat64 `db:"charge_energy_used"`
 		StartBatteryLevel int             `db:"start_battery_level"`
 		EndBatteryLevel   int             `db:"end_battery_level"`
@@ -217,6 +223,7 @@ func (r *chargeRepository) GetDetail(ctx context.Context, chargeID int64) (*mode
 	}
 
 	detail := &model.ChargeDetail{
+		CostSource:        row.CostSource,
 		ID:                row.ID,
 		DurationMin:       row.DurationMin,
 		ChargeEnergyAdded: row.ChargeEnergyAdded,
@@ -253,7 +260,7 @@ func (r *chargeRepository) GetDetail(ctx context.Context, chargeID int64) (*mode
 	}
 
 	// 计算充电效率
-	if detail.ChargeEnergyUsed != nil && detail.ChargeEnergyAdded > 0 {
+	if detail.ChargeEnergyUsed != nil && *detail.ChargeEnergyUsed > 0 && detail.ChargeEnergyAdded > 0 {
 		eff := detail.ChargeEnergyAdded / *detail.ChargeEnergyUsed * 100
 		detail.Efficiency = &eff
 	}
@@ -371,124 +378,54 @@ func (r *chargeRepository) GetStatsSummary(ctx context.Context, carID int16, sta
 		LocationStats: []model.ChargeLocationStat{},
 	}
 
-	// 1. 获取总体统计
-	baseWhere := "WHERE car_id = $1"
-	args := []interface{}{carID}
-	argIdx := 2
-
-	if startDate != nil {
-		baseWhere += fmt.Sprintf(" AND start_date >= $%d", argIdx)
-		args = append(args, *startDate)
-		argIdx++
-	}
-	if endDate != nil {
-		baseWhere += fmt.Sprintf(" AND start_date <= $%d", argIdx)
-		args = append(args, *endDate)
-		argIdx++
-	}
-
-	totalQuery := fmt.Sprintf(`
-		SELECT 
-			COALESCE(SUM(charge_energy_added), 0) as total_energy,
-			COALESCE(SUM(cost), 0) as total_cost,
-			COUNT(*) as total_count,
-			COALESCE(SUM(duration_min), 0) as total_duration
-		FROM charging_processes
-		%s
-	`, baseWhere)
-
-	var totalRow struct {
-		TotalEnergy   float64 `db:"total_energy"`
-		TotalCost     float64 `db:"total_cost"`
-		TotalCount    int     `db:"total_count"`
-		TotalDuration float64 `db:"total_duration"`
-	}
-
-	if err := r.db.GetContext(ctx, &totalRow, totalQuery, args...); err != nil {
-		logger.Errorf("Failed to get total stats: %v", err)
+	source, err := chargeSource(ctx, r.db)
+	if err != nil {
 		return nil, err
 	}
-	summary.TotalEnergy = totalRow.TotalEnergy
-	summary.TotalCost = totalRow.TotalCost
-	summary.TotalCount = totalRow.TotalCount
-	summary.TotalDuration = totalRow.TotalDuration
-
-	// 2. 获取每日统计（用于日历热力图）
-	dailyQuery := fmt.Sprintf(`
-		SELECT 
-			TO_CHAR(start_date, 'YYYY-MM-DD') as date,
-			COALESCE(SUM(charge_energy_added), 0) as energy_added,
-			COALESCE(SUM(cost), 0) as cost,
-			COUNT(*) as count
-		FROM charging_processes
-		%s
-		GROUP BY TO_CHAR(start_date, 'YYYY-MM-DD')
-		ORDER BY date ASC
-	`, baseWhere)
-
-	rows, err := r.db.QueryxContext(ctx, dailyQuery, args...)
+	// A single snapshot avoids counting a new price in the totals but not
+	// the calendar. GROUPING SETS also runs geofence matching only once.
+	rows, err := r.db.QueryxContext(ctx, `
+		WITH sessions AS (
+			SELECT TO_CHAR(cp.start_date + interval '8 hours','YYYY-MM-DD') AS day,
+				cp.place, cp.station_lat, cp.station_lon, cp.duration_min,
+				cp.charge_energy_added, cp.display_cost
+			FROM `+source+`
+			WHERE cp.car_id=$1
+			  AND ($2::timestamp IS NULL OR cp.start_date >= $2)
+			  AND ($3::timestamp IS NULL OR cp.start_date <= $3)
+		)
+		SELECT day, place, COUNT(*), COUNT(display_cost), COALESCE(SUM(duration_min),0),
+			COALESCE(SUM(charge_energy_added),0), COALESCE(SUM(display_cost),0),
+			COALESCE(AVG(station_lat),0), COALESCE(AVG(station_lon),0)
+		FROM sessions
+		GROUP BY GROUPING SETS ((), (day), (place))
+		ORDER BY day ASC, place ASC`, carID, startDate, endDate)
 	if err != nil {
-		logger.Errorf("Failed to get daily stats: %v", err)
 		return nil, err
 	}
 	defer rows.Close()
-
 	for rows.Next() {
-		var item model.DailyChargeStat
-		if err := rows.StructScan(&item); err != nil {
-			logger.Warnf("Failed to scan daily stat: %v", err)
-			continue
+		var day, place sql.NullString
+		var stat model.DailyChargeStat
+		var lat, lon float64
+		if err := rows.Scan(&day, &place, &stat.Count, &stat.PricedCount, &stat.Duration, &stat.EnergyAdded,
+			&stat.Cost, &lat, &lon); err != nil {
+			return nil, err
 		}
-		summary.DailyStats = append(summary.DailyStats, item)
-	}
-
-	// 3. 获取位置统计（用于地图热力图）
-	locWhere := "WHERE cp.car_id = $1"
-	locArgs := []interface{}{carID}
-	locArgIdx := 2
-
-	if startDate != nil {
-		locWhere += fmt.Sprintf(" AND cp.start_date >= $%d", locArgIdx)
-		locArgs = append(locArgs, *startDate)
-		locArgIdx++
-	}
-	if endDate != nil {
-		locWhere += fmt.Sprintf(" AND cp.start_date <= $%d", locArgIdx)
-		locArgs = append(locArgs, *endDate)
-		locArgIdx++
-	}
-
-	locQuery := fmt.Sprintf(`
-		SELECT 
-			COALESCE(g.name, a.display_name, 'Unknown') as location,
-			AVG(p.latitude) as latitude,
-			AVG(p.longitude) as longitude,
-			COUNT(*) as count,
-			COALESCE(SUM(cp.charge_energy_added), 0) as total_energy
-		FROM charging_processes cp
-		LEFT JOIN addresses a ON cp.address_id = a.id
-		LEFT JOIN geofences g ON cp.geofence_id = g.id
-		LEFT JOIN positions p ON cp.position_id = p.id
-		%s
-		GROUP BY COALESCE(g.name, a.display_name, 'Unknown')
-		HAVING AVG(p.latitude) IS NOT NULL AND AVG(p.longitude) IS NOT NULL
-	`, locWhere)
-
-	locRows, err := r.db.QueryxContext(ctx, locQuery, locArgs...)
-	if err != nil {
-		logger.Errorf("Failed to get location stats: %v", err)
-		return nil, err
-	}
-	defer locRows.Close()
-
-	for locRows.Next() {
-		var item model.ChargeLocationStat
-		if err := locRows.StructScan(&item); err != nil {
-			logger.Warnf("Failed to scan location stat: %v", err)
-			continue
+		switch {
+		case day.Valid:
+			stat.Date = day.String
+			summary.DailyStats = append(summary.DailyStats, stat)
+		case place.Valid:
+			summary.LocationStats = append(summary.LocationStats, model.ChargeLocationStat{
+				Location: place.String, Latitude: lat, Longitude: lon, Count: stat.Count, TotalEnergy: stat.EnergyAdded,
+			})
+		default:
+			summary.TotalCount = stat.Count
+			summary.TotalCost = stat.Cost
+			summary.TotalEnergy = stat.EnergyAdded
+			summary.TotalDuration = stat.Duration
 		}
-		summary.LocationStats = append(summary.LocationStats, item)
 	}
-
-	return summary, nil
+	return summary, rows.Err()
 }

@@ -1,0 +1,89 @@
+/* Contrast is tuned separately for text, chart marks and glass. */
+:root {
+  color-scheme:dark;
+  --page:#111213; --card:#1e1f20; --soft:#28292b; --raised:#343639; --side:#18191a;
+  --ink:#edeff1; --ink2:#cdd0d5; --muted:#a7acb3; --dim:#959ba3;
+  --line:rgb(219 227 242/.09); --stroke:rgb(219 227 242/.18);
+  --accent:#65b0ff; --green:#54dab0; --warn:#ffbb67; --red:#ff837c;
+  --drive:#55acff; --charge:#39c7a1; --energy:#939fff; --time:#f5ba59; --cost:#cc8fe8;
+  --route:#5eb7ff; --pin:#207cf1; --on:#0d1c30; --track:#3e4246;
+  --stage:#242527; --rim:#505359;
+  --shadow:0 16px 62px -26px rgb(0 0 0/.6),0 3px 12px rgb(0 0 0/.14);
+  --quiet:rgb(22 23 24/.94); --mapText:#dce4ef; --labelShadow:#161c22;
+  --overlay:rgb(5 6 8/.54); --frost:#202124; --tip:#34373b; --tipText:#f1f3f7;
+  --glass:rgb(28 30 34/.86); --tagText:#d0d3da;
+  --preview:#191a1b; --frame:#060606; --black:#000; --bright:#fff; --steel:#909090;
+  --dot1:#fc665e; --dot2:#fcbe41; --dot3:#34c847;
+  --shade:color-mix(in srgb,var(--accent) 12%,transparent);
+  --shade-ring:color-mix(in srgb,var(--accent) 20%,transparent);
+  --charging:color-mix(in srgb,var(--green) 10%,transparent);
+  --alert:color-mix(in srgb,var(--warn) 11%,transparent);
+  --fade:color-mix(in srgb,var(--card) 50%,transparent);
+  --gutter:clamp(20px,2.25vw,40px); --gap:18px; --pad:22px; --rad:18px;
+  --control:36px; --hit:36px; --icon:18px; --navh:0px; --bezel:0px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+  font-family:var(--font); font-size:14px; -webkit-font-smoothing:antialiased; color:var(--ink);
+  font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; -webkit-text-size-adjust:100%;
+}
+:root[data-theme="light"] {
+  color-scheme:light;
+  --page:#f4f6f8; --card:#fff; --soft:#eff1f5; --raised:#e2e6eb; --side:#ecf0f4;
+  --ink:#232831; --ink2:#404854; --muted:#5e6877; --dim:#687282;
+  --line:rgb(38 55 81/.1); --stroke:rgb(38 55 81/.17);
+  --accent:#0a5bbc; --green:#006c50; --warn:#984909; --red:#b83238;
+  --drive:#2176dc; --charge:#078967; --energy:#5867d6; --time:#ad6106; --cost:#924bbb;
+  --route:#1669d9; --pin:#126de0; --on:#fff; --track:#dce2e9;
+  --stage:#e3e7ed; --rim:#bfc7d0;
+  --shade:rgb(26 113 231/.095); --charging:rgb(16 176 126/.105);
+  --shadow:0 18px 60px -22px rgb(20 36 58/.21),0 4px 12px rgb(33 42 61/.065);
+  --quiet:rgb(250 252 255/.96); --mapText:#38495d; --labelShadow:#fafcff;
+  --overlay:rgb(16 26 42/.25); --frost:#fff; --tip:#262f3b; --tipText:#f6f8fb;
+  --glass:rgb(255 255 255/.88); --tagText:#384151; --preview:#fafbfd;
+}
+
+* {box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body {margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none}
+body {display:flex;flex-direction:column;background:var(--stage)}
+button,input,select,textarea {color:inherit; font:inherit; font-variant-numeric:tabular-nums}
+button,a {touch-action:manipulation}
+button {border:0; padding:0; margin:0; background:none;cursor:pointer;line-height:1.3;transition:background-color .12s,color .12s,box-shadow .12s}
+button:disabled {cursor:default;opacity:.42}
+button:active:not(:disabled) {filter:brightness(.93)}
+:focus {outline:none}
+:focus-visible {outline:2px solid var(--accent); outline-offset:-2px;border-radius:8px}
+a {color:inherit;text-underline-offset:2px}
+h1,h2,h3,p,ul,dl,dd,figure {margin:0;padding:0}
+h1,h2,h3 {font-weight:600;letter-spacing:-.025em}
+h1 {font-size:23px} h2 {font-size:17px} h3 {font-size:15px}
+small {font-size:12px; color:var(--muted)} b,strong {font-weight:600} i,em {font-style:normal}
+svg {display:block;flex:none} svg.icon {stroke-width:1.7;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+button>svg,button img {pointer-events:none}
+* {scrollbar-width:thin;scrollbar-color:var(--stroke) transparent}
+.sr {position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
+.row,.between,.stack,.center,.action,.icon-btn,.pill,.tag,.seg,.num {display:flex;align-items:center;gap:8px}
+.between {justify-content:space-between}
+.center,.action,.icon-btn,.pill,.tag {justify-content:center}
+.stack {flex-direction:column;align-items:flex-start}
+.flex {flex:1;min-width:0}
+.soft {color:var(--muted)} .brand-mark {color:var(--accent)} .mint {color:var(--green)} .warn {color:var(--warn)}
+.unit {color:var(--muted);font-size:.56em;letter-spacing:0;white-space:nowrap;font-weight:500}
+.num {align-items:baseline;gap:4px;white-space:nowrap;letter-spacing:-.035em;line-height:1.12;font-weight:550}
+.dot {display:inline-block;flex-shrink:0;border-radius:50%;background:currentColor;width:7px;height:7px}
+.icon-btn {height:var(--hit);width:var(--hit);border-radius:50%;flex:none;color:var(--ink2)}
+.action,.pill {min-height:var(--control);padding:0 13px;gap:7px;white-space:nowrap;border-radius:11px;background:var(--soft);color:var(--ink2);font-size:13px;font-weight:500}
+.pill {border-radius:100px}
+.action.primary {background:var(--accent);color:var(--on);font-weight:600}
+.tag {padding:5px 9px;border-radius:8px;color:var(--accent);background:var(--shade);font-size:12px;font-weight:500;white-space:nowrap;gap:5px}
+.tag.charging {color:var(--green);background:var(--charging)}
+.tag.attention {color:var(--warn);background:var(--alert)}
+.tag.idle {color:var(--muted);background:var(--soft)}
+.seg {padding:3px;gap:2px;border-radius:11px;background:var(--soft);min-width:0}
+.seg button {color:var(--muted);padding:6px 12px;min-width:0;border-radius:8px;font-size:13px;white-space:nowrap;flex:1;font-weight:500}
+.seg button[aria-pressed="true"] {background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.09),inset 0 0 0 1px var(--line)}
+@media(hover:hover){
+ button.icon-btn:hover,.action:not(.primary):hover,.pill:hover,.seg button:hover {background:var(--raised);color:var(--ink)}
+ .action.primary:hover {filter:brightness(1.08)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(prefers-contrast:more){:root[data-theme]{--muted:var(--ink2);--dim:var(--ink2);--line:var(--stroke)}button,section{outline-color:currentColor}}
+@media(forced-colors:active){button{border:1px solid ButtonText} button[aria-pressed=true]{border:2px solid Highlight} :focus-visible{outline:2px solid Highlight} .graph *{forced-color-adjust:none}}

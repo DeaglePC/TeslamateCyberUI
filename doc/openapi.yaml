@@ -3,20 +3,14 @@ info:
   title: TeslamateCyberUI API
   version: 1.0.0
   description: >
-    API Documentation for TeslamateCyberUI backend services. All API endpoints 
-    are grouped under the `/api/v1` path and require API Key authentication via 
-    either the `Authorization` header or the `X-API-Key` header.
+    Endpoints under `/api/v1` use the `X-API-Key` header when the server has a
+    configured API key. All clients connected to the same server share its settings.
 servers:
   - url: 'http://localhost:8080/api/v1'
     description: Local development server
     
 components:
   securitySchemes:
-    ApiKeyAuthAuthHeader:
-      type: apiKey
-      in: header
-      name: Authorization
-      description: API Key passed in the Authorization header.
     ApiKeyAuthXApiKey:
       type: apiKey
       in: header
@@ -29,7 +23,7 @@ components:
       properties:
         code:
           type: integer
-          example: 200
+          example: 0
         message:
           type: string
           example: "success"
@@ -43,9 +37,77 @@ components:
         code:
           type: integer
           example: 400
-        error:
+        message:
           type: string
           example: "Invalid car ID"
+
+    ChargeFence:
+      type: object
+      nullable: true
+      required: [id, name, radius, latitude, longitude, distanceMeters, pricePerKwh]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, maxLength: 64 }
+        radius: { type: integer, minimum: 20, maximum: 5000, description: Radius in meters }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+        distanceMeters: { type: number, minimum: 0 }
+        pricePerKwh: { type: number, nullable: true, minimum: 0, description: CNY per kWh }
+
+    ChargePricingResponse:
+      type: object
+      required: [code, message, data]
+      properties:
+        code: { type: integer, example: 0 }
+        message: { type: string, example: success }
+        data:
+          type: object
+          required: [revision, sourceLocation, latitude, longitude, originalCost, billableEnergy, metered, sessionCost, fence, active]
+          properties:
+            revision: { type: string, description: Pass this value unchanged on save }
+            sourceLocation: { type: string }
+            latitude: { type: number, format: double, nullable: true }
+            longitude: { type: number, format: double, nullable: true }
+            originalCost: { type: number, nullable: true, description: Original TeslaMate cost }
+            billableEnergy: { type: number, nullable: true, description: Metered or added kWh after completion }
+            metered: { type: boolean }
+            sessionCost: { type: number, nullable: true, description: Explicit payment in CNY for this session }
+            fence: { $ref: '#/components/schemas/ChargeFence' }
+            active: { type: boolean }
+
+    ChargePricingChange:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      minProperties: 2
+      description: >
+        Submit at least one change. Omitted settings are preserved.
+        Clear and set operations for the same setting are mutually exclusive.
+        The server derives the center from the charge position and retains it on edits.
+      properties:
+        revision: { type: string, minLength: 1 }
+        sessionCost:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          multipleOf: 0.01
+          description: Paid CNY for a completed session. Zero means free.
+        clearSessionCost: { type: boolean, description: Restore the original fee or estimate }
+        removeFence: { type: boolean, description: Remove the shared matching fence }
+        fence:
+          type: object
+          additionalProperties: false
+          required: [name, radius]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 64 }
+            radius: { type: integer, minimum: 20, maximum: 5000, description: Radius in meters }
+            pricePerKwh:
+              type: number
+              minimum: 0
+              maximum: 9999.9999
+              multipleOf: 0.0001
+              nullable: true
+              description: CNY per kWh. A submitted fence without a price only names the location.
 
     Car:
       type: object
@@ -58,6 +120,8 @@ components:
         model:
           type: string
           nullable: true
+          description: TeslaMate 车系（S、3、X、Y 或 Cybertruck），数据库缺失时尝试读取同一车辆的 MQTT 主题。
+          example: "Y"
         vin:
           type: string
           nullable: true
@@ -67,6 +131,8 @@ components:
         exteriorColor:
           type: string
           nullable: true
+          description: TeslaMate 原始车漆名称或代码，数据库缺失时尝试读取同一车辆的 exterior_color 主题。
+          example: "GlacierBlue"
         wheelType:
           type: string
           nullable: true
@@ -150,10 +216,40 @@ components:
           type: string
 
 security:
-  - ApiKeyAuthAuthHeader: []
   - ApiKeyAuthXApiKey: []
 
 paths:
+  /stats/database-size:
+    get:
+      summary: Current TeslaMate database footprint in bytes, measured on demand
+      security:
+        - ApiKeyAuthXApiKey: []
+      responses:
+        '200':
+          description: Total disk space of the connected PostgreSQL database
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message, data]
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string, example: success }
+                  data:
+                    type: object
+                    required: [sizeBytes, measuredAt]
+                    properties:
+                      sizeBytes: { type: integer, format: int64, minimum: 0 }
+                      measuredAt: { type: string, format: date-time }
+                      mock: { type: boolean, default: false }
+        '401':
+          description: API key missing or invalid
+        '403':
+          description: Insufficient PostgreSQL privileges
+        '503':
+          description: No size available
+        '504':
+          description: Database query timed out
   /cars:
     get:
       summary: Get list of cars
@@ -250,7 +346,59 @@ paths:
           description: Charge ID
       responses:
         '200':
-          description: Charge details
+          description: >
+            Single charging location, start and end times, energy and effective cost.
+            A costSource of session indicates an explicit payment and fence indicates
+            an estimate. The original TeslaMate amount has no costSource.
+
+  /charges/{id}/pricing:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer, format: int64, minimum: 1 }
+        description: Charge ID
+    get:
+      summary: Read the matching fence and payment for one charge
+      tags: [Charge]
+      responses:
+        '200':
+          description: Charge settings and current revision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChargePricingResponse' }
+        '400': { description: Invalid charge ID }
+        '401': { description: Missing or invalid API key }
+        '403': { description: Demo mode }
+        '404': { description: Charge not found }
+        '500': { description: Charge settings unavailable }
+    put:
+      summary: Update a shared CyberUI fence or a single payment
+      tags: [Charge]
+      description: >
+        CyberUI stores these settings separately from the TeslaMate records.
+        An explicit payment takes priority over the original cost. The fence rate
+        fills missing costs for completed sessions, including historical sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargePricingChange' }
+            example:
+              revision: '<revision from GET>'
+              fence: { name: Home, radius: 100, pricePerKwh: 0.85 }
+      responses:
+        '200':
+          description: Updated settings and new revision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChargePricingResponse' }
+        '400': { description: Invalid charge ID or settings }
+        '401': { description: Missing or invalid API key }
+        '403': { description: Demo mode or read-only storage }
+        '404': { description: Charge not found }
+        '409': { description: Reload the charge settings and confirm the changes again }
+        '500': { description: Charge settings unavailable }
 
   /charges/{id}/stats:
     get:
@@ -289,7 +437,10 @@ paths:
             type: string
       responses:
         '200':
-          description: Charge stats summary
+          description: >
+            Totals, dailyStats grouped by charge start day (UTC+8), and locationStats.
+            Each daily entry includes count and pricedCount. Zero cost with a known
+            price counts as priced. Missing charges have no daily entry.
 
   /cars/{id}/drives:
     get:

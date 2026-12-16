@@ -1,0 +1,71 @@
+/* Keep the platform's tab targets intact in opaque and accessibility modes. */
+:root {--lens-edge:rgb(255 255 255/.32);--lens-highlight:rgb(255 255 255/.16);
+  --lens-tint:rgb(30 32 36/.65);--lens-shadow:rgb(0 0 0/.38);--lens-fill:rgb(14 24 35/.55);--tab-active:#6abaff;
+  --lens-subtle:rgb(255 255 255/.045);--lens-low:rgb(0 0 0/.22)}
+:root[data-theme=light]{--lens-edge:rgb(255 255 255/.97);--lens-highlight:rgb(255 255 255/.72);
+  --lens-tint:rgb(251 253 255/.66);--lens-shadow:rgb(31 44 64/.17);--lens-fill:rgb(27 91 169/.11);--tab-active:#074faa;
+  --lens-subtle:rgb(255 255 255/.29);--lens-low:rgb(79 66 57/.16)}
+:root[data-material=native] .narrow nav.tabs {visibility:hidden;pointer-events:none}
+:root:is([data-material=glass],[data-material=solid]) .narrow .tabs {
+  isolation:isolate;gap:0;bottom:17px;left:18px;right:18px;padding:5px;border-radius:99px;
+  border:0;outline:0;overflow:visible;user-select:none;-webkit-user-select:none;touch-action:pan-y;
+  --shine:24%;background:var(--card);box-shadow:0 1px 1px var(--line),0 4px 16px var(--lens-shadow);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+:root:is([data-material=glass],[data-material=solid]) .narrow .tabs .nav-item{
+ position:relative;z-index:1;height:52px;gap:2px;font-size:11px;font-weight:540;letter-spacing:.002em;
+ color:var(--ink2);background:none;box-shadow:none;touch-action:pan-y;transition:color .18s;
+}
+:root:is([data-material=glass],[data-material=solid]) .narrow .tabs .nav-item svg{width:22px;height:22px;stroke-width:1.85}
+:root:is([data-material=glass],[data-material=solid]) .narrow .tabs .nav-item[aria-pressed=true],
+:root[data-material=glass] .narrow .tabs.dragging .nav-item.over{font-weight:650;color:var(--tab-active)}
+:root:is([data-material=glass],[data-material=solid]) .narrow .tabs .nav-item[aria-pressed=true] svg{stroke-width:2.35}
+.lens{position:absolute;pointer-events:none;border-radius:999px;background:var(--soft);transform-origin:center;z-index:0}
+:root[data-material=glass] .narrow .main {mask-image:linear-gradient(to bottom,black calc(100% - 32px),transparent calc(100% - 5px))}
+:root[data-material=glass] .narrow .tabs {
+  background:linear-gradient(118deg,var(--lens-subtle),transparent 37%,transparent 70%,var(--lens-subtle)),var(--lens-tint);
+  backdrop-filter:saturate(165%) blur(8px);-webkit-backdrop-filter:saturate(165%) blur(8px);
+  box-shadow:0 6px 22px -3px var(--lens-shadow),0 2px 5px -1px var(--lens-low),inset 0 1px 1px var(--lens-edge),
+    inset 0 -1px 1px var(--lens-highlight),inset 0 0 0 .6px var(--lens-highlight);
+}
+/* Directional specular rim, lit by pointer movement. */
+:root[data-material=glass] .narrow .tabs:before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1.2px;
+  background:radial-gradient(ellipse at var(--shine) 0%,var(--bright),transparent 58%),
+    linear-gradient(128deg,var(--lens-edge),transparent 26%,var(--lens-low) 54%,transparent 70%,var(--lens-edge));
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:.86;
+}
+:root[data-material=glass] .lens{
+  background:var(--lens-fill);box-shadow:inset 0 1px .8px var(--lens-subtle),inset 0 -1px .8px var(--lens-highlight);
+  transition:transform .22s cubic-bezier(.25,.8,.25,1),box-shadow .22s,background-color .22s;
+}
+:root[data-material=glass] .narrow .tabs.pressing .lens{
+ transform:scale(1.105,1.18);background:linear-gradient(130deg,var(--lens-highlight),var(--lens-subtle) 43%,var(--lens-highlight));
+ border:1px solid var(--lens-edge);box-shadow:inset 0 1px 1px var(--lens-edge),0 4px 14px var(--lens-shadow),inset 0 -2px 4px var(--lens-low);
+}
+:root[data-material=glass] .narrow .tabs.dragging .nav-item:not(.over){color:var(--muted);font-weight:500}
+:root[data-material=solid] .narrow .tabs{background:var(--card);border:1px solid var(--stroke)}
+:root[data-material=solid] .lens{background:var(--shade)}
+@media(prefers-reduced-motion:reduce){:root[data-material=glass] .narrow .tabs.pressing .lens{transform:none}}
+@media(forced-colors:active){.lens{display:none}.narrow .tabs .nav-item[aria-pressed=true]{outline:2px solid Highlight}}
+@container screen (max-width:370px){
+ :root:is([data-material=glass],[data-material=solid]) .narrow .tabs{left:12px;right:12px;bottom:14px}
+}
+
+
+/* The page remains legible through the lens, including during a scrub. */
+:root[data-material=glass] .narrow .tabs {
+  border-radius:32px;
+  box-shadow:0 8px 22px -4px var(--lens-shadow),0 1px 4px var(--lens-low),inset 0 1.2px 1px var(--lens-edge),
+    inset 0 -1.5px 1.5px var(--lens-highlight),inset 0 0 0 .8px var(--lens-edge);
+}
+:root[data-material=glass] .narrow .tabs.refractive {
+  backdrop-filter:blur(6px) saturate(160%) url(#tab-optics);
+}
+:root[data-material=glass] .narrow .tabs .nav-item i{transition:transform .18s ease-out}
+:root[data-material=glass] .narrow .tabs.pressing .nav-item.over i{transform:scale(1.14)}
+:root[data-material=glass] .narrow .tabs.pressing .lens{
+  background:linear-gradient(145deg,var(--lens-edge),var(--lens-subtle) 21%,transparent 64%,var(--lens-low) 91%,var(--lens-edge));
+  box-shadow:inset 0 2px 2px var(--lens-edge),inset 0 -2px 3px var(--lens-highlight),inset 0 0 0 .65px var(--lens-low),0 4px 13px var(--lens-shadow);
+}
+@media(prefers-reduced-motion:reduce){:root[data-material=glass] .narrow .tabs.pressing .nav-item.over i{transform:none}}

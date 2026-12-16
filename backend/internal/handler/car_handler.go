@@ -1,13 +1,32 @@
 package handler
 
 import (
+	"database/sql"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"teslamate-cyberui/internal/logger"
+	"teslamate-cyberui/internal/mqtt"
 
 	"github.com/gin-gonic/gin"
 )
+
+// TeslaMate may publish vehicle_config over MQTT before all columns are
+// populated. Read only missing fields and only from this vehicle's topics.
+func vehicleField(carID int16, topic string, column sql.NullString) string {
+	if column.Valid {
+		if value := strings.TrimSpace(column.String); value != "" {
+			return value
+		}
+	}
+	value, _ := mqtt.GlobalCache.Get(carID, topic)
+	value = strings.TrimSpace(value)
+	if strings.EqualFold(value, "null") || strings.EqualFold(value, "unknown") {
+		return ""
+	}
+	return value
+}
 
 // GetCars 获取车辆列表
 func (h *Handler) GetCars(c *gin.Context) {
@@ -29,23 +48,23 @@ func (h *Handler) GetCars(c *gin.Context) {
 		if car.Name.Valid {
 			item["name"] = car.Name.String
 		}
-		if car.Model.Valid {
-			item["model"] = car.Model.String
+		if value := vehicleField(car.ID, "model", car.Model); value != "" {
+			item["model"] = value
 		}
 		if car.VIN.Valid {
 			item["vin"] = car.VIN.String
 		}
-		if car.TrimBadging.Valid {
-			item["trimBadging"] = car.TrimBadging.String
+		if value := vehicleField(car.ID, "trim_badging", car.TrimBadging); value != "" {
+			item["trimBadging"] = value
 		}
-		if car.ExteriorColor.Valid {
-			item["exteriorColor"] = car.ExteriorColor.String
+		if value := vehicleField(car.ID, "exterior_color", car.ExteriorColor); value != "" {
+			item["exteriorColor"] = value
 		}
-		if car.WheelType.Valid {
-			item["wheelType"] = car.WheelType.String
+		if value := vehicleField(car.ID, "wheel_type", car.WheelType); value != "" {
+			item["wheelType"] = value
 		}
-		if car.MarketingName.Valid {
-			item["marketingName"] = car.MarketingName.String
+		if value := vehicleField(car.ID, "marketing_name", car.MarketingName); value != "" {
+			item["marketingName"] = value
 		}
 		item["displayPriority"] = car.DisplayPriority
 		result = append(result, item)
@@ -80,5 +99,14 @@ func (h *Handler) GetCarStatus(c *gin.Context) {
 		return
 	}
 
+	// An absent or malformed MQTT value means unknown, not unlocked.
+	metrics := mqtt.GlobalCache.GetAllForCar(carID)
+	for name, target := range map[string]**bool{
+		"locked": &status.Locked, "plugged_in": &status.PluggedIn, "sentry_mode": &status.SentryMode,
+	} {
+		if value, err := strconv.ParseBool(metrics[name]); err == nil {
+			*target = &value
+		}
+	}
 	c.JSON(http.StatusOK, SuccessResponse(status))
 }

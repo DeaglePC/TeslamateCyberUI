@@ -78,11 +78,7 @@ function hslToHex(h: number, s: number, l: number): string {
 
 // 计算两个 RGB 颜色的欧几里得距离
 function colorDistance(a: RGB, b: RGB): number {
-  return Math.sqrt(
-    (a.r - b.r) ** 2 +
-    (a.g - b.g) ** 2 +
-    (a.b - b.b) ** 2
-  );
+  return Math.sqrt((a.r - b.r) ** 2 + (a.g - b.g) ** 2 + (a.b - b.b) ** 2);
 }
 
 // 简化的 K-Means 聚类，提取主色调
@@ -153,8 +149,8 @@ export function extractDominantColor(imageBase64: string): Promise<string> {
         // 缩小尺寸以提高性能
         const maxSize = 100;
         const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
-        canvas.width = Math.floor(img.width * scale);
-        canvas.height = Math.floor(img.height * scale);
+        canvas.width = Math.max(1, Math.floor(img.width * scale));
+        canvas.height = Math.max(1, Math.floor(img.height * scale));
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
@@ -187,7 +183,7 @@ export function extractDominantColor(imageBase64: string): Promise<string> {
 
         if (pixels.length === 0) {
           // 如果所有像素都被过滤掉了，使用默认颜色
-          resolve('#00f0ff');
+          resolve('#65b0ff');
           return;
         }
 
@@ -228,75 +224,23 @@ export function extractDominantColor(imageBase64: string): Promise<string> {
   });
 }
 
-/**
- * 根据主色生成完整的主题色配置
- * @param primaryHex - 主色 hex 值
- * @returns 完整的 ThemeColors 对象所需的颜色值
- */
-export function generateThemeFromColor(primaryHex: string) {
-  // 解析 hex
-  const r = parseInt(primaryHex.slice(1, 3), 16);
-  const g = parseInt(primaryHex.slice(3, 5), 16);
-  const b = parseInt(primaryHex.slice(5, 7), 16);
-  const hsl = rgbToHsl(r, g, b);
-
-  // 主色
-  const primary = primaryHex;
-
-  // 辅助色（互补色方向偏移 30 度）
-  const accentHue = (hsl.h + 30) % 360;
-  const accent = hslToHex(accentHue, Math.min(hsl.s * 1.1, 1), 0.5);
-
-  // 柔和色（降低饱和度和亮度）
-  const muted = hslToHex(hsl.h, 0.2, 0.55);
-
-  // 功能色 - 保持语义但受主色影响
-  const success = hslToHex(140, 0.7, 0.45);
-  const warning = hslToHex(40, 0.85, 0.55);
-  const danger = hslToHex(0, 0.75, 0.5);
-
-  // 背景色（主色的极暗版本）
-  const bg = hslToHex(hsl.h, Math.min(hsl.s * 0.3, 0.3), 0.04);
-  const cardBg = `rgba(${Math.round(r * 0.1)}, ${Math.round(g * 0.1)}, ${Math.round(b * 0.15)}, 0.92)`;
-  const border = `rgba(${r}, ${g}, ${b}, 0.3)`;
-
-  // 渐变
-  const gradient: [string, string] = [
-    `rgba(${r}, ${g}, ${b}, 0.5)`,
-    `rgba(${r}, ${g}, ${b}, 0)`,
-  ];
-
-  // 时间线颜色（基于主色色相旋转）
-  const timeline = {
-    driving: hslToHex((hsl.h + 60) % 360, 0.8, 0.5),
-    charging: hslToHex(140, 0.7, 0.45),
-    offline: hslToHex(hsl.h, 0.1, 0.2),
-    asleep: hslToHex(hsl.h, 0.1, 0.2),
-    online: primary,
-    updating: hslToHex(30, 0.85, 0.55),
-  };
-
-  // 图表颜色（基于主色的色相旋转）
-  const chart = [
-    primary,
-    hslToHex((hsl.h + 72) % 360, 0.75, 0.5),
-    hslToHex((hsl.h + 144) % 360, 0.7, 0.5),
-    hslToHex((hsl.h + 216) % 360, 0.65, 0.5),
-    hslToHex((hsl.h + 288) % 360, 0.6, 0.5),
-  ];
-
+// Limit saturation and surface tint independently. The source image can
+// contain unadjusted primaries that are too dark for a selected control.
+export function generateThemeFromColor(primaryHex: string, light = false) {
+  const channel = (offset: number) => parseInt(primaryHex.slice(offset, offset + 2), 16);
+  const { h, s } = rgbToHsl(channel(1), channel(3), channel(5));
+  if (light) {
+    // Saturated yellow and green need a darker foreground on a light surface.
+    const lightness = 0.34 - 0.12 * Math.max(0, Math.cos(((h - 120) * Math.PI) / 180));
+    return {
+      primary: hslToHex(h, Math.min(0.8, s), lightness),
+      bg: hslToHex(h, Math.min(0.24, s * 0.4), 0.956),
+      cardBg: hslToHex(h, Math.min(0.2, s * 0.3), 0.994),
+    };
+  }
   return {
-    primary,
-    muted,
-    success,
-    warning,
-    danger,
-    accent,
-    bg,
-    cardBg,
-    border,
-    gradient,
-    timeline,
-    chart,
+    primary: hslToHex(h, Math.min(0.85, s), 0.74),
+    bg: hslToHex(h, Math.min(0.18, s * 0.3), 0.073),
+    cardBg: hslToHex(h, Math.min(0.19, s * 0.32), 0.13),
   };
 }

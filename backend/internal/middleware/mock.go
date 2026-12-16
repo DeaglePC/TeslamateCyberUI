@@ -24,6 +24,12 @@ func MockData(enableMock bool) gin.HandlerFunc {
 			return
 		}
 
+		if strings.HasSuffix(c.Request.URL.Path, "/pricing") {
+			c.Header("Cache-Control", "no-store")
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": 403, "message": "Demo charges are read-only"})
+			return
+		}
+
 		// 拦截所有非 GET 请求，在 Mock 模式下直接返回成功，不进行任何实际的修改或保存操作
 		if c.Request.Method != http.MethodGet {
 			logger.Infof("Mock enabled, intercepting %s request to %s, returning success", c.Request.Method, c.Request.URL.Path)
@@ -57,14 +63,24 @@ func MockData(enableMock bool) gin.HandlerFunc {
 
 		logger.Debugf("Mock enabled, looking for mock data file: %s", mockFilePath)
 
-		// 动态生成 states-timeline 的数据
-		if fileName == "api_v1_cars_id_stats_states-timeline.json" {
-			c.JSON(http.StatusOK, gin.H{
-				"code":    0,
-				"message": "success",
-				"data":    generateMockStatesTimeline(),
+		if fileName == "api_v1_stats_database-size.json" {
+			c.Header("Cache-Control", "no-store")
+			c.AbortWithStatusJSON(http.StatusOK, gin.H{
+				"code": 0, "message": "success",
+				"data": gin.H{"sizeBytes": 2480000000, "measuredAt": time.Now().UTC(), "mock": true},
 			})
-			c.Abort()
+			return
+		}
+
+		if fileName == "api_v1_cars_id_stats_states-timeline.json" || fileName == "api_v1_cars_id_stats_soc-history.json" {
+			// The chart uses absolute timestamps. Anchor both series to the same
+			// clock so the demo doesn't turn into an empty chart as fixtures age.
+			points, changes := mockHistory(time.Now().UTC().Truncate(time.Minute))
+			if strings.HasSuffix(fileName, "states-timeline.json") {
+				c.AbortWithStatusJSON(http.StatusOK, gin.H{"code": 0, "message": "success", "data": changes})
+			} else {
+				c.AbortWithStatusJSON(http.StatusOK, gin.H{"code": 0, "message": "success", "data": points})
+			}
 			return
 		}
 
@@ -102,26 +118,24 @@ func isNumeric(s string) bool {
 	return len(s) > 0
 }
 
-// generateMockStatesTimeline 动态生成过去 24 小时内的车辆状态时间线
-func generateMockStatesTimeline() []map[string]interface{} {
-	now := time.Now().UTC()
-	timeline := make([]map[string]interface{}, 0)
-
-	// 从 24 小时前开始
-	startTime := now.Add(-24 * time.Hour)
-
-	// 定义状态枚举 (根据 frontend/src/types/index.ts 的 StateTimelineItem.state: 0: parked, 1: driving, 2: charging, 3: asleep, 4: offline, 5: suspended, 6: updating)
-	states := []int{4, 3, 0, 1, 0, 4, 0, 1, 0, 2, 0, 6, 0, 3, 4}
-
-	// 平均分配 24 小时给上边的 15 个状态 (约 1.6 小时一个状态)
-	durationPerState := (24 * time.Hour) / time.Duration(len(states))
-
-	for i, state := range states {
-		timeline = append(timeline, map[string]interface{}{
-			"time":  startTime.Add(time.Duration(i) * durationPerState).Format(time.RFC3339),
-			"state": state,
-		})
+// mockHistory supplies the same sample range for a custom date filter and
+// the 24-hour / week presets. The client clips it to the requested interval.
+func mockHistory(now time.Time) ([]map[string]any, []map[string]any) {
+	type reading struct{ minutes, level, state int }
+	samples := []reading{
+		{10080, 78, 5}, {9540, 78, 1}, {9480, 69, 0}, {8900, 69, 1}, {8830, 53, 0},
+		{8120, 53, 1}, {8080, 47, 0}, {7770, 47, 2}, {7540, 87, 0}, {6960, 87, 4},
+		{6610, 87, 1}, {6520, 76, 0}, {5880, 76, 1}, {5820, 66, 0}, {5240, 66, 1},
+		{5130, 42, 0}, {4630, 42, 1}, {4570, 28, 0}, {4520, 28, 2}, {4450, 90, 0},
+		{3820, 90, 1}, {3760, 78, 0}, {3020, 78, 1}, {2970, 66, 0}, {2100, 66, 1},
+		{2020, 58, 0}, {1210, 58, 1}, {1160, 49, 0}, {730, 49, 1}, {675, 39, 0},
+		{310, 39, 1}, {242, 28, 0}, {0, 28, 3},
 	}
-
-	return timeline
+	points, changes := make([]map[string]any, 0, len(samples)), make([]map[string]any, 0, len(samples))
+	for _, s := range samples {
+		stamp := now.Add(-time.Duration(s.minutes) * time.Minute)
+		points = append(points, map[string]any{"date": stamp, "soc": s.level, "rangeKm": float64(s.level) * 4.6})
+		changes = append(changes, map[string]any{"time": stamp, "state": s.state})
+	}
+	return points, changes
 }

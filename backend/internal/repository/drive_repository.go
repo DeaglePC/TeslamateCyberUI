@@ -19,30 +19,30 @@ import (
 // model + marketing_name 组合映射
 var teslaEfficiencyMap = map[string]float64{
 	// Model 3
-	"Model 3 Standard Range":   0.131, // 131 Wh/km
+	"Model 3 Standard Range":      0.131, // 131 Wh/km
 	"Model 3 Standard Range Plus": 0.131,
-	"Model 3 SR+":              0.131,
-	"Model 3 RWD":              0.131,
-	"Model 3 Long Range":       0.153, // 153 Wh/km
-	"Model 3 LR":               0.153,
-	"Model 3 Performance":      0.163, // 163 Wh/km
-	"Model 3 P":                0.163,
+	"Model 3 SR+":                 0.131,
+	"Model 3 RWD":                 0.131,
+	"Model 3 Long Range":          0.153, // 153 Wh/km
+	"Model 3 LR":                  0.153,
+	"Model 3 Performance":         0.163, // 163 Wh/km
+	"Model 3 P":                   0.163,
 	// Model Y
-	"Model Y Long Range":       0.153, // 153 Wh/km
-	"Model Y LR":               0.153,
-	"Model Y Performance":      0.181, // 181 Wh/km
-	"Model Y P":                0.181,
-	"Model Y RWD":              0.143, // 143 Wh/km
+	"Model Y Long Range":  0.153, // 153 Wh/km
+	"Model Y LR":          0.153,
+	"Model Y Performance": 0.181, // 181 Wh/km
+	"Model Y P":           0.181,
+	"Model Y RWD":         0.143, // 143 Wh/km
 	// Model S
-	"Model S":                  0.181, // 181 Wh/km
-	"Model S Long Range":       0.181,
-	"Model S Performance":      0.196,
-	"Model S Plaid":            0.196,
+	"Model S":             0.181, // 181 Wh/km
+	"Model S Long Range":  0.181,
+	"Model S Performance": 0.196,
+	"Model S Plaid":       0.196,
 	// Model X
-	"Model X":                  0.203, // 203 Wh/km
-	"Model X Long Range":       0.203,
-	"Model X Performance":      0.217,
-	"Model X Plaid":            0.217,
+	"Model X":             0.203, // 203 Wh/km
+	"Model X Long Range":  0.203,
+	"Model X Performance": 0.217,
+	"Model X Plaid":       0.217,
 }
 
 // defaultEfficiency 默认能效系数 (Model 3/Y 的平均值)
@@ -774,7 +774,28 @@ func (r *driveRepository) GetStatsSummary(ctx context.Context, carID int16, star
 		extrapolatedAnnualKm = dailyAvg * 365.0
 	}
 
+	// TeslaMate records UTC timestamps. Use the same calendar as parseDateTime.
+	// Weight efficiency by distance; leave it unknown if a range is missing.
+	var modelName, marketingName sql.NullString
+	if err := r.db.QueryRowxContext(ctx, "SELECT model, marketing_name FROM cars WHERE id=$1", carID).Scan(&modelName, &marketingName); err != nil {
+		return nil, err
+	}
+	daily := []model.DailyDriveStat{}
+	dailyQuery := fmt.Sprintf(`
+		SELECT to_char(start_date + interval '8 hours', 'YYYY-MM-DD') AS date,
+			COUNT(*) AS count, COALESCE(SUM(distance),0) AS distance,
+			COALESCE(SUM(duration_min),0) AS duration,
+			CASE WHEN BOOL_AND(COALESCE(start_ideal_range_km >= end_ideal_range_km, false))
+				THEN SUM(start_ideal_range_km-end_ideal_range_km) * $%d::float8 / NULLIF(SUM(distance),0)
+			END AS efficiency
+		FROM drives %s GROUP BY 1 ORDER BY 1
+	`, argIdx, whereClause)
+	factor := getEfficiencyByModel(modelName.String, marketingName.String) * 1000
+	if err := r.db.SelectContext(ctx, &daily, dailyQuery, append(args, factor)...); err != nil {
+		return nil, err
+	}
 	return &model.DriveStatsSummary{
+		DailyStats:            daily,
 		TotalDistance:         totalDistance,
 		MedianDistance:        medianDistance,
 		AvgDailyDistance:      avgDailyDistance,

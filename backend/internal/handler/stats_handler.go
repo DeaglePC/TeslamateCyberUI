@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -9,7 +11,31 @@ import (
 	"teslamate-cyberui/internal/mqtt"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 )
+
+// GetDatabaseSize is read on demand, never as part of polling a vehicle.
+func (h *Handler) GetDatabaseSize(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+	c.Header("Cache-Control", "no-store")
+	size, err := h.repo.Stats.GetDatabaseSize(ctx)
+	if err != nil {
+		var pg *pq.Error
+		switch {
+		case errors.As(err, &pg) && pg.Code == "42501":
+			c.JSON(http.StatusForbidden, ErrorResponse(403, "Database size permission denied"))
+		case errors.Is(ctx.Err(), context.DeadlineExceeded), errors.Is(err, context.DeadlineExceeded):
+			c.JSON(http.StatusGatewayTimeout, ErrorResponse(504, "Database size query timed out"))
+		default:
+			c.JSON(http.StatusServiceUnavailable, ErrorResponse(503, "Database size unavailable"))
+		}
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(gin.H{
+		"sizeBytes": size, "measuredAt": time.Now().UTC(),
+	}))
+}
 
 // GetOverviewStats 获取概览统计
 func (h *Handler) GetOverviewStats(c *gin.Context) {

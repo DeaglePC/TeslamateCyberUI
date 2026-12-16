@@ -217,10 +217,10 @@ export function SpeedHistogram({ carId, startDate, endDate, driveId, noCard }: P
         <div className="flex flex-col">
             {!noCard && (
                 <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold" style={{ color: colors.primary }}>
+                    <h3 className="text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>
                         {t('speedHistogram')}
                     </h3>
-                    <span className="text-sm" style={{ color: colors.muted }}>
+                    <span className="text-xs" style={{ color: 'var(--muted)' }}>
                         {language === 'zh' ? '各速度区间时间占比' : 'Time distribution by speed'}
                     </span>
                 </div>

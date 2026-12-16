@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111213">
+  <meta name="color-scheme" content="dark light">
+  <title>CyberUI · 五端车况原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="preview.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="devices.css">
+  <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <header id="tools" aria-label="原型预览选项"></header>
+  <div id="stage">
+    <div id="fit">
+      <div id="shell">
+        <div id="screen" aria-label="CyberUI 车况面板">
+          <div id="app"></div>
+          <div id="layer"></div>
+          <div id="feedback" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div id="watch-controls"></div>
+  </div>
+  <div id="outside"></div>
+  <noscript>请在浏览器中允许 JavaScript，以切换五种设备的示例。</noscript>
+  <script src="assets/glyphs.js"></script>
+  <script src="assets/map-data.js"></script>
+  <script src="sample.js"></script>
+  <script src="charts.js"></script>
+  <script src="vehicle.js"></script>
+  <script src="glass.js"></script>
+  <script src="setup.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

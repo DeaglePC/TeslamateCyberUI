@@ -1,0 +1,52 @@
+{
+  "model3": {
+    "width": 640,
+    "height": 250,
+    "revision": "25e6c779715e"
+  },
+  "highland": {
+    "width": 640,
+    "height": 249,
+    "revision": "eeeadad31c9a"
+  },
+  "modely": {
+    "width": 640,
+    "height": 276,
+    "revision": "73ab3a9ca0cb"
+  },
+  "juniper": {
+    "width": 640,
+    "height": 268,
+    "revision": "4c3e8bc6527c"
+  },
+  "modelyl": {
+    "width": 640,
+    "height": 276,
+    "revision": "b6693196dc92"
+  },
+  "models": {
+    "width": 640,
+    "height": 246,
+    "revision": "1bc47d7b39f5"
+  },
+  "modelx": {
+    "width": 640,
+    "height": 272,
+    "revision": "b8bbaefb194b"
+  },
+  "cybertruck": {
+    "width": 640,
+    "height": 250,
+    "revision": "29dae37a8780"
+  },
+  "semi": {
+    "width": 640,
+    "height": 464,
+    "revision": "5da0a9d0d39b"
+  },
+  "roadster": {
+    "width": 640,
+    "height": 216,
+    "revision": "777528ea0895"
+  }
+}
