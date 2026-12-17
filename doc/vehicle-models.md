@@ -1,10 +1,20 @@
 # 车模来源和转盘交互
 
-车况页、车辆详情、静态预览和手表使用同一默认姿态，车头朝左，水平角度 37°。相机保持 9° 俯角和固定正交投影。水平拖动只改变整车与接地阴影所在组的绕竖轴转角，竖向位移不参与计算。车头正对屏幕时，车身投影自然变窄。
+车况页、车辆详情、静态预览和手表默认车头朝左，水平角度 41°。网页和嵌入应用使用固定透视相机，俯角为 4.5°。近处的车轮略大，车头正对屏幕时，车身投影自然变窄。水平拖动只让整车与接地阴影绕竖轴旋转，竖向位移不参与计算。Apple Watch 使用简化网格，保留 9° 俯角和正交投影。
 
 松手、按左右键或转动表冠后，停留 5 秒会沿较短方向回到默认角度。按住车模不会触发复位，中途再次拖动可以打断动画。按 Home 或点「复位」可立即返回。启用减少动态效果后，5 秒等待仍保留，复位时直接切换到默认角度。
 
-加载新车型时，[取景代码](../frontend/src/vehicle/orbit.ts) 会用所有顶点算出旋转一周所需的空间。只有切换车模或画布宽高比变化时才重新取景。静态图使用同一取景比例。Apple Watch 的表冠直接控制整车节点。
+加载新车型时，[取景代码](../frontend/src/vehicle/orbit.ts) 会按所有顶点的旋转轨迹计算一整圈所需的视野。实时画布与静态图共用同一取景比例，窗口大小变化时只调整画布分辨率。Apple Watch 的表冠直接控制整车节点。
+
+## 灯光与车漆
+
+取景、轮毂和漆面亮带参考 Tesla 中国的 [Model 3](https://www.tesla.cn/model3/design) 和 [Model Y](https://www.tesla.cn/modely/design) 选配图。深色背景下的前灯和地面参考[驻车画面](https://pbs.twimg.com/media/HF0DWSeasAEh9q_.jpg)。角度和配色由项目自行校准。应用在本地生成环境光和地面倒影，无需下载官网图片。
+
+[渲染器](../frontend/src/vehicle/studio.ts) 使用每种漆面的金属度和粗糙度，保留清漆反光，裸露不锈钢除外。部分社区车模在减面后会出现不规则亮斑，加载时会[修正车门和前杠的表面法线](../frontend/src/vehicle/surfaces.ts)。
+
+焕新 Model 3 单独区分前挡、天幕、灯罩和座椅，并添加[五片式轮毂盖](../frontend/src/vehicle/covers.ts)。标准版焕新 Model Y 保留 2025 款社区模型自带的多辐轮圈，按中国选配图省略前盖车标。日行灯、下方前灯和各处车窗在导入时就分配了独立材质。Model Y L 在[加载时拆分灯组](../frontend/src/vehicle/details.ts)。个人构建载入本机车模时使用文件内的[轮毂和轮胎贴图](../frontend/src/vehicle/wheels.ts)。
+
+修改灯光、车漆、取景或车模后，在 `frontend` 下运行 `CHROME_CHANNEL=chrome node scripts/vehicle-posters.mjs`，更新 10 款车的静态图和缓存版本。已有本机资源时，另运行 `CHROME_CHANNEL=chrome node scripts/vehicle-posters.mjs --personal`，更新本地六款车型。两者均使用同一渲染器，每款车型包含 28 种车漆。
 
 ## 车型选择
 
@@ -15,12 +25,26 @@
 | Model S | [3D Hawk 的 Plaid，经 ModelYMate 整理](https://github.com/Franky-01/ModelYMate/blob/b87b8ac4a439b523eb4ce1c52643c63ce66d0233/public/assets/vehicles/models-2021/ATTRIBUTION.txt)，替换原来的设计练习版 | 2021 年改款，车门和尾部轮廓更清楚 |
 | Model X | [jokergamer](https://sketchfab.com/3d-models/tesla-model-x-obj-e35b1b898dc54d87af212944bdac51f8)，重新处理玻璃、黑色窗框和曲面反射 | 2021 年改款，前脸和车窗接缝更完整 |
 | 原款 Model Y | [tonielpro520 的 2021 Model Y，经 ModelYMate 整理](https://github.com/Franky-01/ModelYMate/blob/b87b8ac4a439b523eb4ce1c52643c63ce66d0233/public/assets/vehicles/modely-2021/ATTRIBUTION.txt)，拆分前后灯罩和车窗 | 2020 至 2024 年款，侧面反光更均匀 |
-| 焕新 Model Y、Y L | [ItaStudio](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/public/credits.md) 基于 763468712 原作制作的两种近似改型，另调整前舱和侧面的反射 | 分别使用 2025 年款和长轴车身，保留各自的车顶线和灯带 |
+| 焕新 Model Y | [joyemeng 的 Tesla Model Y 2025](https://sketchfab.com/3d-models/tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9)，采用 [Model Y Anatomy Studio 的改编版](https://vision-less.com/model-y?lang=en)，保留原有前杠和分体式前灯 | 2025 年款 |
+| Model Y L | [ItaStudio](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/public/credits.md) 基于 763468712 原作制作的长轴改型，另调整前舱和侧面的反射 | 长轴车身，保留独立的车顶线和灯带 |
 | Semi | [Oleksii Rozumnyi](https://sketchfab.com/3d-models/tesla-semi-39ffc7c746184e0c9ebd5bbcd0b405dd)，收窄原模型的后轴整流罩 | 保留底盘和后视镜，按原车后轴定位点补齐后轮 |
 
 原款与焕新 Model 3、Roadster 沿用已有的车模。Cybertruck 保留原来的外形和货箱盖，侧板开窗，并添加五座内饰。社区版 Semi 新增中央驾驶座和双屏。社区资源的作者、来源、修改记录和许可见[随包说明](../frontend/public/vehicle/CREDITS.txt)。各车按来源文件署名，第三方商标、外观设计和上游权属需自行核实。
 
-另查到 [joyemeng 的 2025 Model Y](https://sketchfab.com/3d-models/tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9)，页面标注 CC BY 4.0，官方下载要求登录。此次没有取得源文件，未用于渲染。BloxBloger 的 [2025 Model Y](https://sketchfab.com/3d-models/2025-tesla-model-y-619601e7800d418da5922c4fa7833f74) 标注 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，未纳入两套构建。
+## 重建标准版焕新 Model Y
+
+标准版已包含压缩好的模型，运行和构建都无需连接模型网站。需要重新导入时，先保存 [Model Y Anatomy Studio 的 GLB](https://vision-less.com/models/model-y-juniper-long-range-awd.glb)。在 `frontend` 下执行以下命令。[导入脚本](../frontend/scripts/vehicles/juniper.mjs) 会校验输入文件的 SHA-256，防止把原有的材质分组套到其他版本。输出保留所有车漆面、日行灯和下方前灯的轮廓，共 319,754 个三角面。
+
+```sh
+node scripts/vehicles/juniper.mjs /path/to/model-y-juniper-long-range-awd.glb
+```
+
+将脚本输出的 12 位版本号写入 [catalog.json](../frontend/src/vehicle/catalog.json) 的 `juniper.revision`，再生成配套的预览图和手表网格。
+
+```sh
+CHROME_CHANNEL=chrome node scripts/vehicle-posters.mjs juniper
+node scripts/watch-mesh.mjs juniper
+```
 
 ## 玻璃和内饰
 

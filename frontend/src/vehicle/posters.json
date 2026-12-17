@@ -1,52 +1,52 @@
 {
   "model3": {
     "width": 640,
-    "height": 250,
-    "revision": "942c1abb19bb"
+    "height": 253,
+    "revision": "b41cac0342c8"
   },
   "highland": {
     "width": 640,
-    "height": 249,
-    "revision": "b23013c4b6a9"
+    "height": 251,
+    "revision": "1b69e3acb925"
   },
   "modely": {
     "width": 640,
-    "height": 276,
-    "revision": "424d18a59db8"
+    "height": 293,
+    "revision": "b7d615dbdaa4"
   },
   "juniper": {
     "width": 640,
-    "height": 268,
-    "revision": "de391caec92d"
+    "height": 289,
+    "revision": "09164954ec04"
   },
   "modelyl": {
     "width": 640,
-    "height": 276,
-    "revision": "bcfeb70a98a6"
+    "height": 282,
+    "revision": "605485cb8b28"
   },
   "models": {
     "width": 640,
-    "height": 246,
-    "revision": "9ec3430f1309"
+    "height": 248,
+    "revision": "5efbb261b0fe"
   },
   "modelx": {
     "width": 640,
-    "height": 272,
-    "revision": "41085c9c0f03"
+    "height": 281,
+    "revision": "4ac42a7548a4"
   },
   "cybertruck": {
     "width": 640,
-    "height": 250,
-    "revision": "f1c63013ebb6"
+    "height": 254,
+    "revision": "6bcbb4e1f1c7"
   },
   "semi": {
     "width": 640,
-    "height": 464,
-    "revision": "eeb9631eaaf9"
+    "height": 552,
+    "revision": "402bee0aa6e5"
   },
   "roadster": {
     "width": 640,
-    "height": 216,
-    "revision": "42a0f597ece6"
+    "height": 214,
+    "revision": "3742d8e12c61"
   }
 }

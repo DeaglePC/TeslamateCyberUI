@@ -4,37 +4,57 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 import { finishCabin, hasCabinFinish, paneFor, paneMaterial } from './cabin';
+import { aeroCovers } from './covers';
+import { addHighlandGlow, separateDetails } from './details';
+import { studioFloor } from './floor';
 import { catalog, vehicleAsset, type Body } from './model';
 import { frameOrbit, homeAngle, measureOrbit, turnVehicle } from './orbit';
 import { paints, type Paint } from './paint';
+import { shadeBody } from './surfaces';
+import { wheelMaps } from './wheels';
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const smooth = (x: number, w: number) => clamp(0.5 + x / w, 0, 1);
-function lightField(renderer: THREE.WebGLRenderer) {
-  // Soft, glare-free studio dome without hard light cards so the body keeps
-  // clean sculptural shading with no sharp specular streaks or patches.
-  const w = 256,
-    h = w / 2,
-    data = new Float32Array(w * h * 4);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const el = ((y + 0.5) / h) * Math.PI - Math.PI / 2;
-      const i = (y * w + x) * 4;
-      const k = 0.24 + smooth(el + 0.12, 1.9) * 0.42 + smooth(-el - 0.2, 1.4) * 0.1;
-      const cool = el < 0 ? -0.02 : 0.025;
-      data[i] = k * (1 - cool);
-      data[i + 1] = k;
-      data[i + 2] = k * (1 + cool);
+// One environment for the whole turntable. The long upper bank tracks the
+// shoulder, while the dimmer floor keeps the sill distinct from the doors.
+function lightField() {
+  const width = 512,
+    height = width / 2;
+  const data = new Float32Array(width * height * 4);
+  const band = (d: number) => Math.exp(-(d * d));
+  // Separate horizontal and vertical falloff. Only the final blend runs for
+  // every texel, even when the phone constructs the environment on first use.
+  const columns = Array.from({ length: width }, (_, x) => {
+    const azimuth = ((x + 0.5) / width - 0.5) * Math.PI * 2;
+    const rear = Math.cos(azimuth - 2.21) - 1;
+    return {
+      bank: (0.87 + 0.16 * Math.cos(azimuth * 2 + 4.2)) * (1 - 0.985 * Math.exp(2.1 * rear)),
+      strip: Math.exp(34 * rear),
+      key: Math.exp(9 * (Math.cos(azimuth + 2.54) - 1)),
+      edge: Math.exp(15 * (Math.cos(azimuth + 2.8) - 1)),
+    };
+  });
+  for (let y = 0; y < height; ++y) {
+    const elevation = ((y + 0.5) / height - 0.5) * Math.PI;
+    const ceiling = 0.54 * band((elevation - 1.2) / 0.68);
+    const bounce = 0.72 * band((elevation + 0.29) / 0.105);
+    const bank = 4.5 * band((elevation - 0.28) / 0.156);
+    const strip = 2 * band((elevation - 0.17) / 0.12);
+    const key = 2.3 * band((elevation - 0.64) / 0.135);
+    const edge = 4.8 * band((elevation - 1.01) / 0.145);
+    for (let x = 0; x < width; ++x) {
+      const c = columns[x];
+      const level = 0.056 + ceiling + bounce + bank * c.bank + strip * c.strip + key * c.key + edge * c.edge;
+      const i = (y * width + x) * 4;
+      data[i] = level;
+      data[i + 1] = level;
+      data[i + 2] = level * 1.034;
       data[i + 3] = 1;
     }
-  const sky = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  }
+  // Let Three cache the filtered reflections and rebuild them on context restore.
+  const sky = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
   sky.mapping = THREE.EquirectangularReflectionMapping;
   sky.needsUpdate = true;
-  const gen = new THREE.PMREMGenerator(renderer);
-  const rt = gen.fromEquirectangular(sky);
-  sky.dispose();
-  gen.dispose();
-  return rt;
+  return sky;
 }
 function contactShadow(key: Body) {
   const { axles, track } = catalog[key];
@@ -103,16 +123,23 @@ function releaseObject(root: THREE.Object3D) {
 }
 
 function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) {
+  const juniper = key === 'juniper' && catalog[key].license !== 'Tesla App';
   switch (name) {
     case 'paint':
       return body;
     case 'caliper':
+      if (juniper) return coat(0x19191b, 0.39, 0.33);
       return coat(0x8f1213, 0.39, 0.33);
     case 'plastic':
       return coat(0x28292a, 0.04, 0.75);
     case 'tire':
+      if (juniper) return coat(0x101012, 0.03, 0.9);
       return coat(0x151619, 0.08, 0.62);
+    case 'seats':
+      return coat(juniper ? 0x39393e : 0x47494e, 0, 0.77);
     case 'interior':
+      if (juniper) return coat(0x222225, 0, 0.76);
+      if (key === 'modelyl' && catalog[key].license !== 'Tesla App') return coat(0x353537, 0, 0.76);
       if (!hasCabinFinish(key)) return coat(0x313032, 0.25, 0.59);
       return coat(key === 'cybertruck' ? 0x53565a : 0x626160, 0, 0.76);
     case 'chrome':
@@ -120,7 +147,15 @@ function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) 
     case 'trim':
       return coat(0x17191b, 0.14, 0.54);
     case 'alloy':
-      return coat(0x696d73, 0.52, 0.42);
+      if (key === 'highland') return coat(0x34343a, 0.75, 0.21);
+      if (juniper)
+        return new THREE.MeshStandardMaterial({
+          color: 0x616167,
+          metalness: 0.87,
+          roughness: 0.21,
+          vertexColors: true,
+        });
+      return coat(0x3f4145, 0.62, 0.31);
     case 'amber':
       return coat(0xcb6722, 0.22, 0.42);
     case 'smoke':
@@ -128,22 +163,29 @@ function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) 
     case 'satin':
       return coat(0x383b41, 0.28, 0.48);
     case 'grille':
+      if (juniper) return coat(0x060609, 0, 0.91);
       return coat(0x0e0f10, 0.08, 0.68);
     case 'diamond':
       return coat(0x989b9c, 0.48, 0.42);
-    case 'glass':
+    case 'windshield':
+      return paneMaterial('windshield');
     case 'window':
+    case 'glass':
     case 'roof':
-    case 'lens':
+      return paneMaterial(name === 'roof' ? 'sunroof' : 'sideWindow');
+    case 'projector':
+    case 'lens': {
+      const smoked = name === 'projector';
       return new THREE.MeshPhysicalMaterial({
-        color: name === 'lens' ? 0x687b87 : name === 'window' ? 0x0d1215 : 0x11171e,
+        color: smoked ? 0x040508 : 0x536276,
         transparent: true,
-        opacity: { glass: 0.89, window: 0.8, roof: 0.82, lens: 0.24 }[name],
-        roughness: name === 'lens' ? 0.32 : 0.52,
-        metalness: 0.02,
-        envMapIntensity: 0.12,
+        opacity: smoked ? 0.625 : 0.115,
+        roughness: smoked ? 0.23 : 0.21,
+        metalness: smoked ? 0 : 0.04,
+        specularIntensity: smoked ? 0.21 : 1,
         depthWrite: false,
       });
+    }
     case 'tail':
     case 'rearLED':
       return new THREE.MeshPhysicalMaterial({
@@ -157,11 +199,11 @@ function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) 
     case 'drl':
     case 'light':
       return new THREE.MeshStandardMaterial({
-        color: 0xb8bec1,
+        color: name === 'drl' ? 0xededed : 0x646870,
         metalness: 0.59,
         roughness: 0.22,
-        emissive: 0x97acbe,
-        emissiveIntensity: name === 'drl' ? 2.45 : 0.22,
+        emissive: 0xe5f0ff,
+        emissiveIntensity: name === 'drl' ? 10 : 0.06,
       });
   }
 }
@@ -169,7 +211,6 @@ function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) 
 export class Studio {
   yaw = homeAngle;
   private readonly turntable = new THREE.Group();
-  private aspect?: number;
   paint: Paint;
   private shadow?: THREE.Mesh;
   private current?: Body;
@@ -177,8 +218,7 @@ export class Studio {
   canvas: HTMLCanvasElement;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
-  camera: THREE.OrthographicCamera;
-  env: THREE.WebGLRenderTarget;
+  camera: THREE.PerspectiveCamera;
   surface?: THREE.MeshPhysicalMaterial;
   model?: THREE.Group;
   private orbit?: ReturnType<typeof measureOrbit>;
@@ -199,23 +239,12 @@ export class Studio {
     this.canvas = canvas;
     this.renderer.setClearColor(0, 0);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.97;
+    this.renderer.toneMappingExposure = 1.12;
     const scene = (this.scene = new THREE.Scene());
-    scene.add(this.turntable);
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 70);
-    scene.environment = (this.env = lightField(this.renderer)).texture;
-    scene.environmentIntensity = 0.72;
-    function light(x: number, y: number, z: number, power: number, color = 0xffffff) {
-      const l = new THREE.DirectionalLight(color, power);
-      l.position.set(x, y, z);
-      scene.add(l);
-    }
-    // Soft overhead key + cool fill + low side wash for door sculpting + rear rim for dark paints.
-    light(3, 6, -4, 0.76, 0xfff8f2);
-    light(-2.5, 5, 3, 0.88, 0xf5f8ff);
-    light(-4.5, 1.4, 5.5, 0.78, 0xe8eef8);
-    light(3.5, 4.2, -5.0, 0.92, 0xe2eaf8);
-    scene.add(new THREE.HemisphereLight(0xfafcff, 0x454c56, 0.56));
+    scene.add(this.turntable, studioFloor());
+    this.camera = new THREE.PerspectiveCamera();
+    scene.environment = lightField();
+    scene.add(new THREE.HemisphereLight(0xfffcfa, 0x36363b, 0.84));
   }
 
   select(key: Body) {
@@ -237,7 +266,10 @@ export class Studio {
     if (!response.ok && response.status !== 0) throw new Error('Vehicle mesh unavailable');
     const bytes = await response.arrayBuffer();
     signal.throwIfAborted();
-    const { scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '');
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const personal = catalog[key].license === 'Tesla App';
+    if (personal) loader.register(wheelMaps);
+    const { scene: model } = await loader.parseAsync(bytes, '');
     if (signal.aborted) {
       releaseObject(model);
       signal.throwIfAborted();
@@ -247,9 +279,27 @@ export class Studio {
     const factor = 4.72 / (box.max.x - box.min.x);
     model.scale.multiplyScalar(factor);
     model.position.set(-center.x * factor, -box.min.y * factor, -center.z * factor);
-    const paint = new THREE.MeshPhysicalMaterial();
+    model.updateMatrixWorld(true);
+    const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true });
     const originals = new Set<THREE.Material>();
     const materials = new Map<string, THREE.Material>();
+    const resolve = (name: string, pane?: ReturnType<typeof paneFor>) => {
+      const existing = materials.get(name);
+      if (existing) return existing;
+      const material = pane
+        ? paneMaterial(pane, !personal && key === 'juniper')
+        : materialFor(name, paint, key);
+      if (material) {
+        material.name = name;
+        // The far pane must not tint the view through the windshield a second time.
+        material.side =
+          key === 'highland' && (name === 'glass' || name === 'windshield')
+            ? THREE.FrontSide
+            : THREE.DoubleSide;
+        materials.set(name, material);
+      }
+      return material;
+    };
     model.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
       const original = child.material;
@@ -257,15 +307,14 @@ export class Studio {
       const name = pane ?? original.name;
       // Composite the outer glazing after the translucent headliner and cabin trim.
       if (pane) child.renderOrder = 1;
-      const material = materials.get(name) || (pane ? paneMaterial(pane) : materialFor(name, paint, key));
+      if (name === 'paint') shadeBody(child, personal ? undefined : key);
+      const parts = !personal && separateDetails(child, key, name);
+      const material = parts ? parts.map((part) => resolve(part)!) : resolve(name, pane);
       if (material) {
         originals.add(original);
-        material.name = name;
-        material.side = THREE.DoubleSide;
-        materials.set(name, material);
         child.material = material;
       } else if (name === 'tread') {
-        original.color.setHex(0xbdbdbd);
+        original.color.setHex(original.map ? 0xbdbdbd : 0x17181a);
         original.roughness = 0.62;
         original.metalness = 0.04;
       } else {
@@ -282,8 +331,13 @@ export class Studio {
     if (this.model) releaseObject(this.model);
     if (this.shadow) releaseObject(this.shadow);
     this.shadow = contactShadow(key);
-    this.orbit = measureOrbit(model);
-    this.aspect = undefined;
+    this.orbit = measureOrbit(model, (box.max.y - box.min.y) * factor);
+    frameOrbit(this.camera, this.orbit, this.orbit.posterAspect);
+    // Attach the normalized details before the turntable can rotate the model.
+    if (key === 'highland') {
+      if (!personal) model.attach(aeroCovers());
+      addHighlandGlow(model);
+    }
     this.turntable.add(model, this.shadow);
     this.current = key;
     this.canvas.dataset.body = key;
@@ -297,18 +351,14 @@ export class Studio {
     if (!this.surface) return;
     this.canvas.dataset.paint = name;
     const { base, metal, roughness } = paints[name];
-    // Lift ultra-dark paints slightly into deep charcoal so matte door contours remain legible on dark cards.
-    const diffuseFloor: Partial<Record<Paint, string>> = {
-      black: '#1a1e24',
-      diamond: '#1f232b',
-      obsidian: '#20242c',
-    };
-    this.surface.color.set(diffuseFloor[name] ?? base);
-    this.surface.metalness = name === 'steel' ? 0.52 : metal * 0.3;
-    this.surface.roughness = clamp(roughness + 0.33, 0.55, 0.74);
-    this.surface.clearcoat = 0;
-    this.surface.clearcoatRoughness = 1;
-    this.surface.envMapIntensity = 0.48;
+    const steel = name === 'steel';
+    this.surface.color.set(base);
+    // Preserve each finish's actual metallic response. Only bare steel lacks lacquer.
+    this.surface.metalness = metal;
+    this.surface.roughness = roughness;
+    this.surface.clearcoat = steel ? 0 : 0.19;
+    this.surface.clearcoatRoughness = 0.19;
+    this.surface.specularIntensity = 0.6;
   }
 
   get posterAspect() {
@@ -319,14 +369,13 @@ export class Studio {
   draw(w: number, h: number, density?: number) {
     if (!w || !h || !this.orbit) return;
     const { camera, renderer } = this;
-    const dpr = Math.min(1700 / w, density ?? Math.min(3, Math.max(2, window.devicePixelRatio)));
-    const width = Math.round(w * dpr),
-      height = Math.round(h * dpr);
+    const dpr = density ?? Math.min(3, Math.max(2.5, window.devicePixelRatio));
+    // Match the poster's aspect. CSS contains both layers in the same box.
+    const aspect = this.orbit.posterAspect;
+    const width = Math.max(1, Math.min(1700, Math.round(Math.min(w, h * aspect) * dpr)));
+    const height = Math.max(1, Math.round(width / aspect));
     if (this.canvas.width !== width || this.canvas.height !== height) renderer.setSize(width, height, false);
-    if (this.aspect !== w / h) {
-      this.aspect = w / h;
-      frameOrbit(camera, this.orbit, this.aspect);
-    }
+
     turnVehicle(this.turntable, this.yaw);
     renderer.render(this.scene, camera);
   }

@@ -1,10 +1,12 @@
-import type { Group, Mesh, OrthographicCamera } from 'three';
+import type { Group, Mesh, PerspectiveCamera } from 'three';
 
-// Keep the lighting and fixed camera independent of the parked pose.
+// The camera stays fixed in the studio. Parked yaw also sets the return target.
 const cameraAngle = 41;
-export const homeAngle = 37;
+export const homeAngle = 41;
 const radians = Math.PI / 180;
-const elevation = 9 * radians;
+// Camera distance and the bounds below use the normalized 4.72 m car.
+const distance = 11.5;
+const elevation = 4.5 * radians;
 const sin = Math.sin(elevation);
 const cos = Math.cos(elevation);
 
@@ -23,12 +25,13 @@ export function returnYaw(from: number, progress: number) {
 
 // A point at (x, y, z) travels on a horizontal circle at constant height.
 // Measure the full revolution once, before adding the mesh to the turntable.
-export function measureOrbit(model: Group) {
+export function measureOrbit(model: Group, height: number) {
   model.updateMatrixWorld(true);
   const point = model.position.clone();
-  let radius = 0,
-    top = -Infinity,
-    bottom = Infinity;
+  // Aim below the midpoint to leave space for the reflection and nearer wheel.
+  const center = height * 0.37;
+  let halfWidth = 0,
+    halfHeight = 0;
   model.traverse((node) => {
     const mesh = node as Mesh;
     if (!mesh.isMesh) return;
@@ -36,32 +39,38 @@ export function measureOrbit(model: Group) {
     for (let i = 0; i < positions.count; i++) {
       point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
       const r = Math.hypot(point.x, point.z);
-      radius = Math.max(radius, r);
-      top = Math.max(top, point.y * cos + r * sin);
-      bottom = Math.min(bottom, point.y * cos - r * sin);
+      const y = point.y - center;
+      const depth = distance - y * sin;
+      // The tangent to the projected circle gives peak width. Height is
+      // monotonic in depth, so its extrema are at the near and far ends.
+      const span = r * cos;
+      const width = r / Math.sqrt(depth * depth - span * span);
+      const near = (y * cos - r * sin) / (depth - span);
+      const far = (y * cos + r * sin) / (depth + span);
+      halfWidth = Math.max(halfWidth, width / 0.925);
+      halfHeight = Math.max(halfHeight, Math.abs(near) / 0.87, Math.abs(far) / 0.9);
     }
   });
-  const center = (top + bottom) / (2 * cos);
-  const halfWidth = radius / 0.925;
-  const halfHeight = (top - bottom) / (2 * 0.9);
   return { center, halfWidth, halfHeight, posterAspect: halfWidth / halfHeight };
 }
 
-// Reframe only for a different vehicle or viewport. The camera, lighting and
-// environment stay fixed in the studio as the car turns underneath them.
+// Both the poster and the live canvas contain the same projection. A resize
+// changes the buffer resolution without moving the camera.
 export function frameOrbit(
-  camera: OrthographicCamera,
+  camera: PerspectiveCamera,
   bounds: ReturnType<typeof measureOrbit>,
   aspect: number
 ) {
   const { center, halfWidth, halfHeight } = bounds;
   const height = Math.max(halfHeight, halfWidth / aspect);
-  camera.left = -height * aspect;
-  camera.right = height * aspect;
-  camera.top = height;
-  camera.bottom = -height;
+  camera.aspect = aspect;
+  camera.fov = (2 * Math.atan(height)) / radians;
   const azimuth = cameraAngle * radians;
-  camera.position.set(10 * Math.sin(azimuth) * cos, center + 10 * sin, -10 * Math.cos(azimuth) * cos);
+  camera.position.set(
+    distance * Math.sin(azimuth) * cos,
+    center + distance * sin,
+    -distance * Math.cos(azimuth) * cos
+  );
   camera.lookAt(0, center, 0);
   camera.updateProjectionMatrix();
 }

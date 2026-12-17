@@ -46,6 +46,9 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 globalThis.ProgressEvent ??= class extends Event {};
 
 async function build(key, { name, author, license }) {
+  const juniper = !personal && key === 'juniper';
+  // meshoptimizer 0.22 gates normal-aware simplification and Prune behind this flag.
+  MeshoptSimplifier.useExperimentalFeatures = juniper;
   const src = await fs.readFile(new URL(`${key}.glb`, personal ? personalAssets : standard));
   const data = JSON.parse(src.toString('utf8', 20, 20 + src.readUInt32LE(12)));
   const embedded = data.asset.extras;
@@ -55,6 +58,12 @@ async function build(key, { name, author, license }) {
   const showCabin = !['highland', 'model3', 'roadster'].includes(key);
   data.materials = data.materials.map(({ name }) => {
     if (personal) return { name: watchSurface(key, name) };
+    if (juniper) {
+      if (name === 'windshield') return { name: 'glass' };
+      if (name === 'projector') return { name: 'smoke' };
+      if (name === 'seats') return { name: 'seat' };
+      if (name === 'interior') return { name: 'plastic' };
+    }
     if (showCabin && name === 'interior') return { name: 'seat' };
     if (name === 'tinted' || (key === 'modely' && name === 'smoke')) return { name: 'roof' };
     return { name };
@@ -73,6 +82,8 @@ async function build(key, { name, author, license }) {
   scene.traverse((mesh) => {
     if (!mesh.isMesh) return;
     let material = mesh.material.name;
+    // This export includes several thousand tiny faces behind the spokes.
+    if (juniper && material === 'caliper') return;
     // The left-hand-drive cluster includes the steering wheel on the newer Y.
     if (personal && material === 'interior' && /^LHD_/.test(mesh.name)) material = 'trim';
     if (['interior', 'cockpit', 'panel', 'lens'].includes(material)) return;
@@ -96,15 +107,28 @@ async function build(key, { name, author, license }) {
       ? new Uint32Array(geometry.index.array)
       : Uint32Array.from({ length: attr.count }, (_, i) => i);
     const pane = showCabin && ['glass', 'roof', 'window'].includes(material);
-    const fraction = material === 'paint' ? 0.27 : pane ? 0.32 : material === 'seat' ? 0.075 : 0.115;
+    const lamp = juniper && (material === 'drl' || material === 'smoke');
+    const fraction =
+      material === 'paint' ? 0.27 : pane ? 0.32 : lamp ? 0.21 : material === 'seat' ? 0.075 : 0.115;
     const target = Math.max(12, Math.floor((indices.length * fraction) / 3) * 3);
-    const [chosen] = MeshoptSimplifier.simplify(
-      indices,
-      pos,
-      3,
-      Math.min(target, indices.length),
-      pane ? 0.004 : 0.016
-    );
+    const limit = Math.min(target, indices.length);
+    // Keep the highlight across the hood continuous at watch resolution.
+    // Only prune disconnected fittings in the trim and cabin.
+    const prune = juniper && ['plastic', 'trim', 'satin', 'chrome'].includes(material);
+    const [chosen] =
+      juniper && material === 'paint'
+        ? MeshoptSimplifier.simplifyWithAttributes(
+            indices,
+            pos,
+            3,
+            norm,
+            3,
+            [0.058, 0.058, 0.058],
+            null,
+            limit,
+            0.016
+          )
+        : MeshoptSimplifier.simplify(indices, pos, 3, limit, pane ? 0.004 : 0.016, prune ? ['Prune'] : []);
     if (!chosen.length) return;
     const [remap, count] = MeshoptSimplifier.compactMesh(chosen);
     if (count > 65535) throw new Error('Too many vertices in ' + key + ' ' + material);

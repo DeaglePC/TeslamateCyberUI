@@ -169,6 +169,42 @@ test('the selected build ships matching meshes, poster revisions and credits', (
   }
 });
 
+test('the standard Juniper keeps the 2025 light bar and recessed headlights separate', () => {
+  const bytes = readFileSync('public/vehicle/juniper.glb');
+  const data = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
+  const { author, source, license } = data.asset.extras;
+  expect(author).toContain(catalog.juniper.author);
+  expect(source).toContain('tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9');
+  expect(license).toContain('CC-BY-4.0');
+  expect(catalog.juniper.revision).toBe(createHash('sha256').update(bytes).digest('hex').slice(0, 12));
+  for (const dir of ['public/vehicle', '../native/apple/Watch/Resources']) {
+    const credits = readFileSync(join(dir, 'CREDITS.txt'), 'utf8');
+    expect(credits).toContain(catalog.juniper.author);
+    expect(credits).toContain(source);
+  }
+
+  // The previous retrofit put the low beams down by the intake. Check the
+  // actual height bands above the tyres in the quantized, metre-scale model.
+  const node = data.nodes[data.scenes[data.scene].nodes[0]];
+  const parts = data.meshes[node.mesh].primitives;
+  function bounds(name: string) {
+    const part = parts.find((p: { material: number }) => data.materials[p.material].name === name);
+    expect(part, name).toBeDefined();
+    const accessor = data.accessors[part.attributes.POSITION];
+    expect(accessor.normalized).toBe(true);
+    expect(accessor.componentType).toBe(5122);
+    return accessor;
+  }
+  const ground = bounds('tire').min[1];
+  const height = (y: number) => ((y - ground) * node.scale[1]) / 32767;
+  const lamps = bounds('projector');
+  const bar = bounds('drl');
+  expect(height(lamps.min[1])).toBeGreaterThan(0.56);
+  expect(height(lamps.max[1])).toBeLessThan(0.7);
+  expect(height(bar.min[1])).toBeGreaterThan(height(lamps.max[1]) + 0.05);
+  expect(height(bar.max[1])).toBeLessThan(0.86);
+});
+
 test('the restored Highland mesh is identical in the application and offline design preview', () => {
   const bytes = readFileSync('public/vehicle/highland.glb');
   const hash = createHash('sha256').update(bytes).digest('hex');

@@ -5,7 +5,7 @@ import CoreGraphics
 // Only the selected, locally bundled mesh is decoded. Each surface uses the
 // web studio's material name. Credits and modifications in Resources/CREDITS.txt.
 final class VehicleScene {
-    static let homeAngle = 37.0
+    static let homeAngle = 41.0
     private static let cameraAngle = 41.0
     private struct Asset: Decodable {
         let name, author, license: String

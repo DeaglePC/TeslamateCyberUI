@@ -8,10 +8,11 @@ test('front, side, rear and roof glazing keep different tints and reveal the cab
   const roles = [
     paneFor('juniper', 'Fade_5', 'glass'),
     paneFor('modely', 'Window_LF', 'glass'),
+    paneFor('modelyl', 'modelyl_5', 'tinted'),
     paneFor('modelx', 'Window_LR', 'tinted'),
     paneFor('models', 'Windows_Top_2', 'tinted'),
   ];
-  expect(roles).toEqual(['windshield', 'sideWindow', 'rearWindow', 'sunroof']);
+  expect(roles).toEqual(['windshield', 'sideWindow', 'combinedWindow', 'rearWindow', 'sunroof']);
   let previous = 0;
   for (const role of roles) {
     const pane = paneMaterial(role!);
@@ -56,23 +57,28 @@ test('the selected vehicle meshes contain windows and seats in their active scen
   for (const body of bodies) {
     const bytes = readFileSync(`${dir}/${body}.glb`);
     const data = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
-    let glass = 0,
-      seats = 0;
-    function visit(i: number) {
+    const glazing = new Set<string>();
+    let seats = 0;
+    const visit = (i: number) => {
       const node = data.nodes[i];
       for (const part of data.meshes[node.mesh]?.primitives ?? []) {
         const name = data.materials[part.material].name;
-        if (paneFor(body, node.name || '', name)) glass++;
+        const pane = paneFor(body, node.name || '', name);
+        if (pane) glazing.add(pane);
         if (
-          ['interior', 'InteriorSeats', 'Seats', 'Seats_Grey'].includes(name) ||
+          ['interior', 'seats', 'InteriorSeats', 'Seats', 'Seats_Grey'].includes(name) ||
           (name === 'Interior' && /seat/i.test(node.name))
         )
           seats++;
       }
       node.children?.forEach(visit);
-    }
+    };
     data.scenes[data.scene ?? 0].nodes.forEach(visit);
-    expect(glass, body).toBeGreaterThan(0);
+    expect(glazing.size, body).toBeGreaterThan(0);
+    const combined = dir === 'dist/vehicle' && body === 'modelyl';
+    if (dir === 'dist/vehicle' && body === 'juniper')
+      expect(glazing).toEqual(new Set(['windshield', 'sideWindow', 'rearWindow', 'sunroof']));
+    expect(glazing.has('combinedWindow'), body).toBe(combined);
     expect(seats, body).toBeGreaterThan(0);
   }
 });

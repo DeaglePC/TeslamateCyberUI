@@ -1,22 +1,22 @@
 import { expect, test } from '@playwright/test';
-import { BoxGeometry, Group, Mesh, OrthographicCamera, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { dragYaw, frameOrbit, homeAngle, measureOrbit, returnYaw, turnVehicle } from '../src/vehicle/orbit';
 
 test('idle return follows the shortest arc across zero and ends exactly at the parked pose', () => {
-  expect(homeAngle).toBe(37);
+  expect(homeAngle).toBe(41);
   for (const offset of [-720, -360, 0, 360, 720]) {
     const from = offset - 5;
     expect(returnYaw(from, 0)).toBe(from);
-    expect(returnYaw(from, 0.5)).toBe(offset + 16);
-    expect(returnYaw(offset + 79, 0.5)).toBe(offset + 58);
+    expect(returnYaw(from, 0.5)).toBe(offset + 18);
+    expect(returnYaw(offset + 79, 0.5)).toBe(offset + 60);
     expect(returnYaw(from, 1.01)).toBe(homeAngle);
   }
 });
 
 test('a point on the near side follows the finger in screen space, even across a full turn', () => {
   const turntable = new Group();
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.05, 70);
-  frameOrbit(camera, { center: 0, halfWidth: 3, halfHeight: 1, posterAspect: 3 }, 2);
+  const camera = new PerspectiveCamera(15, 1, 0.1, 70);
+  frameOrbit(camera, { center: 0, halfWidth: 0.3, halfHeight: 0.1, posterAspect: 3 }, 2);
   camera.updateMatrixWorld();
   const near = camera.position.clone().setY(0).normalize();
   for (const start of [homeAngle, 0, 90, 180, 359, -359]) {
@@ -40,8 +40,8 @@ test('an asymmetric vehicle rotates about a fixed point at a fixed scale without
   const roof = new Mesh(new BoxGeometry(2.4, 0.6, 1.6));
   roof.position.set(-0.45, 1.2, 0);
   model.add(base, roof);
-  const bounds = measureOrbit(model);
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.05, 70);
+  const bounds = measureOrbit(model, 1.5);
+  const camera = new PerspectiveCamera(15, 1, 0.1, 70);
   const point = new Vector3();
   const pivot = new Vector3(0, bounds.center, 0);
   const vertices: Vector3[] = [];
@@ -81,4 +81,21 @@ test('an asymmetric vehicle rotates about a fixed point at a fixed scale without
     expect(maxX).toBeLessThan(0.93);
     expect(maxY).toBeLessThan(0.91);
   }
+});
+
+test('the parked camera gives the nearer wheel a larger projected diameter', () => {
+  const turntable = new Group();
+  const camera = new PerspectiveCamera();
+  frameOrbit(camera, { center: 0.52, halfWidth: 0.24, halfHeight: 0.1, posterAspect: 2.4 }, 2.4);
+  camera.updateMatrixWorld();
+  function wheel(x: number) {
+    const project = (y: number) => turntable.localToWorld(new Vector3(x, y, -0.88)).project(camera);
+    return project(0.69).y - project(0).y;
+  }
+  turnVehicle(turntable, homeAngle);
+  const ratio = wheel(1.45) / wheel(-1.45);
+  expect(ratio).toBeGreaterThan(1.15);
+  expect(ratio).toBeLessThan(1.26);
+  turnVehicle(turntable, 0);
+  expect(wheel(1.45)).toBeCloseTo(wheel(-1.45), 6);
 });

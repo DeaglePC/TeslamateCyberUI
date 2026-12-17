@@ -1113,6 +1113,67 @@ test('dragging right turns the car toward the front, dragging left reveals its s
   expect((await frame()) === initialPixels).toBe(true);
 });
 
+for (const [body, model] of [
+  ['highland', 'Model 3 Highland'],
+  ['juniper', 'Model Y Juniper'],
+]) {
+  test(`${body} keeps a highlight on dark paint and the poster matches the parked view`, async ({ page }) => {
+    await install(page, true, [{ id: 1, model, exteriorColor: 'StealthGrey' }]);
+    await page.goto(connectedUrl);
+    const home = page.locator('.vehicle-home.live');
+    await expect(home).toBeVisible({ timeout: 18000 });
+    await expect(home.locator('canvas')).toHaveAttribute('data-body', body);
+    await expect(home.locator('canvas')).toHaveAttribute('data-paint', 'graphite');
+    const result = await home.evaluate(async (host) => {
+      const source = host.querySelector('canvas')!;
+      const row = host.querySelector('image')!;
+      const poster = new Image();
+      poster.src = row.href.baseVal;
+      await poster.decode();
+      const canvas = document.createElement('canvas');
+      const w = (canvas.width = row.width.baseVal.value);
+      const h = (canvas.height = row.ownerSVGElement!.height.baseVal.value);
+      const context = canvas.getContext('2d', { willReadFrequently: true })!;
+      context.drawImage(poster, 0, row.y.baseVal.value);
+      const fallback = context.getImageData(0, 0, w, h).data;
+      context.clearRect(0, 0, w, h);
+      context.drawImage(source, 0, 0, w, h);
+      const live = context.getImageData(0, 0, w, h).data;
+
+      // Compare premultiplied pixels so transparent pixels and WebP rounding
+      // have little influence. A missing reflection, different zoom or stale
+      // color sheet should be visible even on GPUs with different antialiasing.
+      let difference = 0;
+      const door: number[] = [];
+      for (let i = 0; i < live.length; i += 4) {
+        const a = live[i + 3],
+          b = fallback[i + 3];
+        difference += Math.abs(a - b);
+        for (let channel = i; channel < i + 3; channel++)
+          difference += Math.abs(live[channel] * a - fallback[channel] * b) / 255;
+        const x = ((i / 4) % w) / w,
+          y = Math.floor(i / 4 / w) / h;
+        if (x > 0.48 && x < 0.7 && y > 0.36 && y < 0.62 && a > 240)
+          door.push((live[i] + 2 * live[i + 1] + live[i + 2]) / 4);
+      }
+      door.sort((a, b) => a - b);
+      return {
+        difference: difference / live.length,
+        aspect: source.width / source.height,
+        posterAspect: w / h,
+        mid: door[Math.floor(door.length / 2)],
+        highlight: door[Math.floor(door.length * 0.9)],
+        edge: live[3],
+      };
+    });
+    expect(result.aspect).toBeCloseTo(result.posterAspect, 1);
+    expect(result.edge).toBe(0);
+    expect(result.difference).toBeLessThan(7);
+    expect(result.mid).toBeGreaterThan(36);
+    expect(result.highlight - result.mid).toBeGreaterThan(25);
+  });
+}
+
 test('each fleet member loads its own local mesh, paint and matching poster on demand', async ({ page }) => {
   test.setTimeout(100000);
   const requested: string[] = [];

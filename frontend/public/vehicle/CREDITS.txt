@@ -12,17 +12,26 @@ cybertruck.glb 及其 WebP 渲染图和 Apple Watch 简化网格由 CyberUI 自�
 - 原始文件取自 [erictfree/Carbon-Footprint-AI-Visualizer 的公开副本](https://github.com/erictfree/Carbon-Footprint-AI-Visualizer/blob/af4bef33ca371b24c1f043486f09a13571f4919b/models/tesla-model-3-2024/source/2024_tesla_model_3.glb)，另见其[署名页](https://github.com/erictfree/Carbon-Footprint-AI-Visualizer/blob/af4bef33ca371b24c1f043486f09a13571f4919b/models/tesla-model-3-2024/CREDITS.md)。通过 [Tesla Studio 的素材说明](https://github.com/aditano/tesla-studio/blob/main/public/models/highland/CREDITS.md)定位到此文件。
 - 原始 GLB 的 SHA-256 为 `6ef6933d93ee0812d4049446a38e9b46273cab03b21be1e2ef1d502eccdb684b`。文件内署名与授权信息保留在压缩模型中。模型和在本应用中派生的车图按 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) 署名使用。请在复用模型或包含该模型的界面截图时保留作者、来源、许可链接和修改说明。
 - CyberUI 使用 meshoptimizer 压缩原始顶点数据，以 highland.glb 提供本地模型。保留 179,692 个三角面，显示时缩放、居中、自定义车漆、车窗、内饰和轮毂材质，并加入摄影棚灯光、环境反射、接地阴影和环绕视角。重新标注材质名称，保留原始文件内的作者信息。
+- 网页车模和 WebP 预览在渲染时重新划分前挡、天幕、侧窗、灯组和座椅的材质区域，并添加程序生成的五片式轮毂盖、前灯光晕和地面倒影。这些细节未写入 GLB。
 - 渲染颜色仅供参考。该模型由社区创作，车辆名称与商标归各自权利人所有。
 
 - 配套车漆图集和 Apple Watch 精简网格由此模型生成，适用相同署名要求。原始作者页面和现有上传页面不同，若计划商用，建议先核实原作者授权。
 
+## 2025 Tesla Model Y / 焕新 Model Y
+
+- juniper.glb 使用 [joyemeng](https://sketchfab.com/joyemeng) 创作的 [Tesla Model Y 2025](https://sketchfab.com/3d-models/tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9)，按 [Creative Commons Attribution 4.0 International / CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名使用。
+- 采用 [Model Y Anatomy Studio](https://vision-less.com/model-y?lang=en) 的[公开改编版 GLB](https://vision-less.com/models/model-y-juniper-long-range-awd.glb)。输入文件的 SHA-256 为 `a0ec89f2bad2aebd756fa6b94d96289d732970276fb8712c58775fd5f499d599`。模型内保留原作署名、许可及出处。
+- CyberUI 使用车门关闭的静态姿态，调整坐标、车身和轮胎法线、窗色渐变及漆面和轮圈明暗，区分车漆、车窗、内饰、日行灯和下方前灯，参考中国选配图省略前盖车标，移除车牌和部分内饰细件，精简并压缩网格。WebP 预览图和 Apple Watch 简化网格从该版本生成。手表版另省略轮辐后的卡钳和细小饰件。复用车模及衍生渲染时请保留署名、来源、许可链接和修改说明。
+
 ## 其他社区车身 / CC BY 4.0
+
+网页车模和 WebP 预览在渲染时为部分车身修正了车门和前保险杠的表面法线，并增加门槛阴影和地面倒影。Model Y L 在渲染时分开处理日行灯和下方灯组。
 
 以下各项沿用源文件标注的 [Creative Commons Attribution 4.0 International / CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。CyberUI 将各车统一到同一坐标系，合并并精简几何，重新分配车漆、车窗、车轮与灯组，使用本地摄影棚灯光和阴影。静态 WebP 图由这些车模渲染。Apple Watch 使用重新量化的简化网格。复用这些素材和衍生渲染时请保留作者、来源、许可及修改记录。部分素材来自 [Allen Institute for AI 的 Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse)，其余公开副本单独列出。GLB 内保留来源和作者信息。
 
 - model3.glb · [Tesla 2018 Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f) by [Ameer Studio / uchiha.321abc](https://sketchfab.com/uchiha.321abc).
 - modely.glb · [2021 Tesla Model Y](https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d) by [tonielpro520](https://sketchfab.com/tonielpro520). 使用 [ModelYMate 的拆件版和修改记录](https://github.com/Franky-01/ModelYMate/blob/b87b8ac4a439b523eb4ce1c52643c63ce66d0233/public/assets/vehicles/modely-2021/ATTRIBUTION.txt)。CyberUI 区分玻璃、前后灯罩和轮毂并重新调色。
-- juniper.glb 和 modelyl.glb · [Tesla Model Y 2021](https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970) by [763468712](https://sketchfab.com/763468712)，经 [ItaStudio / simonsmh](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/public/credits.md) 改造灯组、饰件与轴距的近似版本。采用其 [modely-2025-premium.glb 与 modely-l.glb 发布清单](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/cloudflare/media.json)，另调整前舱、侧面反射、玻璃和车轮。两款均为改型示意。
+- modelyl.glb · [Tesla Model Y 2021](https://sketchfab.com/3d-models/tesla-model-y-2021-c0a86cac582d4b33aba0fb1b1912d970) by [763468712](https://sketchfab.com/763468712)，经 [ItaStudio / simonsmh](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/public/credits.md) 改造灯组、饰件与轴距的近似版本。采用其 [modely-l.glb 发布清单](https://github.com/simonsmh/ItaStudio/blob/9ab5efad81a8c75309cd17be9628fe8839f3b3d7/cloudflare/media.json)，另调整前舱、侧面反射、玻璃和车轮。
 - modelx.glb · [Tesla Model X obj](https://sketchfab.com/3d-models/tesla-model-x-obj-e35b1b898dc54d87af212944bdac51f8) by [jokergamer](https://sketchfab.com/jokergamer). 经 Objaverse 取得。平滑车身法线，调整玻璃和饰条。
 - models.glb · [Tesla Model S Plaid 2021](https://sketchfab.com/3d-models/tesla-model-s-plaid-2021-481866a0b23143b18e8e4e7f642cee53) by [3D Hawk](https://sketchfab.com/lachie.mullard). 采用 [ModelYMate 的归一化版本及修改记录](https://github.com/Franky-01/ModelYMate/blob/b87b8ac4a439b523eb4ce1c52643c63ce66d0233/public/assets/vehicles/models-2021/ATTRIBUTION.txt)。按改款后的外形展示。CyberUI 移除车牌图案并区分灯光与轮圈。
 - roadster.glb · [Tesla Roadster 2020](https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8) by [metarex.4d](https://sketchfab.com/metarex.4d). 概念车型，与初代 Roadster 不同。
