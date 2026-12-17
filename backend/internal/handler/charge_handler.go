@@ -1,10 +1,15 @@
 package handler
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
+	"teslamate-cyberui/internal/cache"
 	"teslamate-cyberui/internal/logger"
+	"teslamate-cyberui/internal/model"
 
 	"github.com/gin-gonic/gin"
 )
@@ -37,7 +42,11 @@ func (h *Handler) GetCharges(c *gin.Context) {
 	startDate := parseDateTime(c.Query("startDate"), false)
 	endDate := parseDateTime(c.Query("endDate"), true)
 
-	result, err := h.repo.Charge.GetList(c.Request.Context(), carID, page, pageSize, startDate, endDate)
+	key := fmt.Sprintf("charge:list:%d:%d:%d:%s:%s", carID, page, pageSize, formatOptTime(startDate), formatOptTime(endDate))
+	result, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.ListResponse[model.ChargeListItem], time.Duration, error) {
+		v, err := h.repo.Charge.GetList(ctx, carID, page, pageSize, startDate, endDate)
+		return v, 5 * time.Second, err
+	})
 	if err != nil {
 		logger.Errorf("Failed to get charges: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get charges"))
@@ -55,7 +64,16 @@ func (h *Handler) GetChargeDetail(c *gin.Context) {
 		return
 	}
 
-	detail, err := h.repo.Charge.GetDetail(c.Request.Context(), chargeID)
+	detail, err := cache.GetOrLoad(c.Request.Context(), h.cache, fmt.Sprintf("charge:detail:%d", chargeID), func(ctx context.Context) (*model.ChargeDetail, time.Duration, error) {
+		v, err := h.repo.Charge.GetDetail(ctx, chargeID)
+		if err != nil || v == nil {
+			return v, 0, err
+		}
+		if v.EndDate != nil {
+			return v, 10 * time.Minute, nil
+		}
+		return v, 3 * time.Second, nil
+	})
 	if err != nil {
 		logger.Errorf("Failed to get charge detail: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get charge detail"))
@@ -78,7 +96,17 @@ func (h *Handler) GetChargeStats(c *gin.Context) {
 		return
 	}
 
-	stats, err := h.repo.Charge.GetStats(c.Request.Context(), chargeID)
+	stats, err := cache.GetOrLoad(c.Request.Context(), h.cache, fmt.Sprintf("charge:stats:%d", chargeID), func(ctx context.Context) (*model.ChargeStats, time.Duration, error) {
+		v, err := h.repo.Charge.GetStats(ctx, chargeID)
+		if err != nil || v == nil {
+			return v, 0, err
+		}
+		ttl := 10 * time.Minute
+		if len(v.DataPoints) == 0 || time.Since(v.DataPoints[len(v.DataPoints)-1].Date) < 5*time.Minute {
+			ttl = 3 * time.Second
+		}
+		return v, ttl, nil
+	})
 	if err != nil {
 		logger.Errorf("Failed to get charge stats: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get charge stats"))
@@ -102,7 +130,11 @@ func (h *Handler) GetChargeStatsSummary(c *gin.Context) {
 	startDate := parseDateTime(c.Query("startDate"), false)
 	endDate := parseDateTime(c.Query("endDate"), true)
 
-	summary, err := h.repo.Charge.GetStatsSummary(c.Request.Context(), carID, startDate, endDate)
+	key := fmt.Sprintf("charge:summary:%d:%s:%s", carID, formatOptTime(startDate), formatOptTime(endDate))
+	summary, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.ChargeStatsSummary, time.Duration, error) {
+		v, err := h.repo.Charge.GetStatsSummary(ctx, carID, startDate, endDate)
+		return v, 15 * time.Second, err
+	})
 	if err != nil {
 		logger.Errorf("Failed to get charge stats summary: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get charge stats summary"))

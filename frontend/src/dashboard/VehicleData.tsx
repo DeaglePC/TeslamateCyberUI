@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { carApi, chargeApi, driveApi, statsApi } from '@/services/api';
 import type { ChargeListItem, DriveListItem } from '@/types';
 import { useSettingsStore } from '@/store/settings';
-import { useResource } from './useResource';
+import { useResource, invalidateResourceCache } from './useResource';
 import { notifyWatch } from './bridge';
 import { useWatchAppearance } from './useWatchAppearance';
 import { range, carName, lengthUnit } from './format';
@@ -38,8 +38,8 @@ function useFleet() {
     30000,
     true
   );
-  const drives = useResource(id ? `drives-${id}` : null, () => driveApi.getList(id!, 1, 8), 120000);
-  const charges = useResource(id ? `charges-${id}` : null, () => chargeApi.getList(id!, 1, 8), 120000);
+  const drives = useResource(id ? `drives-${id}` : null, (signal) => driveApi.getList(id!, 1, 8, undefined, undefined, signal), 120000);
+  const charges = useResource(id ? `charges-${id}` : null, (signal) => chargeApi.getList(id!, 1, 8, undefined, undefined, signal), 120000);
   const recent = useMemo(
     () => combineActivity(drives.data?.items || [], charges.data?.items || []),
     [drives.data, charges.data]
@@ -56,10 +56,12 @@ function useFleet() {
   const { refresh: refreshDrives } = drives;
   const { refresh: refreshCharges } = charges;
   const refreshCharging = useCallback(() => {
+    invalidateResourceCache();
     refreshOverview();
     refreshCharges();
   }, [refreshOverview, refreshCharges]);
   const refresh = useCallback(() => {
+    invalidateResourceCache();
     refreshCars();
     refreshStatus();
     refreshOverview();
@@ -193,26 +195,47 @@ function useFleet() {
     unit,
     language,
   ]);
-  return {
-    cars,
-    car,
-    primary,
-    summary,
-    status,
-    overview,
-    drives,
-    charges,
-    recent,
-    charging,
-    connected,
-    body,
-    paint,
-    refresh,
-    refreshCharging,
-    revision,
-    inspecting,
-    inspect,
-  };
+  return useMemo(
+    () => ({
+      cars,
+      car,
+      primary,
+      summary,
+      status,
+      overview,
+      drives,
+      charges,
+      recent,
+      charging,
+      connected,
+      body,
+      paint,
+      refresh,
+      refreshCharging,
+      revision,
+      inspecting,
+      inspect,
+    }),
+    [
+      cars,
+      car,
+      primary,
+      summary,
+      status,
+      overview,
+      drives,
+      charges,
+      recent,
+      charging,
+      connected,
+      body,
+      paint,
+      refresh,
+      refreshCharging,
+      revision,
+      inspecting,
+    ]
+  );
 }
 const Fleet = createContext<ReturnType<typeof useFleet> | null>(null);
 export function VehicleProvider({ children }: { children: ReactNode }) {

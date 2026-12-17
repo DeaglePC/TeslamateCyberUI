@@ -242,7 +242,7 @@ export default function Settings() {
   const [editKey, edit] = useState(false);
   const close = () => open(undefined);
   const phone = useMedia('(max-width: 749px)');
-  const storage = useResource('database-size', (signal) => statsApi.getDatabaseSize(signal));
+  const storage = useResource('database-size', (signal) => statsApi.getDatabaseSize(signal), 0, false, false);
   const { data, error, pending } = storage;
   const size = data && !error ? storageSize(data.sizeBytes) : null;
   const http = isAxiosError(error) ? error.response?.status : undefined;

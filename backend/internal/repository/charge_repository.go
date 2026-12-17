@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sync"
 	"time"
 
 	"teslamate-cyberui/internal/logger"
@@ -49,102 +50,138 @@ func (r *chargeRepository) GetList(ctx context.Context, carID int16, page, pageS
 		argIdx++
 	}
 
-	// 获取总数
-	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM charging_processes cp %s`, whereClause)
-	var total int
-	if err := r.db.GetContext(ctx, &total, countQuery, args...); err != nil {
-		logger.Errorf("Failed to count charges for car %d: %v", carID, err)
-		return nil, err
-	}
-
-	// 获取列表
-	offset := (page - 1) * pageSize
 	source, err := chargeSource(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
+
+	offset := (page - 1) * pageSize
+	countArgs := append([]interface{}(nil), args...)
+	listArgs := append(append([]interface{}(nil), args...), pageSize, offset)
+
+	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM charging_processes cp %s`, whereClause)
+	// 先在 CTE 内分页取出当前页 ID，避免对全部充电记录执行围栏 LATERAL 连接和 charges 聚合
 	query := fmt.Sprintf(`
+		WITH page_ids AS (
+			SELECT cp.id, cp.start_date
+			FROM charging_processes cp
+			%s
+			ORDER BY cp.start_date DESC
+			LIMIT $%d OFFSET $%d
+		)
 		SELECT 
 			cp.id,
 			cp.start_date,
 			cp.end_date,
-			COALESCE(cp.duration_min, 0) as duration_min,
-			COALESCE(cp.charge_energy_added, 0) as charge_energy_added,
-			COALESCE(cp.start_battery_level, 0) as start_battery_level,
-			COALESCE(cp.end_battery_level, 0) as end_battery_level,
-			cp.place as location,
-			cp.display_cost as cost,
-			cp.station_lat as latitude,
-			cp.station_lon as longitude,
+			COALESCE(cp.duration_min, 0),
+			COALESCE(cp.charge_energy_added, 0),
+			COALESCE(cp.start_battery_level, 0),
+			COALESCE(cp.end_battery_level, 0),
+			cp.place,
+			cp.display_cost,
+			cp.station_lat,
+			cp.station_lon,
 			CASE WHEN NULLIF((
 				SELECT mode() WITHIN GROUP (ORDER BY c.charger_phases)
 				FROM charges c 
 				WHERE c.charging_process_id = cp.id
-			), 0) IS NULL THEN 'DC' ELSE 'AC' END as charge_type
-		FROM `+source+`
-		%s
-		ORDER BY cp.start_date DESC
-		LIMIT $%d OFFSET $%d
+			), 0) IS NULL THEN 'DC' ELSE 'AC' END
+		FROM page_ids pi
+		JOIN `+source+` ON cp.id = pi.id
+		ORDER BY pi.start_date DESC
 	`, whereClause, argIdx, argIdx+1)
 
-	args = append(args, pageSize, offset)
+	var (
+		wg       sync.WaitGroup
+		total    int
+		countErr error
+		items    []model.ChargeListItem
+		listErr  error
+	)
 
-	rows, err := r.db.QueryxContext(ctx, query, args...)
-	if err != nil {
-		logger.Errorf("Failed to get charges for car %d: %v", carID, err)
-		return nil, err
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if err := r.db.GetContext(ctx, &total, countQuery, countArgs...); err != nil {
+			logger.Errorf("Failed to count charges for car %d: %v", carID, err)
+			countErr = err
+		}
+	}()
+
+	go func() {
+		defer wg.Done()
+		rows, err := r.db.QueryContext(ctx, query, listArgs...)
+		if err != nil {
+			logger.Errorf("Failed to get charges for car %d: %v", carID, err)
+			listErr = err
+			return
+		}
+		defer rows.Close()
+
+		items = make([]model.ChargeListItem, 0, pageSize)
+		for rows.Next() {
+			var (
+				id                int64
+				startDt           sql.NullTime
+				endDt             sql.NullTime
+				durationMin       int
+				chargeEnergyAdded float64
+				startBatteryLevel int
+				endBatteryLevel   int
+				location          string
+				cost              sql.NullFloat64
+				lat               sql.NullFloat64
+				lon               sql.NullFloat64
+				chargeType        string
+			)
+			if err := rows.Scan(
+				&id, &startDt, &endDt, &durationMin, &chargeEnergyAdded,
+				&startBatteryLevel, &endBatteryLevel, &location, &cost,
+				&lat, &lon, &chargeType,
+			); err != nil {
+				logger.Errorf("Failed to scan charge row: %v", err)
+				continue
+			}
+
+			listItem := model.ChargeListItem{
+				ID:                id,
+				DurationMin:       durationMin,
+				ChargeEnergyAdded: chargeEnergyAdded,
+				StartBatteryLevel: startBatteryLevel,
+				EndBatteryLevel:   endBatteryLevel,
+				Location:          location,
+				ChargeType:        chargeType,
+			}
+			if startDt.Valid {
+				listItem.StartDate = startDt.Time
+			}
+			if endDt.Valid {
+				t := endDt.Time
+				listItem.EndDate = &t
+			}
+			if cost.Valid {
+				v := cost.Float64
+				listItem.Cost = &v
+			}
+			if lat.Valid {
+				v := lat.Float64
+				listItem.Latitude = &v
+			}
+			if lon.Valid {
+				v := lon.Float64
+				listItem.Longitude = &v
+			}
+
+			items = append(items, listItem)
+		}
+	}()
+
+	wg.Wait()
+	if countErr != nil {
+		return nil, countErr
 	}
-	defer rows.Close()
-
-	var items []model.ChargeListItem
-	for rows.Next() {
-		var item struct {
-			ID                int64           `db:"id"`
-			StartDate         sql.NullTime    `db:"start_date"`
-			EndDate           sql.NullTime    `db:"end_date"`
-			DurationMin       int             `db:"duration_min"`
-			ChargeEnergyAdded float64         `db:"charge_energy_added"`
-			StartBatteryLevel int             `db:"start_battery_level"`
-			EndBatteryLevel   int             `db:"end_battery_level"`
-			Location          string          `db:"location"`
-			Cost              sql.NullFloat64 `db:"cost"`
-			Latitude          sql.NullFloat64 `db:"latitude"`
-			Longitude         sql.NullFloat64 `db:"longitude"`
-			ChargeType        string          `db:"charge_type"`
-		}
-
-		if err := rows.StructScan(&item); err != nil {
-			logger.Errorf("Failed to scan charge row: %v", err)
-			continue
-		}
-
-		listItem := model.ChargeListItem{
-			ID:                item.ID,
-			DurationMin:       item.DurationMin,
-			ChargeEnergyAdded: item.ChargeEnergyAdded,
-			StartBatteryLevel: item.StartBatteryLevel,
-			EndBatteryLevel:   item.EndBatteryLevel,
-			Location:          item.Location,
-			ChargeType:        item.ChargeType,
-		}
-
-		if item.StartDate.Valid {
-			listItem.StartDate = item.StartDate.Time
-		}
-		if item.EndDate.Valid {
-			listItem.EndDate = &item.EndDate.Time
-		}
-		if item.Cost.Valid {
-			listItem.Cost = &item.Cost.Float64
-		}
-		if item.Latitude.Valid {
-			listItem.Latitude = &item.Latitude.Float64
-		}
-		if item.Longitude.Valid {
-			listItem.Longitude = &item.Longitude.Float64
-		}
-
-		items = append(items, listItem)
+	if listErr != nil {
+		return nil, listErr
 	}
 
 	return &model.ListResponse[model.ChargeListItem]{
@@ -284,42 +321,46 @@ func (r *chargeRepository) GetStats(ctx context.Context, chargeID int64) (*model
 		ORDER BY date ASC
 	`
 
-	rows, err := r.db.QueryxContext(ctx, query, chargeID)
+	rows, err := r.db.QueryContext(ctx, query, chargeID)
 	if err != nil {
 		logger.Errorf("Failed to get charge stats %d: %v", chargeID, err)
 		return nil, err
 	}
 	defer rows.Close()
 
-	var allPoints []model.ChargeDataPoint
+	allPoints := make([]model.ChargeDataPoint, 0, 256)
 	for rows.Next() {
-		var row struct {
-			Date           sql.NullTime    `db:"date"`
-			BatteryLevel   int             `db:"battery_level"`
-			ChargerPower   int             `db:"charger_power"`
-			ChargerVoltage int             `db:"charger_voltage"`
-			ChargerCurrent int             `db:"charger_current"`
-			IdealRangeKm   float64         `db:"ideal_range_km"`
-			OutsideTemp    sql.NullFloat64 `db:"outside_temp"`
-		}
+		var (
+			date           sql.NullTime
+			batteryLevel   int
+			chargerPower   int
+			chargerVoltage int
+			chargerCurrent int
+			idealRangeKm   float64
+			outsideTemp    sql.NullFloat64
+		)
 
-		if err := rows.StructScan(&row); err != nil {
+		if err := rows.Scan(
+			&date, &batteryLevel, &chargerPower, &chargerVoltage,
+			&chargerCurrent, &idealRangeKm, &outsideTemp,
+		); err != nil {
 			continue
 		}
 
 		point := model.ChargeDataPoint{
-			BatteryLevel:   row.BatteryLevel,
-			ChargerPower:   row.ChargerPower,
-			ChargerVoltage: row.ChargerVoltage,
-			ChargerCurrent: row.ChargerCurrent,
-			IdealRangeKm:   row.IdealRangeKm,
+			BatteryLevel:   batteryLevel,
+			ChargerPower:   chargerPower,
+			ChargerVoltage: chargerVoltage,
+			ChargerCurrent: chargerCurrent,
+			IdealRangeKm:   idealRangeKm,
 		}
 
-		if row.Date.Valid {
-			point.Date = row.Date.Time
+		if date.Valid {
+			point.Date = date.Time
 		}
-		if row.OutsideTemp.Valid {
-			point.OutsideTemp = &row.OutsideTemp.Float64
+		if outsideTemp.Valid {
+			v := outsideTemp.Float64
+			point.OutsideTemp = &v
 		}
 
 		allPoints = append(allPoints, point)

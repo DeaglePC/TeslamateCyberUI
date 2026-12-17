@@ -37,9 +37,9 @@ export function paneMaterial(role: Pane) {
     transparent: true,
     depthWrite: false,
     opacity: panes[role],
-    roughness: top ? 0.21 : 0.165,
-    metalness: 0.16,
-    envMapIntensity: top ? 0.97 : 0.93,
+    roughness: top ? 0.54 : 0.48,
+    metalness: 0.02,
+    envMapIntensity: 0.12,
     side: THREE.DoubleSide,
   });
 }

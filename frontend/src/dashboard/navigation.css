@@ -223,7 +223,7 @@
   align-items: center;
   left: 18px;
   right: 18px;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) - 12px));
   padding: 5px;
 }
 .tabs .nav-item {
@@ -330,7 +330,7 @@
 :root:is([data-material='glass'], [data-material='solid']) .narrow .tabs {
   isolation: isolate;
   gap: 0;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) - 12px));
   left: 18px;
   right: 18px;
   padding: 5px;

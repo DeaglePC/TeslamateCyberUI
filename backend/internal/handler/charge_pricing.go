@@ -38,6 +38,10 @@ func (h *Handler) ChargePricing(c *gin.Context) {
 			return
 		}
 		result, err = h.repo.Charge.SavePricing(ctx, id, change)
+		if err == nil && h.cache != nil {
+			h.cache.InvalidatePrefix("charge:")
+			h.cache.InvalidatePrefix("overview:")
+		}
 	} else {
 		result, err = h.repo.Charge.GetPricing(ctx, id)
 	}

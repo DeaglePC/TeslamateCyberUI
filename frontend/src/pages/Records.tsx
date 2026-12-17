@@ -16,7 +16,7 @@ import dayjs from 'dayjs';
 import { useSettingsStore } from '@/store/settings';
 import { driveApi, chargeApi } from '@/services/api';
 import type { DriveStatsSummary, ChargeStatsSummary } from '@/types';
-import { useResource } from '@/dashboard/useResource';
+import { useResource, invalidateResourceCache } from '@/dashboard/useResource';
 import { useVehicle, combineActivity } from '@/dashboard/VehicleData';
 import { useDates, datesFor, type Dates } from '@/dashboard/dateRange';
 import { useMedia } from '@/dashboard/media';
@@ -58,18 +58,18 @@ export default function Records({ kind }: { kind: Kind }) {
   const drive = kind === 'drive';
   const showList = (!detail || wide) && !stats;
   const key = car ? [car.id, kind, start, end].join('/') : null;
-  const records = useResource(key && showList ? key + '/' + page : null, async () => {
+  const records = useResource(key && showList ? 'list:' + key + '/' + page : null, async (signal) => {
     if (drive) {
-      const d = await driveApi.getList(car!.id, page, 15, start, end);
+      const d = await driveApi.getList(car!.id, page, 15, start, end, signal);
       return { list: combineActivity(d.items ?? [], []), pagination: d.pagination };
     }
-    const c = await chargeApi.getList(car!.id, page, 15, start, end);
+    const c = await chargeApi.getList(car!.id, page, 15, start, end, signal);
     return { list: combineActivity([], c.items ?? []), pagination: c.pagination };
   });
-  const totals = useResource<Stats>(key && (showList || stats) ? key : null, async () =>
+  const totals = useResource<Stats>(key && (showList || stats) ? 'summary:' + key : null, async (signal) =>
     drive
-      ? { drive: await driveApi.getStatsSummary(car!.id, start, end) }
-      : { charge: await chargeApi.getStatsSummary(car!.id, start, end) }
+      ? { drive: await driveApi.getStatsSummary(car!.id, start, end, signal) }
+      : { charge: await chargeApi.getStatsSummary(car!.id, start, end, signal) }
   );
   const path = drive ? '/drives' : '/charges';
   const items = records.data?.list || [];
@@ -111,6 +111,7 @@ export default function Records({ kind }: { kind: Kind }) {
         kind={kind}
         id={selectedId}
         onPricingChange={() => {
+          invalidateResourceCache();
           records.refresh();
           totals.refresh();
           refreshCharging();

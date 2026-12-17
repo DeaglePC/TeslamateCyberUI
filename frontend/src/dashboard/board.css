@@ -25,11 +25,18 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(
-    64% 86% at 74% 38%,
-    color-mix(in srgb, var(--level, var(--accent)) 9%, transparent),
-    transparent 72%
-  );
+  background:
+    radial-gradient(
+      54% 68% at 72% 46%,
+      rgb(255 255 255 / 0.085),
+      rgb(255 255 255 / 0.025) 46%,
+      transparent 74%
+    ),
+    radial-gradient(
+      64% 86% at 74% 38%,
+      color-mix(in srgb, var(--level, var(--accent)) 8%, transparent),
+      transparent 72%
+    );
 }
 :root[data-theme='light'] .hero::before {
   background: radial-gradient(
@@ -107,8 +114,9 @@
 }
 .remaining {
   display: flex;
-  flex-direction: column-reverse;
-  gap: 3px;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 7px;
 }
 .remaining small {
   white-space: nowrap;
@@ -116,13 +124,14 @@
   font-size: 12px;
 }
 .range {
-  font-size: clamp(21px, 3.6cqw, 34px);
-  font-weight: 530;
-  letter-spacing: -0.03em;
+  font-size: 16px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 .range .unit {
-  color: var(--ink2);
-  font-size: 0.62em;
+  color: var(--muted);
+  font-size: 0.72em;
 }
 .meter {
   position: relative;
@@ -141,7 +150,8 @@
   background: var(--dim);
 }
 .capacity {
-  margin-top: 17px;
+  margin-top: 15px;
+  width: 100%;
   max-width: 292px;
   display: flex;
   gap: 2.5px;
@@ -191,10 +201,10 @@
 .lock-note {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   color: var(--muted);
   font-size: 12px;
-  margin-top: 15px;
+  white-space: nowrap;
 }
 .vehicle-art {
   position: absolute;
@@ -389,6 +399,37 @@
   .hero-number {
     width: calc(100cqw - var(--vehicle-space) - var(--pad));
   }
+  .hero-number {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    max-width: 292px;
+  }
+  .battery-main {
+    display: contents;
+  }
+  .hero-number .soc {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .hero-number .capacity {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+  }
+  .hero-number .remaining {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 13px;
+    justify-self: start;
+  }
+  .hero-number .lock-note {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 13px;
+    justify-self: end;
+  }
   .hero-heading {
     flex-wrap: wrap;
     row-gap: 8px;
@@ -407,6 +448,15 @@
     .hero-heading .status {
       gap: 3px;
       padding-inline: 7px;
+    }
+    .hero-number .remaining {
+      grid-column: 1 / -1;
+    }
+    .hero-number .lock-note {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      justify-self: start;
+      margin-top: 8px;
     }
   }
 }
@@ -527,6 +577,9 @@
   font: 11px var(--font);
   fill: var(--muted);
   letter-spacing: -0.01em;
+}
+:root:not([data-theme='light']) .graph .charge-trace {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--charge) 42%, transparent));
 }
 .timeline .graph {
   margin: 14px 0;
@@ -704,14 +757,13 @@
     grid-template-columns: minmax(0, 1.4fr) minmax(310px, 1fr);
   }
   .hero .soc {
-    /* Leave room for a three-digit charge level alongside the range. */
-    font-size: clamp(34px, 20cqw - 41px, 46px);
+    font-size: clamp(46px, 18cqw - 24px, 64px);
   }
   .hero .remaining {
-    gap: 0;
+    gap: 6px;
   }
   .hero .range {
-    font-size: 19px;
+    font-size: 15px;
   }
   .facts > div {
     padding-inline: 13px;
@@ -747,7 +799,7 @@
     font-size: 66px;
   }
   .home-grid .hero .range {
-    font-size: 26px;
+    font-size: 16px;
   }
 }
 @media (max-width: 749px) {
@@ -766,11 +818,18 @@
     overflow: visible;
   }
   .cyber:not(.background-set) .home-grid .hero::before {
-    background: radial-gradient(
-      62% 46% at 50% 34%,
-      color-mix(in srgb, var(--level, var(--accent)) 8%, transparent),
-      transparent 72%
-    );
+    background:
+      radial-gradient(
+        60% 42% at 50% 34%,
+        rgb(255 255 255 / 0.08),
+        rgb(255 255 255 / 0.02) 48%,
+        transparent 74%
+      ),
+      radial-gradient(
+        62% 46% at 50% 34%,
+        color-mix(in srgb, var(--level, var(--accent)) 7%, transparent),
+        transparent 72%
+      );
   }
   :root[data-theme='light'] .cyber:not(.background-set) .home-grid .hero::before {
     background: radial-gradient(
@@ -840,6 +899,10 @@
   }
   .range {
     font-size: 25px;
+  }
+  .range .unit {
+    color: var(--ink2);
+    font-size: 0.62em;
   }
   .capacity {
     margin: 0;

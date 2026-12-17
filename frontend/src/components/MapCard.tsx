@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Expand, MapPin, MapPinOff } from 'lucide-react';
-import type { UniversalMapProps } from './UniversalMap';
+import { Expand, LocateFixed, MapPin, MapPinOff, Minus, Plus } from 'lucide-react';
+import type { MapController, UniversalMapProps } from './UniversalMap';
 import { useCopy, valid } from '@/dashboard/format';
 import { Sheet } from '@/dashboard/UI';
 
@@ -26,9 +26,21 @@ type MapProps = UniversalMapProps & { address?: string; timestamp?: string; home
 export function MapCard({ address, timestamp, home = false, ...props }: MapProps) {
   const copy = useCopy();
   const [open, show] = useState(false);
+  const [dialogReady, setDialogReady] = useState(false);
+  const inlineMap = useRef<MapController | null>(null);
+  const dialogMap = useRef<MapController | null>(null);
+  useEffect(() => {
+    if (!open) {
+      setDialogReady(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => setDialogReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [open]);
   const route = !!props.positions?.length;
   const distribution = !!props.heatmapData?.length;
   const hasLocation = route || distribution || validLocation(props.marker?.latitude, props.marker?.longitude);
+  const canInteract = !props.fenceRadius;
   const label = props.fenceRadius
     ? copy('地理围栏范围', 'Geofence area')
     : distribution
@@ -41,21 +53,65 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
       ? props.marker.latitude.toFixed(5) + ', ' + props.marker.longitude.toFixed(5)
       : '';
   const title = address && address !== 'Unknown' ? address : coords || copy('暂无定位', 'No location');
-  const body = (interactive: boolean) => (
+  const body = (interactive: boolean, scrollWheel: boolean, controllerRef: typeof inlineMap) => (
     <Suspense fallback={<div className="skeleton map-placeholder" />}>
-      <MapLayer {...props} interactive={interactive} />
+      <MapLayer {...props} interactive={interactive} scrollWheel={scrollWheel} controllerRef={controllerRef} />
     </Suspense>
+  );
+  const controls = (controllerRef: typeof inlineMap, allowExpand: boolean) => (
+    <div className="map-controls" data-no-swipe>
+      {allowExpand && (
+        <button
+          type="button"
+          className="map-ctrl expand-map"
+          onClick={() => show(true)}
+          aria-label={copy('放大查看', 'Expand') + ' ' + label}
+          title={copy('全屏查看', 'Expand map')}
+        >
+          <Expand size={15} />
+        </button>
+      )}
+      {(canInteract || !allowExpand) && (
+        <>
+          <div className="map-zoom" role="group" aria-label={copy('地图缩放', 'Map zoom')}>
+            <button
+              type="button"
+              className="map-ctrl"
+              onClick={() => controllerRef.current?.zoomIn()}
+              aria-label={copy('放大地图', 'Zoom in')}
+              title={copy('放大', 'Zoom in')}
+            >
+              <Plus size={15} />
+            </button>
+            <button
+              type="button"
+              className="map-ctrl"
+              onClick={() => controllerRef.current?.zoomOut()}
+              aria-label={copy('缩小地图', 'Zoom out')}
+              title={copy('缩小', 'Zoom out')}
+            >
+              <Minus size={15} />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="map-ctrl"
+            onClick={() => controllerRef.current?.reset()}
+            aria-label={copy('复位视角', 'Reset map view')}
+            title={copy('复位视角', 'Reset view')}
+          >
+            <LocateFixed size={15} />
+          </button>
+        </>
+      )}
+    </div>
   );
   return (
     <section className={home ? 'panel location' : 'detail-map'} aria-label={label} data-no-swipe>
       {hasLocation ? (
         <>
-          {body(false)}
-          <button className="expand-map" onClick={() => show(true)} aria-label={label}>
-            <span className="grow-icon">
-              <Expand size={16} />
-            </span>
-          </button>
+          {body(canInteract, false, inlineMap)}
+          {controls(inlineMap, true)}
         </>
       ) : (
         <div className="map-missing">
@@ -76,7 +132,10 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
       )}
       {open && (
         <Sheet title={label} className="map-dialog" onClose={() => show(false)}>
-          <div className="expanded-map">{body(true)}</div>
+          <div className="expanded-map">
+            {dialogReady ? body(true, true, dialogMap) : <div className="skeleton map-placeholder" />}
+            {controls(dialogMap, false)}
+          </div>
           <div className="map-bottom row">
             <MapPin size={16} />
             <b>{distribution ? label : title}</b>

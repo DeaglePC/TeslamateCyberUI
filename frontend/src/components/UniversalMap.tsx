@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useMemo, useState, type MutableRefObject } from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, useMap, Tooltip, CircleMarker, Circle } from 'react-leaflet';
 import L from 'leaflet';
 import { useSettingsStore } from '@/store/settings';
@@ -34,9 +34,17 @@ export interface HeatmapPoint {
     label?: string;
 }
 
+export interface MapController {
+    zoomIn: () => void;
+    zoomOut: () => void;
+    reset: () => void;
+}
+
 export interface UniversalMapProps {
     cursor?: { latitude: number; longitude: number };
     interactive?: boolean;
+    scrollWheel?: boolean;
+    controllerRef?: MutableRefObject<MapController | null>;
     fenceRadius?: number; // meters, centered on the charging marker
     // For Path mode (Drive)
     positions?: DrivePosition[];
@@ -71,29 +79,80 @@ function getTrackColor(index: number, totalTracks: number, baseColor: string): s
     return `hsl(${hue}, 70%, 50%)`;
 }
 
-// Helper to fit bounds
-function BoundsFitter({ positions, marker, heatmapData, fenceRadius }: { positions?: [number, number][]; marker?: [number, number]; heatmapData?: [number, number][]; fenceRadius?: number }) {
+// Helper to fit bounds and expose zoom/reset controller + Ctrl/Cmd wheel zoom
+function BoundsFitter({
+    positions,
+    marker,
+    heatmapData,
+    fenceRadius,
+    interactive,
+    scrollWheel,
+    controllerRef,
+}: {
+    positions?: [number, number][];
+    marker?: [number, number];
+    heatmapData?: [number, number][];
+    fenceRadius?: number;
+    interactive: boolean;
+    scrollWheel: boolean;
+    controllerRef?: MutableRefObject<MapController | null>;
+}) {
     const map = useMap();
+    const fit = useCallback((animate: boolean) => {
+        if (positions && positions.length > 0) {
+            map.fitBounds(positions, { padding: [32, 34], maxZoom: 16, animate });
+        } else if (heatmapData && heatmapData.length > 0) {
+            map.fitBounds(heatmapData, { padding: [40, 40], maxZoom: 16, animate });
+        } else if (marker && fenceRadius) {
+            map.fitBounds(L.latLng(marker).toBounds(2 * fenceRadius), { padding: [12, 12], maxZoom: 18, animate });
+        } else if (marker) {
+            map.setView(marker, 15, { animate });
+        }
+    }, [positions, marker, heatmapData, map, fenceRadius]);
+
     useEffect(() => {
-        const observer = new ResizeObserver(() => map.invalidateSize({pan: false}));
+        const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
         observer.observe(map.getContainer());
         return () => observer.disconnect();
     }, [map]);
+
     useEffect(() => {
-        if (positions && positions.length > 0) {
-            map.fitBounds(positions, { padding: [32, 34], maxZoom: 16, animate:false });
-        } else if (heatmapData && heatmapData.length > 0) {
-            map.fitBounds(heatmapData, { padding: [40, 40], maxZoom: 16 });
-        } else if (marker && fenceRadius) {
-            map.fitBounds(L.latLng(marker).toBounds(2 * fenceRadius), {padding:[12,12],maxZoom:18,animate:false});
-        } else if (marker) {
-            map.setView(marker, 15, {animate:false});
-        }
-    }, [positions, marker, heatmapData, map, fenceRadius]);
+        fit(false);
+    }, [fit]);
+
+    useEffect(() => {
+        if (!controllerRef) return;
+        controllerRef.current = {
+            zoomIn: () => map.zoomIn(),
+            zoomOut: () => map.zoomOut(),
+            reset: () => fit(true),
+        };
+        return () => {
+            controllerRef.current = null;
+        };
+    }, [controllerRef, map, fit]);
+
+    useEffect(() => {
+        if (!interactive || scrollWheel) return;
+        const container = map.getContainer();
+        let lastZoom = 0;
+        const onWheel = (e: WheelEvent) => {
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastZoom < 140) return;
+            lastZoom = now;
+            if (e.deltaY < 0) map.zoomIn();
+            else if (e.deltaY > 0) map.zoomOut();
+        };
+        container.addEventListener('wheel', onWheel, { passive: false });
+        return () => container.removeEventListener('wheel', onWheel);
+    }, [map, interactive, scrollWheel]);
+
     return null;
 }
 
-export function UniversalMap({ cursor, interactive=true, positions = [], tracks = [], marker, fenceRadius, startMarker, endMarker, heatmapData = [], className = '' }: UniversalMapProps) {
+export function UniversalMap({ cursor, interactive=true, scrollWheel=true, controllerRef, positions = [], tracks = [], marker, fenceRadius, startMarker, endMarker, heatmapData = [], className = '' }: UniversalMapProps) {
     const mapRef = useRef<HTMLDivElement>(null);
     const mapInstanceRef = useRef<unknown>(null);
     const { theme, amapKey, mapType, language } = useSettingsStore();
@@ -103,15 +162,24 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
     const [raster,setRaster]=useState(!window.WebGL2RenderingContext);
     const fallback=useCallback(()=>setRaster(true),[]);
     const cursorRef = useRef<{show:()=>void;hide:()=>void;setCenter:(p:number[])=>void}>();
+    const coarsePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    const allowDrag = interactive && (scrollWheel || !coarsePointer);
+    const allowBareWheel = interactive && scrollWheel;
 
-    // Memoize heatmapData to avoid unnecessary re-renders when data content is the same
-    const stableHeatmapData = useMemo(() => heatmapData, [JSON.stringify(heatmapData)]);
+    // Memoize inputs with lightweight structural signatures instead of JSON.stringify on every render
+    const heatmapSignature = heatmapData.length
+        ? `${heatmapData.length}:${heatmapData[0].latitude},${heatmapData[0].longitude},${heatmapData[0].value}:${heatmapData[heatmapData.length - 1].latitude},${heatmapData[heatmapData.length - 1].longitude},${heatmapData[heatmapData.length - 1].value}`
+        : '';
+    const stableHeatmapData = useMemo(() => heatmapData, [heatmapSignature]);
     const stablePositions = useMemo(() => positions, [
         positions.length,
         positions[0]?.latitude, positions[0]?.longitude,
         positions[positions.length - 1]?.latitude, positions[positions.length - 1]?.longitude,
     ]);
-    const stableTracks = useMemo(() => tracks, [JSON.stringify(tracks)]);
+    const tracksSignature = tracks.length
+        ? `${tracks.length}:${tracks[0]?.driveId}:${tracks[tracks.length - 1]?.driveId}:${tracks[0]?.positions?.length ?? 0}`
+        : '';
+    const stableTracks = useMemo(() => tracks, [tracksSignature]);
     const stableMarker = useMemo(() => marker, [marker?.latitude, marker?.longitude]);
 
     // Use global theme colors for consistency with DriveDetail page
@@ -149,27 +217,27 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
     const useAmap = wantsAMap && failedKey !== amapKey;
     useEffect(()=>{if(!wantsAMap)setFailedKey('');},[wantsAMap]);
 
-    // Leaflet Icons
-    const startIcon = L.divIcon({
+    // Leaflet Icons (memoized to avoid re-creating DivIcon objects on every render)
+    const startIcon = useMemo(() => L.divIcon({
         className: 'start-marker',
         html: `<div style="background:${colors.primary};width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.3);"></div>`,
         iconSize: [16, 16],
         iconAnchor: [8, 8]
-    });
+    }), [colors.primary]);
 
-    const endIcon = L.divIcon({
+    const endIcon = useMemo(() => L.divIcon({
         className: 'end-marker',
         html: `<div style="background:${colors.secondary};width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.3);"></div>`,
         iconSize: [16, 16],
         iconAnchor: [8, 8]
-    });
+    }), [colors.secondary]);
 
-    const singleIcon = L.divIcon({
+    const singleIcon = useMemo(() => L.divIcon({
         className: 'custom-marker',
         html: '<div class="location-pin"><svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M12 2 21 22 12 18 3 22Z"/></svg></div>',
         iconSize: [20, 20],
         iconAnchor: [10, 10],
-    });
+    }), []);
 
     // Data prep
     const leafletPathPositions = useMemo(()=>stablePositions.map(p => [p.latitude, p.longitude] as [number, number]),[stablePositions]);
@@ -185,14 +253,17 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
         : leafletPathPositions.length > 0 ? leafletPathPositions[leafletPathPositions.length - 1] : undefined;
 
     // Multi-track data prep
-    const leafletTracks = tracks.map(track => ({
+    const leafletTracks = useMemo(() => stableTracks.map(track => ({
         driveId: track.driveId,
         startDate: track.startDate,
         positions: track.positions.map(p => [p.latitude, p.longitude] as [number, number])
-    }));
+    })), [stableTracks]);
 
     // Get all positions for bounds fitting in multi-track mode
-    const allTrackPositions: [number, number][] = leafletTracks.flatMap(t => t.positions);
+    const allTrackPositions: [number, number][] = useMemo(
+        () => leafletTracks.flatMap(t => t.positions),
+        [leafletTracks]
+    );
 
     let center: [number, number] = [0, 0];
     if (isPathMode && leafletPathPositions.length > 0) center = leafletPathPositions[0];
@@ -205,6 +276,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
         if (!useAmap || !mapRef.current || !amapKey || !hasData) return;
 
         let mounted = true;
+        let cleanupWheel: (() => void) | undefined;
 
         const initMap = async () => {
             try {
@@ -213,16 +285,41 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
 
                 if (!mounted || !mapRef.current) return;
 
+                // Compute initial GCJ-02 center & zoom BEFORE constructing AMap.Map
+                // so the map opens directly on the target location with zero pan/fly animation.
+                let initialCenter: [number, number] | undefined;
+                let initialZoom = isMarkerMode && !fenceRadius ? 15 : 14;
+                if (isPathMode && stablePositions.length > 0) {
+                    const mid = stablePositions[Math.floor(stablePositions.length / 2)];
+                    const [gLat, gLon] = wgsToGcj(mid.latitude, mid.longitude);
+                    initialCenter = [gLon, gLat];
+                } else if (isMultiTrackMode && stableTracks[0]?.positions?.length > 0) {
+                    const first = stableTracks[0].positions[0];
+                    const [gLat, gLon] = wgsToGcj(first.latitude, first.longitude);
+                    initialCenter = [gLon, gLat];
+                } else if (isMarkerMode && stableMarker) {
+                    const [gLat, gLon] = wgsToGcj(stableMarker.latitude, stableMarker.longitude);
+                    initialCenter = [gLon, gLat];
+                    initialZoom = fenceRadius ? 16 : 15;
+                } else if (isHeatmapMode && stableHeatmapData.length > 0) {
+                    const [gLat, gLon] = wgsToGcj(stableHeatmapData[0].latitude, stableHeatmapData[0].longitude);
+                    initialCenter = [gLon, gLat];
+                }
+
                 const map = new AMap.Map(mapRef.current, {
-                    zoom: 14,
+                    zoom: initialZoom,
+                    ...(initialCenter ? { center: initialCenter } : {}),
                     mapStyle: theme === 'light' ? 'amap://styles/normal' : 'amap://styles/dark',
-                    dragEnable: interactive, zoomEnable: interactive,
+                    dragEnable: allowDrag,
+                    zoomEnable: interactive,
+                    scrollWheel: allowBareWheel,
+                    doubleClickZoom: interactive,
+                    touchZoom: interactive,
                     WebGLParams: {
                         preserveDrawingBuffer: true,
                     },
                 });
-
-                if (interactive && AMap.ToolBar) map.addControl(new AMap.ToolBar());
+                let applyView = (_immediately: boolean) => {};
                 // Path Mode
                 if (isPathMode) {
                     const path = stablePositions.map(p => {
@@ -261,7 +358,8 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                     });
 
                     map.add([startMk, endMk]);
-                    map.setFitView();
+                    applyView = (immediately: boolean) => map.setFitView(null, immediately);
+                    applyView(true);
                     const moving = new AMap.CircleMarker({center:path[0],radius:6,strokeColor:'#fff',strokeWeight:2,fillColor:colors.primary,fillOpacity:1,zIndex:200});
                     map.add(moving); moving.hide(); cursorRef.current=moving;
                 }
@@ -286,13 +384,13 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                         polylines.push(polyline);
                     });
                     map.add(polylines);
-                    map.setFitView();
+                    applyView = (immediately: boolean) => map.setFitView(null, immediately);
+                    applyView(true);
                 }
                 // Single Marker Mode
                 else if (isMarkerMode && stableMarker) {
                     const [gLat, gLon] = wgsToGcj(stableMarker.latitude, stableMarker.longitude);
                     const center = [gLon, gLat];
-                    map.setZoomAndCenter(15, center);
 
                     const amapMarker = new AMap.Marker({
                         position: center,
@@ -304,8 +402,12 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                             strokeColor:colors.primary,fillColor:colors.primary,fillOpacity:0.18});
                         map.add([fence,new AMap.CircleMarker({center,radius:5,strokeColor:'#fff',strokeWeight:2,
                             fillColor:colors.primary,fillOpacity:1,zIndex:200})]);
-                        map.setFitView([fence],true,[12,12,12,12],18);
-                    } else map.add(amapMarker);
+                        applyView = (immediately: boolean) => map.setFitView([fence], immediately, [12, 12, 12, 12], 18);
+                        applyView(true);
+                    } else {
+                        map.add(amapMarker);
+                        applyView = (immediately: boolean) => map.setZoomAndCenter(15, center, immediately);
+                    }
                 }
                 // Heatmap Mode (Circles)
                 else if (isHeatmapMode) {
@@ -327,10 +429,40 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                         });
                     });
                     map.add(circles);
-                    map.setFitView();
+                    applyView = (immediately: boolean) => map.setFitView(null, immediately);
+                    applyView(true);
+                }
+
+                if (controllerRef) {
+                    controllerRef.current = {
+                        zoomIn: () => map.zoomIn(),
+                        zoomOut: () => map.zoomOut(),
+                        reset: () => applyView(false),
+                    };
+                }
+
+                if (interactive && !allowBareWheel && mapRef.current) {
+                    const host = mapRef.current;
+                    let lastZoom = 0;
+                    const onWheel = (e: WheelEvent) => {
+                        if (!e.ctrlKey && !e.metaKey) return;
+                        e.preventDefault();
+                        const now = Date.now();
+                        if (now - lastZoom < 140) return;
+                        lastZoom = now;
+                        if (e.deltaY < 0) map.zoomIn();
+                        else if (e.deltaY > 0) map.zoomOut();
+                    };
+                    host.addEventListener('wheel', onWheel, { passive: false });
+                    cleanupWheel = () => host.removeEventListener('wheel', onWheel);
                 }
 
                 mapInstanceRef.current = map;
+                requestAnimationFrame(() => {
+                    if (!mounted) return;
+                    map.resize?.();
+                    applyView(true);
+                });
             } catch {
                 if (mounted) setFailedKey(amapKey);
             }
@@ -340,6 +472,8 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
 
         return () => {
             mounted = false;
+            cleanupWheel?.();
+            if (controllerRef) controllerRef.current = null;
             cursorRef.current=undefined;
             if (mapInstanceRef.current) {
                 // @ts-expect-error AMap destroy
@@ -347,7 +481,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                 mapInstanceRef.current = null;
             }
         };
-    }, [useAmap, stablePositions, stableTracks, stableMarker, stableHeatmapData, amapKey, colors, theme, interactive, isPathMode, isMultiTrackMode, isMarkerMode, isHeatmapMode, fenceRadius]);
+    }, [useAmap, stablePositions, stableTracks, stableMarker, stableHeatmapData, amapKey, colors, theme, interactive, allowDrag, allowBareWheel, controllerRef, isPathMode, isMultiTrackMode, isMarkerMode, isHeatmapMode, fenceRadius]);
 
     useEffect(()=>{
         if (!cursor || !cursorRef.current) {cursorRef.current?.hide();return;}
@@ -362,7 +496,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
         return (
             <div
                 ref={mapRef}
-                className={`w-full h-full rounded-lg overflow-hidden ${className}`}
+                className={`w-full h-full rounded-lg overflow-hidden ${allowDrag ? 'map-interactive' : ''} ${className}`}
                 data-no-swipe
                 data-map-container
             />
@@ -371,18 +505,18 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
 
     return (
         <div
-            className={`w-full h-full ${className}`}
+            className={`w-full h-full ${allowDrag ? 'map-interactive' : ''} ${className}`}
             data-no-swipe
             data-map-container
         >
             <MapContainer
                 center={center}
-                zoom={13}
+                zoom={isMarkerMode && !fenceRadius ? 15 : 13}
                 className="w-full h-full rounded-lg overflow-hidden"
                 style={{ zIndex: 0 }}
                 fadeAnimation={false} zoomAnimation={interactive}
-                zoomControl={interactive} dragging={interactive} touchZoom={interactive} keyboard={interactive}
-                scrollWheelZoom={interactive} doubleClickZoom={interactive}
+                zoomControl={false} dragging={allowDrag} touchZoom={interactive} keyboard={interactive}
+                scrollWheelZoom={allowBareWheel} doubleClickZoom={interactive}
                 attributionControl={false}
             >
                 {raster?<TileLayer
@@ -411,7 +545,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                                 <Tooltip>{language==='zh'?'终点':'Destination'}</Tooltip>
                             </Marker>
                         )}
-                        <BoundsFitter positions={leafletPathPositions} />
+                        <BoundsFitter positions={leafletPathPositions} interactive={interactive} scrollWheel={allowBareWheel} controllerRef={controllerRef} />
                     </>
                 )}
 
@@ -428,7 +562,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                                 />
                             );
                         })}
-                        <BoundsFitter positions={allTrackPositions} />
+                        <BoundsFitter positions={allTrackPositions} interactive={interactive} scrollWheel={allowBareWheel} controllerRef={controllerRef} />
                     </>
                 )}
 
@@ -440,7 +574,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                             <CircleMarker center={leafletMarkerPosition} radius={5} interactive={false}
                                 pathOptions={{color:'#fff',weight:2,fillColor:colors.primary,fillOpacity:1}}/>
                         </> : <Marker position={leafletMarkerPosition} icon={singleIcon} keyboard={false} interactive={false} title={language==='zh'?'位置':'Location'} />}
-                        <BoundsFitter marker={leafletMarkerPosition} fenceRadius={fenceRadius} />
+                        <BoundsFitter marker={leafletMarkerPosition} fenceRadius={fenceRadius} interactive={interactive} scrollWheel={allowBareWheel} controllerRef={controllerRef} />
                     </>
                 )}
 
@@ -465,7 +599,7 @@ export function UniversalMap({ cursor, interactive=true, positions = [], tracks 
                         </Tooltip>
                     </CircleMarker>
                 ))}
-                {isHeatmapMode && <BoundsFitter heatmapData={leafletHeatmapPositions} />}
+                {isHeatmapMode && <BoundsFitter heatmapData={leafletHeatmapPositions} interactive={interactive} scrollWheel={allowBareWheel} controllerRef={controllerRef} />}
 
             </MapContainer>
             <div className="map-credits">

@@ -24,21 +24,28 @@ import type {
   ChargeStatsSummary
 } from '@/types';
 
-// Helper function to get settings from localStorage
+// Helper function to get settings from localStorage with memoized JSON parsing
+let cachedSettingsRaw: string | null = null;
+let cachedApiConfig = { baseUrl: '', apiKey: '' };
+
 const getApiConfig = () => {
   try {
     const stored = localStorage.getItem('cyberui-settings');
+    if (stored === cachedSettingsRaw) return cachedApiConfig;
+    cachedSettingsRaw = stored;
     if (stored) {
       const settings = JSON.parse(stored);
-      return {
+      cachedApiConfig = {
         baseUrl: settings.state?.baseUrl || '',
-        apiKey: settings.state?.apiKey || ''
+        apiKey: settings.state?.apiKey || '',
       };
+      return cachedApiConfig;
     }
   } catch {
     // ignore parse errors
   }
-  return { baseUrl: '', apiKey: '' };
+  cachedApiConfig = { baseUrl: '', apiKey: '' };
+  return cachedApiConfig;
 };
 
 const api = axios.create({
@@ -103,26 +110,28 @@ export const chargeApi = {
     return res.data.data;
   },
 
-  getList: async (carId: number, page = 1, pageSize = 20, startDate?: string, endDate?: string): Promise<ListResponse<ChargeListItem>> => {
+  getList: async (carId: number, page = 1, pageSize = 20, startDate?: string, endDate?: string, signal?: AbortSignal): Promise<ListResponse<ChargeListItem>> => {
     const res = await api.get<ApiResponse<ListResponse<ChargeListItem>>>(`/cars/${carId}/charges`, {
       params: { page, pageSize, startDate, endDate },
+      signal,
     });
     return res.data.data || { items: [], pagination: { page, pageSize, total: 0 } };
   },
 
-  getDetail: async (chargeId: number): Promise<ChargeDetail> => {
-    const res = await api.get<ApiResponse<ChargeDetail>>(`/charges/${chargeId}`);
+  getDetail: async (chargeId: number, signal?: AbortSignal): Promise<ChargeDetail> => {
+    const res = await api.get<ApiResponse<ChargeDetail>>(`/charges/${chargeId}`, { signal });
     return res.data.data!;
   },
 
-  getStats: async (chargeId: number): Promise<ChargeStats> => {
-    const res = await api.get<ApiResponse<ChargeStats>>(`/charges/${chargeId}/stats`);
+  getStats: async (chargeId: number, signal?: AbortSignal): Promise<ChargeStats> => {
+    const res = await api.get<ApiResponse<ChargeStats>>(`/charges/${chargeId}/stats`, { signal });
     return res.data.data!;
   },
 
-  getStatsSummary: async (carId: number, startDate?: string, endDate?: string): Promise<ChargeStatsSummary> => {
+  getStatsSummary: async (carId: number, startDate?: string, endDate?: string, signal?: AbortSignal): Promise<ChargeStatsSummary> => {
     const res = await api.get<ApiResponse<ChargeStatsSummary>>(`/cars/${carId}/charges/stats_summary`, {
       params: { startDate, endDate },
+      signal,
     });
     return res.data.data!;
   },
@@ -130,46 +139,50 @@ export const chargeApi = {
 
 // 驾驶 API
 export const driveApi = {
-  getList: async (carId: number, page = 1, pageSize = 20, startDate?: string, endDate?: string): Promise<ListResponse<DriveListItem>> => {
+  getList: async (carId: number, page = 1, pageSize = 20, startDate?: string, endDate?: string, signal?: AbortSignal): Promise<ListResponse<DriveListItem>> => {
     const res = await api.get<ApiResponse<ListResponse<DriveListItem>>>(`/cars/${carId}/drives`, {
       params: { page, pageSize, startDate, endDate },
+      signal,
     });
     return res.data.data || { items: [], pagination: { page, pageSize, total: 0 } };
   },
 
-  getDetail: async (driveId: number): Promise<DriveDetail> => {
-    const res = await api.get<ApiResponse<DriveDetail>>(`/drives/${driveId}`);
+  getDetail: async (driveId: number, signal?: AbortSignal): Promise<DriveDetail> => {
+    const res = await api.get<ApiResponse<DriveDetail>>(`/drives/${driveId}`, { signal });
     return res.data.data!;
   },
 
-  getPositions: async (driveId: number): Promise<DrivePosition[]> => {
-    const res = await api.get<ApiResponse<DrivePosition[]>>(`/drives/${driveId}/positions`);
+  getPositions: async (driveId: number, signal?: AbortSignal): Promise<DrivePosition[]> => {
+    const res = await api.get<ApiResponse<DrivePosition[]>>(`/drives/${driveId}/positions`, { signal });
     return res.data.data || [];
   },
 
-  getAllDrivesPositions: async (carId: number, startDate?: string, endDate?: string): Promise<DriveTrack[]> => {
+  getAllDrivesPositions: async (carId: number, startDate?: string, endDate?: string, signal?: AbortSignal): Promise<DriveTrack[]> => {
     const res = await api.get<ApiResponse<DriveTrack[]>>(`/cars/${carId}/drives/positions`, {
       params: { startDate, endDate },
+      signal,
     });
     return res.data.data || [];
   },
 
-  getStatsSummary: async (carId: number, startDate?: string, endDate?: string): Promise<DriveStatsSummary> => {
+  getStatsSummary: async (carId: number, startDate?: string, endDate?: string, signal?: AbortSignal): Promise<DriveStatsSummary> => {
     const res = await api.get<ApiResponse<DriveStatsSummary>>(`/cars/${carId}/drives/stats_summary`, {
       params: { startDate, endDate },
+      signal,
     });
     return res.data.data!;
   },
 
-  getSpeedHistogram: async (carId: number, startDate?: string, endDate?: string): Promise<SpeedHistogramItem[]> => {
+  getSpeedHistogram: async (carId: number, startDate?: string, endDate?: string, signal?: AbortSignal): Promise<SpeedHistogramItem[]> => {
     const res = await api.get<ApiResponse<SpeedHistogramItem[]>>(`/cars/${carId}/drives/speed_histogram`, {
       params: { startDate, endDate },
+      signal,
     });
     return res.data.data || [];
   },
 
-  getDriveSpeedHistogram: async (driveId: number): Promise<SpeedHistogramItem[]> => {
-    const res = await api.get<ApiResponse<SpeedHistogramItem[]>>(`/drives/${driveId}/speed_histogram`);
+  getDriveSpeedHistogram: async (driveId: number, signal?: AbortSignal): Promise<SpeedHistogramItem[]> => {
+    const res = await api.get<ApiResponse<SpeedHistogramItem[]>>(`/drives/${driveId}/speed_histogram`, { signal });
     return res.data.data || [];
   },
 };

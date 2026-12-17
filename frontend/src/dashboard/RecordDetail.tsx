@@ -102,14 +102,16 @@ export default function RecordDetail({
     { language, unit } = useSettingsStore();
   const { t } = useTranslation(language);
   const requestKey = kind + '-' + id + '-' + revision;
-  const details = useResource(requestKey, async () =>
-    drive ? { drive: await driveApi.getDetail(id) } : { charge: await chargeApi.getDetail(id) }
+  const details = useResource('detail:' + requestKey, async (signal) =>
+    drive ? { drive: await driveApi.getDetail(id, signal) } : { charge: await chargeApi.getDetail(id, signal) }
   );
   const d = details.data?.drive,
     c = details.data?.charge;
   const car = d || c;
-  const series = useResource(requestKey, async () =>
-    drive ? { positions: await driveApi.getPositions(id) } : { stats: await chargeApi.getStats(id) }
+  const series = useResource('series:' + requestKey, async (signal) =>
+    drive
+      ? { positions: await driveApi.getPositions(id, signal) }
+      : { stats: await chargeApi.getStats(id, signal) }
   );
   const positions = series.data?.positions,
     stats = series.data?.stats;

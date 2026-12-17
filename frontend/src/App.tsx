@@ -79,6 +79,10 @@ function App() {
     const colors = getThemeColors(theme, wallpaperColor);
     el.dataset.theme = theme === 'light' ? 'light' : 'dark';
     el.dataset.platform = platform();
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    el.toggleAttribute('data-standalone', standalone);
     window.cyberSystem?.setLightAppearance(theme === 'light');
     el.classList.toggle('large-text', largeText);
     el.lang = store.language === 'zh' ? 'zh-CN' : 'en';

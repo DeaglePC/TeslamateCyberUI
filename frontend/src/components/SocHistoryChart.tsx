@@ -21,7 +21,7 @@ export function SocHistoryChart({ carId }: { carId: number }) {
   const unit = useSettingsStore((s) => s.unit);
   const [period, select] = useState<Dates>(() => datesFor('week'));
   const [open, setOpen] = useState(false);
-  const key = [carId, period.preset, period.start, period.end, revision].join('/');
+  const key = 'soc:' + [carId, period.preset, period.start, period.end, revision].join('/');
   const range = useResource(
     key,
     async (signal) => {

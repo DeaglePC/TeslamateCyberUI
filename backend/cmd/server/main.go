@@ -78,6 +78,7 @@ func main() {
 	// 中间件
 	r.Use(gin.Recovery())
 	r.Use(logger.GinLogger())
+	r.Use(middleware.Gzip())
 
 	// CORS配置：如果配置了具体的Origin则使用，否则允许所有
 	corsConfig := cors.Config{

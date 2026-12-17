@@ -37,12 +37,12 @@ interface Props {
 const ticks = [0, 1, 2, 3, 4];
 const noStates: StateTimelineItem[] = [];
 const rgb: Record<number, string> = {
-  0: 'track',
+  0: 'strip-idle',
   1: 'drive',
   2: 'charge',
   3: 'offline',
   4: 'sleep',
-  5: 'track',
+  5: 'strip-idle',
   6: 'time',
 };
 const stroke = (tone: string) => 'var(--' + tone + ')';
@@ -211,9 +211,17 @@ export function Chart({
         <svg viewBox={`0 0 ${w} ${h}`} aria-hidden>
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor={stroke(tone)} stopOpacity=".235" />
-              <stop offset="1" stopColor={stroke(tone)} stopOpacity=".015" />
+              <stop offset="0%" stopColor={stroke(tone)} stopOpacity=".17" />
+              <stop offset="52%" stopColor={stroke(tone)} stopOpacity=".045" />
+              <stop offset="100%" stopColor={stroke(tone)} stopOpacity="0" />
             </linearGradient>
+            {history && (
+              <linearGradient id={`${id}-charge`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--charge)" stopOpacity=".24" />
+                <stop offset="62%" stopColor="var(--charge)" stopOpacity=".04" />
+                <stop offset="100%" stopColor="var(--charge)" stopOpacity="0" />
+              </linearGradient>
+            )}
             {bars && (
               <linearGradient id={`${id}-bar`} x1="0" y1="0" x2="0" y2="1">
                 <stop stopColor={stroke(tone)} stopOpacity="1" />
@@ -269,11 +277,23 @@ export function Chart({
                 ) : (
                   <g key={i} strokeLinecap="round" strokeLinejoin="round">
                     <path className="chart-area" fill={`url(#${id})`} d={`${line} V${b} H${start[0]} Z`} />
+                    {history &&
+                      charges.map((d, j) => {
+                        const startX = d.slice(1).split(' ')[0];
+                        return (
+                          <path
+                            key={`a-${j}`}
+                            className="charge-area"
+                            fill={`url(#${id}-charge)`}
+                            d={`${d} V${b} H${startX} Z`}
+                          />
+                        );
+                      })}
                     <path
                       className="chart-line"
                       fill="none"
                       stroke={stroke(tone)}
-                      strokeWidth="2.3"
+                      strokeWidth="2.2"
                       d={line}
                     />
                     {charges.map((d, j) => (
@@ -282,7 +302,7 @@ export function Chart({
                         className="charge-trace"
                         fill="none"
                         stroke="var(--charge)"
-                        strokeWidth="2.7"
+                        strokeWidth="2.6"
                         d={d}
                       />
                     ))}
@@ -301,19 +321,21 @@ export function Chart({
               )}
               {history && (
                 <g className="activity-strip">
-                  <rect rx="3" x={l} width={width} height="7" y={b + 10} fill="var(--line)" />
+                  <rect rx="3" x={l} width={width} height="6" y={b + 11} fill="var(--strip-idle)" />
                   {intervals.map((e, i) => {
-                    const len = x(e.end) - x(e.start),
-                      charging = e.state === 2;
+                    const rawLen = x(e.end) - x(e.start),
+                      charging = e.state === 2,
+                      driving = e.state === 1,
+                      len = driving ? Math.max(2.5, rawLen) : charging ? Math.max(4, rawLen) : rawLen;
                     return (
                       <rect
                         key={i}
-                        rx={Math.min(2, len / 2)}
+                        rx={Math.min(2.5, len / 2)}
                         x={x(e.start)}
                         width={len}
-                        y={b + (charging ? 8 : 10)}
-                        height={charging ? 11 : 7}
-                        fill={stroke(rgb[e.state] || 'track')}
+                        y={b + (charging ? 8.5 : driving ? 10.5 : 11)}
+                        height={charging ? 11 : driving ? 7 : 6}
+                        fill={stroke(rgb[e.state] || 'strip-idle')}
                       />
                     );
                   })}

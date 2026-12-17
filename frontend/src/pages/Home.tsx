@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   BatteryCharging,
@@ -223,6 +223,13 @@ export default function Home() {
       {copy('连接设置', 'Connection settings')}
     </Link>
   );
+  const located = validLocation(status?.latitude, status?.longitude);
+  const markerLat = (located ? status?.latitude : summary?.lastLatitude)!;
+  const markerLon = (located ? status?.longitude : summary?.lastLongitude)!;
+  const marker = useMemo(
+    () => ({ latitude: markerLat, longitude: markerLon }),
+    [markerLat, markerLon]
+  );
   if (!car || !status) {
     if (cars.error || carState.error)
       return (
@@ -244,11 +251,6 @@ export default function Home() {
       </div>
     );
   }
-  const located = validLocation(status.latitude, status.longitude);
-  const marker = {
-    latitude: (located ? status.latitude : summary?.lastLatitude)!,
-    longitude: (located ? status.longitude : summary?.lastLongitude)!,
-  };
   const ongoing = charges.data?.items?.find((v) => !v.endDate);
   function choose(item: Trip) {
     navigate(`/${item.kind === 'drive' ? 'drives' : 'charges'}/${item.id}`, {

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"fmt"
+	"time"
 
 	"teslamate-cyberui/internal/config"
 	"teslamate-cyberui/internal/logger"
@@ -23,9 +24,11 @@ func NewPostgresDB(cfg config.DatabaseConfig) (*sqlx.DB, error) {
 		return nil, err
 	}
 
-	// 设置连接池参数
+	// 设置连接池参数（保持热连接，避免频繁建连与陈旧连接）
 	db.SetMaxOpenConns(25)
-	db.SetMaxIdleConns(5)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxLifetime(15 * time.Minute)
+	db.SetConnMaxIdleTime(5 * time.Minute)
 
 	// 验证连接
 	if err := db.Ping(); err != nil {

@@ -10,43 +10,18 @@ import { paints, type Paint } from './paint';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const smooth = (x: number, w: number) => clamp(0.5 + x / w, 0, 1);
-function strip(x: number, r: number, falloff: number) {
-  return smooth(r - Math.abs(x), falloff);
-}
 function lightField(renderer: THREE.WebGLRenderer) {
-  // HDR studio cyclorama. The white cards sit at fixed world angles so that reflections
-  // slide across the body as the car turns.
-  const w = 768,
+  // Soft, glare-free studio dome without hard light cards so the body keeps
+  // clean sculptural shading with no sharp specular streaks or patches.
+  const w = 256,
     h = w / 2,
     data = new Float32Array(w * h * 4);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const az = ((x + 0.5) / w) * Math.PI * 2 - Math.PI,
-        el = ((y + 0.5) / h) * Math.PI - Math.PI / 2;
+      const el = ((y + 0.5) / h) * Math.PI - Math.PI / 2;
       const i = (y * w + x) * 4;
-      const val = (
-        center: number,
-        span: number,
-        high: number,
-        half: number,
-        fuzz: number,
-        energy: number
-      ) => {
-        const d = Math.abs(az - center);
-        return strip(Math.min(d, 2 * Math.PI - d), span, 0.06) * strip(el - high, half, fuzz) * energy;
-      };
-      let k = 0.026 + smooth(-el - 0.16, 0.5) * 0.245 + smooth(el - 0.31, 1.5) * 0.4;
-      k += val(-1.28, 0.86, 0.78, 0.24, 0.15, 2.05);
-      k += val(1.8, 1.25, 0.47, 0.1, 0.042, 2.5);
-      k += val(-2.71, 0.84, 0.35, 0.18, 0.054, 1.55);
-      k += val(-0.43, 0.77, 0.29, 0.115, 0.17, 2.0);
-      k += val(0.5, 0.8, 1.23, 0.15, 0.05, 3.15);
-      k += val(-1.88, 0.6, 1.18, 0.055, 0.03, 2.75);
-      k += val(2.74, 0.17, 0.12, 0.46, 0.12, 1.35);
-      k += val(1.22, 0.44, -0.03, 0.062, 0.05, 0.75);
-      k += val(-1.9, 0.36, -0.07, 0.055, 0.05, 0.45);
-      k += val(-0.95, 1.21, 0.51, 0.018, 0.019, 2.2);
-      const cool = el < 0 ? -0.03 : 0.036;
+      const k = 0.24 + smooth(el + 0.12, 1.9) * 0.42 + smooth(-el - 0.2, 1.4) * 0.1;
+      const cool = el < 0 ? -0.02 : 0.025;
       data[i] = k * (1 - cool);
       data[i + 1] = k;
       data[i + 2] = k * (1 + cool);
@@ -141,21 +116,21 @@ function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) 
       if (!hasCabinFinish(key)) return coat(0x313032, 0.25, 0.59);
       return coat(key === 'cybertruck' ? 0x53565a : 0x626160, 0, 0.76);
     case 'chrome':
-      return coat(0xb9bdc0, 0.82, 0.22);
+      return coat(0xb9bdc0, 0.48, 0.44);
     case 'trim':
-      return coat(0x17191b, 0.26, 0.37);
+      return coat(0x17191b, 0.14, 0.54);
     case 'alloy':
-      return coat(0x696d73, 0.86, 0.255);
+      return coat(0x696d73, 0.52, 0.42);
     case 'amber':
-      return coat(0xcb6722, 0.38, 0.25);
+      return coat(0xcb6722, 0.22, 0.42);
     case 'smoke':
-      return coat(0x101720, 0.23, 0.14);
+      return coat(0x101720, 0.08, 0.45);
     case 'satin':
-      return coat(0x383b41, 0.53, 0.31);
+      return coat(0x383b41, 0.28, 0.48);
     case 'grille':
-      return coat(0x0e0f10, 0.1, 0.63);
+      return coat(0x0e0f10, 0.08, 0.68);
     case 'diamond':
-      return coat(0x989b9c, 0.79, 0.24);
+      return coat(0x989b9c, 0.48, 0.42);
     case 'glass':
     case 'window':
     case 'roof':
@@ -164,19 +139,20 @@ function materialFor(name: string, body: THREE.MeshPhysicalMaterial, key: Body) 
         color: name === 'lens' ? 0x687b87 : name === 'window' ? 0x0d1215 : 0x11171e,
         transparent: true,
         opacity: { glass: 0.89, window: 0.8, roof: 0.82, lens: 0.24 }[name],
-        roughness: name === 'lens' ? 0.085 : 0.14,
-        metalness: 0.2,
+        roughness: name === 'lens' ? 0.32 : 0.52,
+        metalness: 0.02,
+        envMapIntensity: 0.12,
         depthWrite: false,
       });
     case 'tail':
     case 'rearLED':
       return new THREE.MeshPhysicalMaterial({
         color: 0x840510,
-        metalness: 0.38,
-        roughness: 0.23,
+        metalness: 0.2,
+        roughness: 0.42,
         emissive: 0x7a0606,
         emissiveIntensity: name === 'rearLED' ? 1.8 : 0.37,
-        clearcoat: 1,
+        clearcoat: 0,
       });
     case 'drl':
     case 'light':
@@ -228,16 +204,18 @@ export class Studio {
     scene.add(this.turntable);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 70);
     scene.environment = (this.env = lightField(this.renderer)).texture;
-    scene.environmentIntensity = 1.13;
+    scene.environmentIntensity = 0.72;
     function light(x: number, y: number, z: number, power: number, color = 0xffffff) {
       const l = new THREE.DirectionalLight(color, power);
       l.position.set(x, y, z);
       scene.add(l);
     }
-    light(3, 5, -4, 0.63, 0xfff5ec);
-    light(-2, 4, 2, 0.98, 0xf4f7ff);
-    light(4, 2, 5, 0.36);
-    scene.add(new THREE.HemisphereLight(0xfff9f1, 0xf1f3f6, 0.13));
+    // Soft overhead key + cool fill + low side wash for door sculpting + rear rim for dark paints.
+    light(3, 6, -4, 0.76, 0xfff8f2);
+    light(-2.5, 5, 3, 0.88, 0xf5f8ff);
+    light(-4.5, 1.4, 5.5, 0.78, 0xe8eef8);
+    light(3.5, 4.2, -5.0, 0.92, 0xe2eaf8);
+    scene.add(new THREE.HemisphereLight(0xfafcff, 0x454c56, 0.56));
   }
 
   select(key: Body) {
@@ -319,11 +297,18 @@ export class Studio {
     if (!this.surface) return;
     this.canvas.dataset.paint = name;
     const { base, metal, roughness } = paints[name];
-    this.surface.color.set(base);
-    this.surface.metalness = metal;
-    this.surface.roughness = roughness;
-    this.surface.clearcoat = name === 'steel' ? 0.05 : 0.68;
-    this.surface.clearcoatRoughness = 0.19;
+    // Lift ultra-dark paints slightly into deep charcoal so matte door contours remain legible on dark cards.
+    const diffuseFloor: Partial<Record<Paint, string>> = {
+      black: '#1a1e24',
+      diamond: '#1f232b',
+      obsidian: '#20242c',
+    };
+    this.surface.color.set(diffuseFloor[name] ?? base);
+    this.surface.metalness = name === 'steel' ? 0.52 : metal * 0.3;
+    this.surface.roughness = clamp(roughness + 0.33, 0.55, 0.74);
+    this.surface.clearcoat = 0;
+    this.surface.clearcoatRoughness = 1;
+    this.surface.envMapIntensity = 0.48;
   }
 
   get posterAspect() {

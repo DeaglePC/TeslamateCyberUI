@@ -24,7 +24,13 @@ const isCost = (s: string) => s === '' || (/^(?:\d+|\d*\.\d{1,2})$/.test(s) && N
 export function ChargePricingSheet({ charge, onClose, onSaved }: Props) {
   const copy = useCopy();
   const [saving, busy] = useState(false);
-  const pricing = useResource('pricing/' + charge.id, (signal) => chargeApi.getPricing(charge.id, signal));
+  const pricing = useResource(
+    'pricing/' + charge.id,
+    (signal) => chargeApi.getPricing(charge.id, signal),
+    0,
+    false,
+    false
+  );
   const status = statusOf(pricing.error);
   const unavailable =
     status === 403

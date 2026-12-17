@@ -13,18 +13,19 @@
   --line: rgb(219 227 242/0.09);
   --stroke: rgb(219 227 242/0.18);
   --accent: #65b0ff;
-  --green: #54dab0;
+  --green: #4adeaa;
   --warn: #ffbb67;
   --red: #ff837c;
-  --drive: #55acff;
-  --charge: #39c7a1;
-  --energy: #9cb2d6;
+  --drive: #4da6ff;
+  --charge: #34d399;
+  --energy: #dce6f5;
   --time: #f5ba59;
   --cost: #cc8fe8;
   --route: #5eb7ff;
   --pin: #207cf1;
   --on: #0d1c30;
   --track: #2e3237;
+  --strip-idle: rgb(255 255 255 / 0.085);
   --card-border: rgb(255 255 255 / 0.06);
   --card-sheen: inset 0 1px 0 rgb(255 255 255 / 0.045);
   --card-elevation: 0 1px 2px rgb(0 0 0 / 0.22);
@@ -51,8 +52,8 @@
   --hit: 36px;
   --icon: 18px;
   --navh: 0px;
-  --offline: #5f6875;
-  --sleep: #515862;
+  --offline: rgb(255 255 255 / 0.04);
+  --sleep: rgb(255 255 255 / 0.06);
   --bright: #fff;
   --tint: var(--accent);
   --font:
@@ -80,18 +81,19 @@
   --line: rgb(38 55 81/0.1);
   --stroke: rgb(38 55 81/0.17);
   --accent: #0a5bbc;
-  --green: #006c50;
+  --green: #047857;
   --warn: #984909;
   --red: #b83238;
-  --drive: #2176dc;
-  --charge: #078967;
-  --energy: #52647e;
+  --drive: #2563eb;
+  --charge: #059669;
+  --energy: #2b3648;
   --time: #ad6106;
   --cost: #924bbb;
   --route: #1669d9;
   --pin: #126de0;
   --on: #fff;
   --track: #dce2e9;
+  --strip-idle: rgb(15 23 42 / 0.1);
   --card-border: rgb(15 23 42 / 0.065);
   --card-sheen: inset 0 1px 0 rgb(255 255 255 / 0.85);
   --card-elevation: 0 1px 3px rgb(15 23 42 / 0.04), 0 6px 18px -10px rgb(15 23 42 / 0.07);
@@ -121,9 +123,26 @@ body,
 .cyber {
   margin: 0;
   height: 100%;
+  height: 100dvh;
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+}
+/* Fix iOS standalone PWA chin gap under viewport-fit=cover + black-translucent.
+   Keep normal-flow 100vh instead of position:fixed or 100dvh, which anchor to WebKit's shorter box. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root,
+  .cyber {
+    height: 100vh;
+  }
+}
+:root[data-standalone],
+:root[data-standalone] body,
+:root[data-standalone] #root,
+:root[data-standalone] .cyber {
+  height: 100vh;
 }
 body {
   background: var(--page);
@@ -385,8 +404,8 @@ button img {
 }
 
 :root[data-theme='light'] {
-  --offline: #9ca5b0;
-  --sleep: #c2c9d2;
+  --offline: rgb(15 23 42 / 0.045);
+  --sleep: rgb(15 23 42 / 0.07);
 }
 :root[data-tinted][data-theme='dark'] {
   --side: color-mix(in srgb, var(--card) 48%, var(--page));
