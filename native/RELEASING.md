@@ -3,7 +3,20 @@
 发布标签采用 `v主版本.次版本.修订号`，例如 `v2.0.0`。将标签推到合并后的主干提交会运行两条 GitHub Actions 工作流。
 
 - [Publish Docker Images](../.github/workflows/docker-publish.yml) 向 Docker Hub 发布前后端的 amd64 和 arm64 镜像，更新版本号标签与 `latest`，并通过 GitHub OIDC 和 Cosign 对两个多架构清单的摘要签名和验签。
-- [Build native apps](../.github/workflows/native-packages.yml) 编译 Android APK、带手表应用的 iOS 包和兼容 Apple 芯片与 Intel 的 macOS 应用。标签构建的产物在 Actions 中保留 30 天。PR 只验证构建，不读取签名密钥。开启自动上传后，发布标签构建成功会调用 [Upload to TestFlight](../.github/workflows/testflight.yml) 上传同一份 IPA。
+- [Build native apps](../.github/workflows/native-packages.yml) 编译并签名三个客户端，成功后将安装包发布到对应标签的 [GitHub Release](https://github.com/DeaglePC/TeslamateCyberUI/releases)。若已启用 [Upload to TestFlight](../.github/workflows/testflight.yml)，两个发布任务会并行运行，使用同一份 IPA。PR 只验证构建，不读取签名密钥。
+
+## GitHub Releases
+
+推送新版本标签时，发布任务从本次运行下载三个平台的产物，核对标签对应的提交，创建 Release 并生成更新说明。仅发布任务使用 GitHub 自动提供的 `GITHUB_TOKEN` 的 `contents: write` 权限。手动补签和补传 TestFlight 都不会改动 Release。
+
+| 发布文件 | 用途 |
+| --- | --- |
+| `Watt-a-Drive.apk` | Android 签名安装包 |
+| `Watt-a-Drive-macOS-notarized.zip` 或 `Watt-a-Drive-macOS-developer-id.zip` | 兼容 Apple 芯片和 Intel 的 macOS 通用应用，文件名标明公证状态 |
+| `Watt-a-Drive.ipa` | 包含 Apple Watch 应用的 App Store 分发包。测试员通过 TestFlight 安装 |
+| `SHA256SUMS` | 下载上述三个包后，在同一目录运行 `shasum -a 256 -c SHA256SUMS` 校验 |
+
+Actions 保留原始产物 30 天，包括 iOS 调试符号。缺少任一平台的正式签名包时，发布任务会停止。若上传中断，可在同一次运行中重试失败的任务。重试时会补传缺失的文件，并逐个核对 GitHub 返回的 SHA-256。遇到同名文件内容不同的情况会停止，保留已发布的文件。
 
 ## 仓库配置
 

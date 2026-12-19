@@ -29,7 +29,7 @@ struct WristBoard: View {
                 VStack(spacing:6) {
                     Image(systemName:"iphone").foregroundStyle(accent)
                     Text(car.connected ? car.label("等待车辆数据","Waiting for data") : car.label("尚未连接","Not connected")).font(.headline)
-                    Text(car.label("请在 iPhone 上打开「一程几度」并连接服务器。","Open Watt a Drive on your iPhone and connect to a server."))
+                    Text(car.label("请在 iPhone 上打开「Watt a Drive」并连接服务器。","Open Watt a Drive on your iPhone and connect to a server."))
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button(car.label("检查同步","Check sync"),action:refresh).tint(accent)
                 }
@@ -177,7 +177,7 @@ private struct PhonePricingButton: View {
         }.disabled(waiting)
         if let opened {
             Text(opened ? car.label("请在 iPhone 上确认。","Confirm on iPhone.")
-                        : car.label("请在 iPhone 上打开「一程几度」并刷新后重试。","Open Watt a Drive on your iPhone, refresh and try again."))
+                        : car.label("请在 iPhone 上打开「Watt a Drive」并刷新后重试。","Open Watt a Drive on your iPhone, refresh and try again."))
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }

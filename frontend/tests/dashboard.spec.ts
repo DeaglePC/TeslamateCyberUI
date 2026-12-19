@@ -187,11 +187,13 @@ test.afterEach(async ({ page }) => {
   expect(errors.get(page) || []).toEqual([]);
 });
 
-test('the app name and install metadata follow the selected language', async ({ page }) => {
+test('the app name stays Watt a Drive while the install metadata follows the language', async ({ page }) => {
   await install(page);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
-  const checkName = async (name: string, lang: string) => {
+  const checkName = async (lang: string) => {
+    const name = 'Watt a Drive';
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.locator('.welcome-brand .brand')).toHaveText(name);
     await expect(page).toHaveTitle(name);
     await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', name);
@@ -199,13 +201,13 @@ test('the app name and install metadata follow the selected language', async ({ 
     const manifest = await page.request.get(href!);
     expect(await manifest.json()).toMatchObject({ name, short_name: name, lang, start_url: '/' });
   };
-  await checkName('一程几度', 'zh-CN');
+  await checkName('zh-CN');
   await page.getByRole('button', { name: 'EN', exact: true }).tap();
-  await checkName('Watt a Drive', 'en');
+  await checkName('en');
   await page.reload();
-  await checkName('Watt a Drive', 'en');
+  await checkName('en');
   await page.getByRole('button', { name: '中文' }).tap();
-  await checkName('一程几度', 'zh-CN');
+  await checkName('zh-CN');
 });
 
 test('onboarding, authentication, editing and removing connections', async ({ page }) => {
@@ -242,7 +244,7 @@ test('onboarding, authentication, editing and removing connections', async ({ pa
   await page.getByRole('button', { name: '移除服务器' }).tap();
   await page.getByRole('button', { name: '确认移除' }).tap();
   await expect(page.locator('#serverURL')).toHaveValue('');
-  await expect(page).toHaveTitle('一程几度');
+  await expect(page).toHaveTitle('Watt a Drive');
   await page.reload();
   await expect(page.locator('.onboarding')).toBeVisible();
 });
@@ -553,6 +555,8 @@ test('appearance presets, adaptive colors and card sliders preview before a sing
   expect(reads()).toBe(1);
   await page.reload();
   await expect(page.locator('.background-set')).toHaveCount(1);
+  // Let the restored dashboard finish its requests before the next reload cancels them in WebKit.
+  await expect(page.locator('.history-chart .chart-line').first()).toBeVisible();
   expect(reads()).toBe(1);
   state.wallpaper = { image: '', originalImage: '', hash: '' };
   await page.reload();
@@ -972,6 +976,8 @@ test('touch navigation, large type, dark and light layouts, and compact widths',
     await expect(page.locator('nav.tabs')).toHaveCount(width < 750 ? 1 : 0);
     await check('home ' + width);
   }
+  await expect(page.locator('.sidebar .brand')).toHaveText('Watt a Drive');
+  await expect(page).toHaveTitle('车辆概览 · Watt a Drive');
   await nav(page, '设置');
   await page.getByText('较大', { exact: true }).tap();
   await page.getByText('English', { exact: true }).tap();

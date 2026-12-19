@@ -1,6 +1,8 @@
-# 一程几度 · Watt a Drive
+# Watt a Drive
 
-应用图标下的名称随系统语言显示。简体中文为「一程几度」，英文为 Watt a Drive。应用内切换语言会同步更新看板名称和网页标题。工程、包标识和服务器配置仍沿用 CyberUI。
+各平台的应用名统一为 Watt a Drive。切换语言会更新界面文案和网页标题中的页面名称。工程、包标识和服务器配置仍沿用 CyberUI。
+
+在 [GitHub Releases](https://github.com/DeaglePC/TeslamateCyberUI/releases/latest) 下载 Android APK 或 macOS 通用版 ZIP。iPhone、iPad 和 Apple Watch 通过 TestFlight 安装。发布页的 IPA 使用 App Store 分发签名，无法直接点开安装。
 
 Web、Android、macOS、iPhone 和 iPad 使用 `frontend/src` 的同一份应用。Apple Watch 使用 SwiftUI 和 WatchConnectivity，显示已配对 iPhone 最近发来的快照。正式客户端从服务器读取数据，`doc/dashboard-design` 仍是独立的离线设计参考。
 
@@ -13,11 +15,11 @@ Web、Android、macOS、iPhone 和 iPad 使用 `frontend/src` 的同一份应用
 - 「设置 → 地图服务」可使用默认的 OpenStreetMap 数据，或填入高德 Web 端 JS API Key。按[高德官方说明](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)部署安全代理后，在构建时配置 `VITE_AMAP_SERVICE_HOST`。此处只填代理 URL，不要把安全密钥放入客户端。高德服务不可用或超出适用范围时会使用默认地图。默认地图使用 [OpenFreeMap](https://openfreemap.org/quick_start/) 和 OpenMapTiles，矢量渲染不可用时切换到 [OpenStreetMap 标准瓦片](https://operations.osmfoundation.org/policies/tiles/)。显示地图需要联网。
 - 服务器地址和服务器密钥沿用现有的本机存储。高德 Web Key 和地图偏好沿用后端 UI 设置同步，同一后台的其他客户端也可读取。手表只接收车况摘要、位置、最近一次行程和充电摘要以及配置状态，不接收密钥、VIN 或服务器地址。
 - 「设置 → 数据存储」读取 `GET /api/v1/stats/database-size`。数据来自当前数据库的 [pg_database_size](https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-DBSIZE)，按十进制显示。较早的服务端可能不提供该接口。仅在打开设置、手动刷新或手表请求更新时查询。
-- Apple Watch 首次使用请先在配对的 iPhone 上打开「一程几度」。表端用表冠或上下滑动查看车况、行程和充电。点车型查看车模与连接信息，点地点查看地图。iPhone 不在前台或暂时无法通信时，手表可能显示较早的快照。
+- Apple Watch 首次使用请先在配对的 iPhone 上打开「Watt a Drive」。表端用表冠或上下滑动查看车况、行程和充电。点车型查看车模与连接信息，点地点查看地图。iPhone 不在前台或暂时无法通信时，手表可能显示较早的快照。
 
 ## 充电地点和费用
 
-打开充电详情，点「围栏与电价」。可以只填本次实付，也可以启用地理围栏，按本次充电坐标设置名称、半径和每度电单价。手表的最近充电详情提供同名按钮，配对的 iPhone 需在前台打开「一程几度」。手机校验最近充电的编号和开始时间后才打开编辑页，所有修改都在手机上确认。手表无法连接时可直接在手机上进入充电详情。
+打开充电详情，点「围栏与电价」。可以只填本次实付，也可以启用地理围栏，按本次充电坐标设置名称、半径和每度电单价。手表的最近充电详情提供同名按钮，配对的 iPhone 需在前台打开「Watt a Drive」。手机校验最近充电的编号和开始时间后才打开编辑页，所有修改都在手机上确认。手表无法连接时可直接在手机上进入充电详情。
 
 服务器端的费用优先级、权限及删除规则见[充电围栏和计费](../doc/charge-pricing.md)。
 

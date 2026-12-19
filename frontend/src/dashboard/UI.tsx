@@ -6,11 +6,10 @@ import { useSettingsStore } from '@/store/settings';
 import { appName, blank, useCopy, valid } from './format';
 
 export function Brand() {
-  const name = useSettingsStore((s) => appName(s.language));
   return (
     <span className="brand">
       <img src="/cyber.svg" width="36" height="36" alt="" />
-      {name}
+      {appName}
     </span>
   );
 }

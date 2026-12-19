@@ -3,7 +3,7 @@ import { catalog, vehicleBody } from '@/vehicle/model';
 import { useSettingsStore, type UnitType, type LanguageType } from '@/store/settings';
 import type { Car, CarStatus } from '@/types';
 
-export const appName = (language: LanguageType) => (language === 'zh' ? '一程几度' : 'Watt a Drive');
+export const appName = 'Watt a Drive';
 export const blank = '—';
 export const valid = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 export const formatted = (v?: number | null, precision = 0) =>

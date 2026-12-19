@@ -26,7 +26,7 @@ const presets = Object.keys(themeConfigs) as Preset[];
 
 function WallpaperPreview({ effects }: { effects: Effects }) {
   const { car, primary, paint, charging } = useVehicle();
-  const { backgroundImage, unit, language } = useSettingsStore();
+  const { backgroundImage, unit } = useSettingsStore();
   const soc = primary?.hasBattery === false ? null : primary?.batteryLevel;
   const remaining = primary && range(primary, unit);
   const levelColor = charging ? 'var(--charge)' : valid(soc) && soc <= 20 ? 'var(--warn)' : 'var(--drive)';
@@ -44,7 +44,7 @@ function WallpaperPreview({ effects }: { effects: Effects }) {
       {backgroundImage && <img className="wallpaper-photo" alt="" src={backgroundImage} />}
       <div className="wallpaper-card">
         <div className="wallpaper-reading">
-          <strong>{car ? carName(car) : appName(language)}</strong>
+          <strong>{car ? carName(car) : appName}</strong>
           <div className="num">
             {valid(soc) ? soc : '—'}
             <span className="unit">%</span>

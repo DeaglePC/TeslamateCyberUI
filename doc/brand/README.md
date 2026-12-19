@@ -1,10 +1,10 @@
-# 一程几度 · Watt a Drive
+# Watt a Drive
 
 <img src="./dashboard/silver-v2/cybertruck.png" width="144" alt="深蓝黑底色上的银色 Cybertruck 侧影，保留多边形轮拱和红色尾灯">
 
 | 语言 | 应用名称 | 副标题 |
 | --- | --- | --- |
-| 简体中文 | 一程几度 | 电车行程、能耗与充电看板 |
+| 简体中文 | Watt a Drive | 电车行程、能耗与充电看板 |
 | English | Watt a Drive | EV Trips, Energy & Charging |
 
 应用图标采用 [A 版](./dashboard/silver-v2/cybertruck-comparison.png)，轮拱下方留空。开源项目保留 TeslaMate CyberUI 名称。

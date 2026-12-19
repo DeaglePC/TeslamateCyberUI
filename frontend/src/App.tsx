@@ -114,9 +114,7 @@ function App() {
 
   const connecting = !baseUrl || Boolean(candidate) || verifying;
   useLayoutEffect(() => {
-    const name = appName(store.language);
-    if (connecting) document.title = name;
-    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', name);
+    if (connecting) document.title = appName;
     const manifest = store.language === 'zh' ? '/manifest.json' : '/manifest-en.json';
     const link = document.querySelector('link[rel="manifest"]');
     if (link && link.getAttribute('href') !== manifest) link.setAttribute('href', manifest);
