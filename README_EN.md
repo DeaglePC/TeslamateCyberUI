@@ -26,6 +26,7 @@
 <p align="center">
   <a href="https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/">Live demo</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="https://github.com/DeaglePC/TeslamateCyberUI/releases/latest">Download apps</a> ·
   <a href="./native/README.md">Platform setup and builds</a> ·
   <a href="./frontend">Web client</a> ·
   <a href="./native/apple/CyberUI.xcodeproj">Xcode project</a>
@@ -266,7 +267,7 @@ The dashboard requests updates at the intervals below while it is visible. Retur
 
 ## Relationship with TeslaMate
 
-Watt a Drive (一程几度) is the client for the TeslaMate CyberUI project. TeslaMate collects and stores vehicle data. The CyberUI backend can run alongside Grafana and has read-only access to TeslaMate’s vehicle records.
+Watt a Drive is the client for the TeslaMate CyberUI project. TeslaMate collects and stores vehicle data. The CyberUI backend can run alongside Grafana and has read-only access to TeslaMate’s vehicle records.
 
 ```mermaid
 graph LR

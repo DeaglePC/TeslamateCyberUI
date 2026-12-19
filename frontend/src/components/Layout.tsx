@@ -119,7 +119,7 @@ function Frame() {
   useLayoutEffect(() => {
     const colors = getThemeColors(theme, wallpaperColor);
     if (records) datesRef.current = sharedDates(search);
-    document.title = title + ' · ' + appName(language);
+    document.title = title + ' · ' + appName;
     document.documentElement.dataset.material = material;
     const sync = () =>
       window.webkit?.messageHandlers?.cyberTabs?.postMessage({

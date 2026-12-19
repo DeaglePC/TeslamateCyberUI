@@ -1,6 +1,6 @@
 {
-    "name": "一程几度",
-    "short_name": "一程几度",
+    "name": "Watt a Drive",
+    "short_name": "Watt a Drive",
     "lang": "zh-CN",
     "description": "电车行程、能耗与充电看板",
     "start_url": "/",

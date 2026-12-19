@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="./frontend/public/logo.png" alt="一程几度应用图标" width="80">
+  <img src="./frontend/public/logo.png" alt="Watt a Drive 应用图标" width="80">
 </p>
-<h1 align="center">一程几度</h1>
+<h1 align="center">Watt a Drive</h1>
 <p align="center">电车行程、能耗与充电看板</p>
 
 <p align="center"><a href="README_EN.md">English</a> | 简体中文</p>
@@ -26,12 +26,13 @@
 <p align="center">
   <a href="https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/">在线体验</a> ·
   <a href="#快速开始">快速开始</a> ·
+  <a href="https://github.com/DeaglePC/TeslamateCyberUI/releases/latest">下载客户端</a> ·
   <a href="./native/README.md">各平台安装与配置</a> ·
   <a href="./frontend">Web 前端</a> ·
   <a href="./native/apple/CyberUI.xcodeproj">Xcode 工程</a>
 </p>
 
-![一程几度桌面端车况概览，展示 Model 3 充电进度、位置、七天电量曲线和最近活动](./screenshots/web.webp)
+![Watt a Drive 桌面端车况概览，展示 Model 3 充电进度、位置、七天电量曲线和最近活动](./screenshots/web.webp)
 
 [演示站](https://tsl.deaglepc.cn/)使用[模拟数据后端](https://tsldemo.deaglepc.cn)，无需连接自己的车辆。演示模式不保存修改，充电计费设置只读。
 
@@ -69,7 +70,7 @@
   </tr>
 </table>
 
-以上为「一程几度」桌面和移动端 Web 截图，使用模拟车况和行程数据。Model 3 由 RBLXSupercars / brandonleong28 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，已调整网格、灯光和材质。详见[素材说明](./frontend/public/vehicle/CREDITS.txt)。地图由 [OpenFreeMap](https://openfreemap.org/) 提供，数据来自 [© OpenMapTiles](https://openmaptiles.org/) 和 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。
+以上为「Watt a Drive」桌面和移动端 Web 截图，使用模拟车况和行程数据。Model 3 由 RBLXSupercars / brandonleong28 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，已调整网格、灯光和材质。详见[素材说明](./frontend/public/vehicle/CREDITS.txt)。地图由 [OpenFreeMap](https://openfreemap.org/) 提供，数据来自 [© OpenMapTiles](https://openmaptiles.org/) 和 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。
 
 ## 目录
 
@@ -268,7 +269,7 @@ docker compose -f docker-compose.build.yml up -d --build
 
 ## 与 TeslaMate 的关系
 
-「一程几度」（Watt a Drive）是 TeslaMate CyberUI 项目的客户端。TeslaMate 负责采集和记录车辆数据。CyberUI 后端只读访问 TeslaMate 的业务表，可以与 Grafana 同时运行。
+Watt a Drive 是 TeslaMate CyberUI 项目的客户端。TeslaMate 负责采集和记录车辆数据。CyberUI 后端只读访问 TeslaMate 的业务表，可以与 Grafana 同时运行。
 
 ```mermaid
 graph LR
@@ -277,7 +278,7 @@ graph LR
     C -->|只读车辆记录| D[CyberUI 后端]
     B -.-> M[MQTT]
     M -.->|可选| D
-    D -->|HTTP API| E[一程几度 Web 与原生客户端]
+    D -->|HTTP API| E[Watt a Drive Web 与原生客户端]
 ```
 
 后端启动时尝试创建 `ui_settings`，用于保存界面偏好和背景。首次保存围栏或实付时，会在同一数据库创建 `cyberui_charge_fences` 和 `cyberui_charge_costs`。仅浏览充电详情无需创建这两张表。首次保存需要建表和创建序列的权限，后续需要相应的读写及序列使用权限。
