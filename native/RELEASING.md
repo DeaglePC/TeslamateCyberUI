@@ -3,7 +3,7 @@
 发布标签采用 `v主版本.次版本.修订号`，例如 `v2.0.0`。将标签推到合并后的主干提交会运行两条 GitHub Actions 工作流。
 
 - [Publish Docker Images](../.github/workflows/docker-publish.yml) 向 Docker Hub 发布前后端的 amd64 和 arm64 镜像，更新版本号标签与 `latest`，并通过 GitHub OIDC 和 Cosign 对两个多架构清单的摘要签名和验签。
-- [Build native apps](../.github/workflows/native-packages.yml) 编译 Android APK、带手表应用的 iOS 包和兼容 Apple 芯片与 Intel 的 macOS 应用。标签构建的产物在 Actions 中保留 30 天。PR 只验证构建，不读取签名密钥。工作流不会上传到 TestFlight、App Store 或 Google Play。
+- [Build native apps](../.github/workflows/native-packages.yml) 编译 Android APK、带手表应用的 iOS 包和兼容 Apple 芯片与 Intel 的 macOS 应用。标签构建的产物在 Actions 中保留 30 天。PR 只验证构建，不读取签名密钥。开启自动上传后，发布标签构建成功会调用 [Upload to TestFlight](../.github/workflows/testflight.yml) 上传同一份 IPA。
 
 ## 仓库配置
 
@@ -15,13 +15,13 @@
 | Android | `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` | 无 |
 | iPhone、iPad 和 Apple Watch | `IOS_P12_BASE64`（含私钥的 Apple Distribution 证书）、`IOS_P12_PASSWORD`、`IOS_PROFILE_BASE64`、`WATCH_PROFILE_BASE64` | `APPLE_TEAM_ID`、`IOS_BUNDLE_ID`（手机端标识） |
 | macOS | `MACOS_P12_BASE64`（含私钥的 Developer ID Application 证书）、`MACOS_P12_PASSWORD` | 无 |
-| macOS 公证 | `ASC_KEY_BASE64`（App Store Connect 团队 API 密钥 .p8）、`ASC_KEY_ID`、`ASC_ISSUER_ID` | `MACOS_NOTARIZE=true` |
+| macOS 公证和 TestFlight 上传 | `ASC_KEY_BASE64`（App Store Connect 团队 API 密钥 .p8）、`ASC_KEY_ID`、`ASC_ISSUER_ID` | `MACOS_NOTARIZE=true`、`TESTFLIGHT_AUTO_UPLOAD=true`（独立开关） |
 
 Android 使用长期保管的正式签名密钥。已发行的 APK 需要使用原来的签名密钥才能覆盖安装。这里生成 APK，不生成上架 Play 所用的 AAB。
 
 iOS 在导出 IPA 时使用 Apple Distribution 证书及两份 [App Store Connect 描述文件](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile/)。两份文件需要绑定同一张证书，分别对应 `IOS_BUNDLE_ID` 和 `IOS_BUNDLE_ID.watchkitapp`。更换证书时需重新生成这两份文件。到期前请同时检查证书和描述文件的有效期。IPA 供后续上传至 App Store Connect 使用。
 
-macOS 使用 Developer ID Application 证书签名。开启公证后，只有 Mac 打包任务会读取团队 API 密钥，向 Apple 发送已签名的包并装订公证票据。无需向流水线授予苹果团队管理权限。
+macOS 使用 Developer ID Application 证书签名。开启公证后，Mac 打包任务会读取团队 API 密钥，向 Apple 发送已签名的包并装订公证票据。TestFlight 上传在独立的运行机上使用同一把密钥。iOS 签名步骤无需此密钥。无需向流水线授予苹果团队管理权限。
 
 两种 Apple 证书均需以包含私钥的 P12 格式导出，并可由 macOS 的 `security import` 导入。运行时，脚本将签名身份导入临时钥匙串，结束后恢复原有搜索列表并清理临时文件。
 
@@ -37,6 +37,24 @@ base64 -i /path/to/developer-id.p12 | gh secret set MACOS_P12_BASE64
 ```
 
 其余值可通过网页录入，或使用 `gh secret set 名称` 交互输入。缺少整组密钥时，Android 和 iOS 输出带 `unsigned` 的 APK 和 XCArchive，不能直接安装。macOS 输出带 `adhoc` 的本地签名包。部分配置、签名失败或验签失败会使对应任务失败。
+
+## 自动上传 TestFlight
+
+将仓库变量 `TESTFLIGHT_AUTO_UPLOAD` 设置为 `true` 后，推送新的 `v主版本.次版本.修订号` 标签，三个客户端的打包任务成功后就会自动上传 iOS 和手表共用的 IPA。关掉开关不会影响签名和 Mac 公证。PR 和手动补签不会触发自动上传。
+
+上传前会核对签名、团队、两个应用标识、版本和构建号。工作流先在 App Store Connect 检查同一 App 的 iOS 版本和构建号，已存在的构建会跳过上传。上传后会等待 Apple 处理，并在运行摘要中给出 TestFlight 链接。若等待超时，先查看 Apple 后台的处理状态，再决定是否仅重试上传。
+
+本流程不自动作出出口合规声明、不改测试组、不提交外测或 App Store 审核。测试员是否能收到更新取决于 Apple 的处理状态和现有分发设置。
+
+### 补传已签名的包
+
+在 **Upload to TestFlight** 中选择 `main`，填写已成功的 **Build native apps** 运行 ID、版本标签和本地核验过的 IPA 的 SHA-256。只接受本仓库正式标签或主干补签产生的有效构建。使用 CLI 时在下载的 IPA 所在目录执行以下命令，按实际构建调整运行 ID 和标签。
+
+```sh
+gh workflow run testflight.yml --repo DeaglePC/TeslamateCyberUI --ref main \
+  -f run_id=50454576017 -f release_tag=v2.0.1 \
+  -f ipa_sha256="$(shasum -a 256 Watt-a-Drive.ipa | awk '{print $1}')"
+```
 
 ## 补签已有标签
 
