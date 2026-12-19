@@ -91,10 +91,26 @@ jobs:
           FRONTEND_DIGEST: ${{ steps.frontend.outputs.digest }}
         run: |
           set -euo pipefail
+          # A new OCI signature may take a few seconds to appear in Docker Hub.
+          verify_image() {
+            local log="$RUNNER_TEMP/cosign-verify.log" delay
+            for delay in 2 4 8 16 0; do
+              if cosign verify "$1" --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+                --certificate-oidc-issuer https://token.actions.githubusercontent.com 2>"$log"; then
+                cat "$log" >&2
+                return 0
+              fi
+              cat "$log" >&2
+              if (( delay == 0 )) || ! grep -Fq 'no signatures found' "$log"; then
+                return 1
+              fi
+              echo "Waiting ${delay}s for Docker Hub to list the signature."
+              sleep "$delay"
+            done
+          }
           for image in "teslamate-cyberui-backend@$BACKEND_DIGEST" "teslamate-cyberui@$FRONTEND_DIGEST"; do
             ref="docker.io/$NAMESPACE/$image"
             cosign sign --yes "$ref"
-            cosign verify "$ref" --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com
+            verify_image "$ref"
             echo "Verified \`$image\`" >> "$GITHUB_STEP_SUMMARY"
           done
