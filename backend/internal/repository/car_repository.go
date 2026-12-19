@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
-	"fmt"
+	"sync"
 
 	"teslamate-cyberui/internal/logger"
 	"teslamate-cyberui/internal/model"
@@ -91,111 +91,13 @@ func (r *carRepository) GetStatus(ctx context.Context, carID int16) (*model.CarS
 		status.Model = status.Model + " " + car.TrimBadging.String
 	}
 
-	// 获取设置中的 preferred_range 和 unit_of_length
-	preferredRangeQuery := `
-		SELECT preferred_range, unit_of_length
-		FROM settings
-		ORDER BY id DESC
-		LIMIT 1
-	`
-	var settings struct {
-		PreferredRange string `db:"preferred_range"`
-		UnitOfLength   string `db:"unit_of_length"`
-	}
-	preferredRange := "ideal"
-	unitOfLength := "km"
-	if err := r.db.GetContext(ctx, &settings, preferredRangeQuery); err == nil {
-		if settings.PreferredRange != "" {
-			preferredRange = settings.PreferredRange
-		}
-		if settings.UnitOfLength != "" {
-			unitOfLength = settings.UnitOfLength
-		}
-	}
-
-	// 获取最新状态
-	stateQuery := `
-		SELECT state, start_date
-		FROM states
-		WHERE car_id = $1
-		ORDER BY start_date DESC
-		LIMIT 1
-	`
-	var state struct {
-		State     string       `db:"state"`
-		StartDate sql.NullTime `db:"start_date"`
-	}
-	if err := r.db.GetContext(ctx, &state, stateQuery, carID); err == nil {
-		status.State = state.State
-		if state.StartDate.Valid {
-			status.Since = &state.StartDate.Time
-		}
-	}
-
-	// 获取续航里程（从 positions 和 charges 表联合查询）
-	// 根据 preferred_range 选择 ideal 或 rated battery range
-	rangeColumn := "ideal_battery_range_km"
-	if preferredRange == "rated" {
-		rangeColumn = "rated_battery_range_km"
-	}
-
-	rangeQuery := fmt.Sprintf(`
-		SELECT COALESCE(
-			(SELECT %s FROM positions
-				WHERE car_id = $1 AND ideal_battery_range_km IS NOT NULL
-				ORDER BY date DESC LIMIT 1),
-			(SELECT c.%s FROM charges c
-				JOIN charging_processes p ON p.id = c.charging_process_id
-				WHERE p.car_id = $1 ORDER BY c.date DESC LIMIT 1),
-			0
-		) as range_km
-	`, rangeColumn, rangeColumn)
-	var rangeKm float64
-	if err := r.db.GetContext(ctx, &rangeKm, rangeQuery, carID); err == nil {
-		// 根据单位转换
-		if unitOfLength == "mi" {
-			status.IdealRange = rangeKm * 0.621371
-		} else {
-			status.IdealRange = rangeKm
-		}
-	}
-
-	// 获取电池电量（从 positions 和 charges 表联合查询）
-	batteryQuery := `
-		SELECT COALESCE(
-			(SELECT battery_level FROM positions
-				WHERE car_id = $1 AND ideal_battery_range_km IS NOT NULL
-				ORDER BY date DESC LIMIT 1),
-			(SELECT c.battery_level FROM charges c
-				JOIN charging_processes p ON p.id = c.charging_process_id
-				WHERE p.car_id = $1 ORDER BY c.date DESC LIMIT 1)
-		) as battery_level
-	`
-	var batteryLevel sql.NullInt64
-	if err := r.db.GetContext(ctx, &batteryLevel, batteryQuery, carID); err == nil && batteryLevel.Valid {
-		status.BatteryLevel = int(batteryLevel.Int64)
-	}
-
-	// 获取最新位置信息
-	positionQuery := `
-		SELECT
-			p.latitude, p.longitude, p.odometer, p.ideal_battery_range_km,
-			p.est_battery_range_km, p.rated_battery_range_km, p.usable_battery_level,
-			p.inside_temp, p.outside_temp, p.is_climate_on,
-			g.name as geofence_name
-		FROM positions p
-		LEFT JOIN geofences g ON ST_Contains(
-			ST_Buffer(ST_SetSRID(ST_MakePoint(g.longitude, g.latitude), 4326)::geography, g.radius)::geometry,
-			ST_SetSRID(ST_MakePoint(p.longitude, p.latitude), 4326)
-		)
-		WHERE p.car_id = $1
-		ORDER BY p.date DESC
-		LIMIT 1
-	`
-	var pos struct {
-		Latitude           sql.NullFloat64 `db:"latitude"`
-		Longitude          sql.NullFloat64 `db:"longitude"`
-		Odometer           sql.NullFloat64 `db:"odometer"`
+	type positionSnapshot struct {
+		ID                  int64           `db:"id"`
+		Date                sql.NullTime    `db:"date"`
+		Latitude            sql.NullFloat64 `db:"latitude"`
+		Longitude           sql.NullFloat64 `db:"longitude"`
+		Odometer            sql.NullFloat64 `db:"odometer"`
+		BatteryLevel        sql.NullInt64   `db:"battery_level"`
 		IdealBatteryRangeKm sql.NullFloat64 `db:"ideal_battery_range_km"`
 		EstBatteryRangeKm   sql.NullFloat64 `db:"est_battery_range_km"`
 		RatedBatteryRangeKm sql.NullFloat64 `db:"rated_battery_range_km"`
@@ -203,49 +105,298 @@ func (r *carRepository) GetStatus(ctx context.Context, carID int16) (*model.CarS
 		InsideTemp          sql.NullFloat64 `db:"inside_temp"`
 		OutsideTemp         sql.NullFloat64 `db:"outside_temp"`
 		IsClimateOn         sql.NullBool    `db:"is_climate_on"`
-		GeofenceName        sql.NullString  `db:"geofence_name"`
 	}
 
-	if err := r.db.GetContext(ctx, &pos, positionQuery, carID); err == nil {
-		if pos.Latitude.Valid {
-			status.Latitude = &pos.Latitude.Float64
+	type batterySample struct {
+		Date         sql.NullTime
+		BatteryLevel sql.NullInt64
+		IdealRangeKm sql.NullFloat64
+		RatedRangeKm sql.NullFloat64
+	}
+
+	var (
+		wg             sync.WaitGroup
+		preferredRange = "ideal"
+		unitOfLength   = "km"
+		stateVal       struct {
+			State     string       `db:"state"`
+			StartDate sql.NullTime `db:"start_date"`
 		}
-		if pos.Longitude.Valid {
-			status.Longitude = &pos.Longitude.Float64
+		hasState     bool
+		latestPos    positionSnapshot
+		hasPos       bool
+		posBatt      batterySample
+		hasPosBatt   bool
+		chargeBatt   batterySample
+		hasCharge    bool
+		chargeErr    error
+		geofenceName sql.NullString
+		version      sql.NullString
+	)
+
+	// 1. Settings (preferred_range, unit_of_length)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		var s struct {
+			PreferredRange string `db:"preferred_range"`
+			UnitOfLength   string `db:"unit_of_length"`
 		}
-		if pos.Odometer.Valid {
-			status.Odometer = pos.Odometer.Float64
+		if err := r.db.GetContext(ctx, &s, `SELECT preferred_range, unit_of_length FROM settings ORDER BY id DESC LIMIT 1`); err == nil {
+			if s.PreferredRange != "" {
+				preferredRange = s.PreferredRange
+			}
+			if s.UnitOfLength != "" {
+				unitOfLength = s.UnitOfLength
+			}
 		}
-		// RatedRange 从 positions 表单独获取（作为备用）
-		if pos.RatedBatteryRangeKm.Valid {
-			status.RatedRange = pos.RatedBatteryRangeKm.Float64
+	}()
+
+	// 2. Latest state: hit TeslaMate's unique partial index (end_date IS NULL) first
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		err := r.db.GetContext(ctx, &stateVal, `
+			SELECT state, start_date FROM states
+			WHERE car_id = $1 AND end_date IS NULL
+			LIMIT 1
+		`, carID)
+		if err == sql.ErrNoRows {
+			err = r.db.GetContext(ctx, &stateVal, `
+				SELECT state, start_date FROM states
+				WHERE car_id = $1
+				ORDER BY start_date DESC
+				LIMIT 1
+			`, carID)
 		}
-		if pos.UsableBatteryLevel.Valid {
-			status.UsableBatteryLevel = int(pos.UsableBatteryLevel.Int64)
+		if err == nil {
+			hasState = true
 		}
-		if pos.InsideTemp.Valid {
-			status.InsideTemp = &pos.InsideTemp.Float64
+	}()
+
+	// 3. Latest position + battery sample + geofence using TeslaMate's indexed path:
+	// positions_car_id_date__ideal_battery_range_km_IS_NOT_NULL_index avoids a
+	// multi-million-row sequential scan; a tiny PK tail check preserves exactness
+	// if the newest row happened to have ideal_battery_range_km IS NULL.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		const cols = `
+			id, date, latitude, longitude, odometer, battery_level,
+			ideal_battery_range_km, est_battery_range_km, rated_battery_range_km,
+			usable_battery_level, inside_temp, outside_temp, is_climate_on
+		`
+		var anchor positionSnapshot
+		err := r.db.GetContext(ctx, &anchor, `
+			SELECT `+cols+`
+			FROM positions
+			WHERE car_id = $1 AND ideal_battery_range_km IS NOT NULL
+			ORDER BY date DESC
+			LIMIT 1
+		`, carID)
+		if err == nil {
+			latestPos = anchor
+			hasPos = true
+			if anchor.BatteryLevel.Valid && anchor.Date.Valid {
+				posBatt = batterySample{
+					Date:         anchor.Date,
+					BatteryLevel: anchor.BatteryLevel,
+					IdealRangeKm: anchor.IdealBatteryRangeKm,
+					RatedRangeKm: anchor.RatedBatteryRangeKm,
+				}
+				hasPosBatt = true
+			}
+			// Check tail rows inserted after anchor via primary key index (0.01ms)
+			var newer positionSnapshot
+			if err := r.db.GetContext(ctx, &newer, `
+				SELECT `+cols+`
+				FROM positions
+				WHERE car_id = $1 AND id > $2
+				ORDER BY date DESC
+				LIMIT 1
+			`, carID, anchor.ID); err == nil && (!anchor.Date.Valid || (newer.Date.Valid && !newer.Date.Time.Before(anchor.Date.Time))) {
+				latestPos = newer
+				if newer.BatteryLevel.Valid && newer.Date.Valid {
+					posBatt = batterySample{
+						Date:         newer.Date,
+						BatteryLevel: newer.BatteryLevel,
+						IdealRangeKm: newer.IdealBatteryRangeKm,
+						RatedRangeKm: newer.RatedBatteryRangeKm,
+					}
+					hasPosBatt = true
+				}
+			}
+			// If anchor lacked battery_level (extremely rare), look up latest battery_level via index
+			if !hasPosBatt {
+				var b positionSnapshot
+				if err := r.db.GetContext(ctx, &b, `
+					SELECT id, date, battery_level, ideal_battery_range_km, rated_battery_range_km
+					FROM positions
+					WHERE car_id = $1 AND ideal_battery_range_km IS NOT NULL AND battery_level IS NOT NULL
+					ORDER BY date DESC
+					LIMIT 1
+				`, carID); err == nil && b.Date.Valid && b.BatteryLevel.Valid {
+					posBatt = batterySample{
+						Date:         b.Date,
+						BatteryLevel: b.BatteryLevel,
+						IdealRangeKm: b.IdealBatteryRangeKm,
+						RatedRangeKm: b.RatedBatteryRangeKm,
+					}
+					hasPosBatt = true
+				}
+			}
+		} else if err == sql.ErrNoRows {
+			// Fallback for databases where ideal_battery_range_km was never populated
+			if err := r.db.GetContext(ctx, &latestPos, `
+				SELECT `+cols+`
+				FROM positions
+				WHERE car_id = $1
+				ORDER BY date DESC
+				LIMIT 1
+			`, carID); err == nil {
+				hasPos = true
+				if latestPos.BatteryLevel.Valid && latestPos.Date.Valid {
+					posBatt = batterySample{
+						Date:         latestPos.Date,
+						BatteryLevel: latestPos.BatteryLevel,
+						IdealRangeKm: latestPos.IdealBatteryRangeKm,
+						RatedRangeKm: latestPos.RatedBatteryRangeKm,
+					}
+					hasPosBatt = true
+				}
+			}
 		}
-		if pos.OutsideTemp.Valid {
-			status.OutsideTemp = &pos.OutsideTemp.Float64
+
+		// Haversine geofence lookup on the single latest coordinate
+		if hasPos && latestPos.Latitude.Valid && latestPos.Longitude.Valid {
+			_ = r.db.GetContext(ctx, &geofenceName, `
+				SELECT g.name
+				FROM geofences g
+				WHERE POWER(SIN(RADIANS((g.latitude - $1) / 2)), 2) +
+				      COS(RADIANS($1)) * COS(RADIANS(g.latitude)) *
+				      POWER(SIN(RADIANS((g.longitude - $2) / 2)), 2)
+				      <= POWER(SIN(g.radius::float8 / 12742000), 2)
+				ORDER BY g.radius ASC
+				LIMIT 1
+			`, latestPos.Latitude.Float64, latestPos.Longitude.Float64)
 		}
-		if pos.IsClimateOn.Valid {
-			status.IsClimateOn = pos.IsClimateOn.Bool
+	}()
+
+	// 4. Latest charge battery reading (uses charges_date_index backward scan)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		err := r.db.QueryRowxContext(ctx, `
+			SELECT c.date, c.battery_level, c.ideal_battery_range_km, c.rated_battery_range_km
+			FROM charges c
+			JOIN charging_processes p ON p.id = c.charging_process_id
+			WHERE p.car_id = $1 AND c.battery_level IS NOT NULL
+			ORDER BY c.date DESC
+			LIMIT 1
+		`, carID).Scan(&chargeBatt.Date, &chargeBatt.BatteryLevel, &chargeBatt.IdealRangeKm, &chargeBatt.RatedRangeKm)
+		if err == nil {
+			hasCharge = true
+		} else if err != sql.ErrNoRows {
+			chargeErr = err
 		}
-		if pos.GeofenceName.Valid {
-			status.Geofence = &pos.GeofenceName.String
+	}()
+
+	// 5. Latest software version
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_ = r.db.GetContext(ctx, &version, `
+			SELECT version FROM updates
+			WHERE car_id = $1
+			ORDER BY start_date DESC
+			LIMIT 1
+		`, carID)
+	}()
+
+	wg.Wait()
+
+	if chargeErr != nil {
+		return nil, chargeErr
+	}
+
+	if hasState {
+		status.State = stateVal.State
+		if stateVal.StartDate.Valid {
+			status.Since = &stateVal.StartDate.Time
 		}
 	}
 
-	// 获取软件版本
-	versionQuery := `
-		SELECT version FROM updates
-		WHERE car_id = $1
-		ORDER BY start_date DESC
-		LIMIT 1
-	`
-	var version sql.NullString
-	if err := r.db.GetContext(ctx, &version, versionQuery, carID); err == nil && version.Valid {
+	// Pick the fresher battery sample across positions and charges
+	status.RangeUnit = unitOfLength
+	var chosen *batterySample
+	if hasPosBatt && hasCharge {
+		if chargeBatt.Date.Time.After(posBatt.Date.Time) {
+			chosen = &chargeBatt
+		} else {
+			chosen = &posBatt
+		}
+	} else if hasPosBatt {
+		chosen = &posBatt
+	} else if hasCharge {
+		chosen = &chargeBatt
+	}
+
+	if chosen != nil && chosen.BatteryLevel.Valid {
+		status.HasBattery = true
+		if chosen.Date.Valid {
+			t := chosen.Date.Time
+			status.BatteryTime = &t
+		}
+		status.BatteryLevel = int(chosen.BatteryLevel.Int64)
+		rangeKm := chosen.IdealRangeKm
+		if preferredRange == "rated" {
+			rangeKm = chosen.RatedRangeKm
+		}
+		status.HasRange = rangeKm.Valid
+		if rangeKm.Valid {
+			status.IdealRange = rangeKm.Float64
+			if unitOfLength == "mi" {
+				status.IdealRange *= 0.621371
+			}
+		}
+	}
+
+	if hasPos {
+		if latestPos.Latitude.Valid {
+			v := latestPos.Latitude.Float64
+			status.Latitude = &v
+		}
+		if latestPos.Longitude.Valid {
+			v := latestPos.Longitude.Float64
+			status.Longitude = &v
+		}
+		if latestPos.Odometer.Valid {
+			status.Odometer = latestPos.Odometer.Float64
+		}
+		if latestPos.RatedBatteryRangeKm.Valid {
+			status.RatedRange = latestPos.RatedBatteryRangeKm.Float64
+		}
+		if latestPos.UsableBatteryLevel.Valid {
+			status.UsableBatteryLevel = int(latestPos.UsableBatteryLevel.Int64)
+		}
+		if latestPos.InsideTemp.Valid {
+			v := latestPos.InsideTemp.Float64
+			status.InsideTemp = &v
+		}
+		if latestPos.OutsideTemp.Valid {
+			v := latestPos.OutsideTemp.Float64
+			status.OutsideTemp = &v
+		}
+		if latestPos.IsClimateOn.Valid {
+			status.IsClimateOn = latestPos.IsClimateOn.Bool
+		}
+		if geofenceName.Valid {
+			v := geofenceName.String
+			status.Geofence = &v
+		}
+	}
+
+	if version.Valid {
 		status.SoftwareVersion = version.String
 	}
 

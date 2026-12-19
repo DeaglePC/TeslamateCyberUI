@@ -1,7 +1,8 @@
 <p align="center">
-  <img src="./frontend/public/logo.png" alt="TeslaMate CyberUI Logo" width="80">
+  <img src="./frontend/public/logo.png" alt="Watt a Drive app icon" width="80">
 </p>
-<h1 align="center">TeslaMate CyberUI</h1>
+<h1 align="center">Watt a Drive</h1>
+<p align="center">EV Trips, Energy &amp; Charging</p>
 
 <p align="center">English | <a href="README.md">简体中文</a></p>
 
@@ -20,337 +21,378 @@
   </a>
 </p>
 
-<p align="center">A modern Tesla data visualization dashboard that connects to TeslaMate database with cyberpunk-style design.</p>
+<p align="center">Use your TeslaMate data to check vehicle status, review trips and track charging costs on the web, macOS, Android, iPhone, iPad and Apple Watch.</p>
 
-> **🌟 Online Demo**
->
-> - **Frontend Access**: [https://tsl.deaglepc.cn/](https://tsl.deaglepc.cn/)
-> - **Backend API**: [https://tsldemo.deaglepc.cn](https://tsldemo.deaglepc.cn) *(Auto-filled，backend with mock data for demonstration purposes)*
-
-<h3 align="center">🦞 <a href="https://github.com/openclaw/openclaw">OpenClaw</a> Skill</h3>
 <p align="center">
-<table align="center">
-  <tr>
-    <th align="center">🚗 Commute Query</th>
-    <th align="center">📊 Traffic Analysis</th>
-    <th align="center">🗺️ Trip Record</th>
-  </tr>
-  <tr>
-    <td valign="middle"><img src="./screenshots/openclaw-commute.webp" width="250" /></td>
-    <td valign="middle"><img src="./screenshots/openclaw-traffic.webp" width="250" /></td>
-    <td valign="middle"><img src="./screenshots/openclaw-trip.webp" width="250" /></td>
-  </tr>
-</table>
+  <a href="https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/">Live demo</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="./native/README.md">Platform setup and builds</a> ·
+  <a href="./frontend">Web client</a> ·
+  <a href="./native/apple/CyberUI.xcodeproj">Xcode project</a>
 </p>
 
-<h3 align="center">UI</h3>
-<p align="center">
-<table align="center">
-  <tr>
-    <th align="center">🏠 Home</th>
-    <th align="center">🛣️ Drives</th>
-    <th align="center">⚡ Charges</th>
-  </tr>
-  <tr>
-    <td valign="top"><img src="./screenshots/home.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/drive-list.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/charge-list.webp" width="250" /></td>
-  </tr>
-  <tr>
-    <th align="center">🛣️ Drive Detail</th>
-    <th align="center">⚡ Charge Detail</th>
-    <th align="center">⚙️ Settings</th>
-  </tr>
-  <tr>
-    <td valign="top"><img src="./screenshots/drive-detail.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/charge-detail.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/setting.webp" width="250" /></td>
-  </tr>
-</table>
-</p>
+![Watt a Drive desktop overview showing a Model 3 charging, its location, seven days of battery history and recent activity](./screenshots/en/web.webp)
 
-
-## Table of Contents
-
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Relationship with TeslaMate](#relationship-with-teslamate)
-- [Quick Start](#quick-start)
-- [Configuration](#configuration)
-- [Development Guide](#development-guide)
-- [AI IDE Skill](#ai-ide-skill)
-- [Feature Details](#feature-details)
-- [FAQ](#faq)
+The [demo site](https://tsl.deaglepc.cn/) uses a [sample backend](https://tsldemo.deaglepc.cn). You can explore it without connecting your car. Changes are temporary and charge pricing is read-only.
 
 ## Features
 
-### 🚗 Vehicle Status Monitoring
-- **Real-time Status** - Battery level, range, vehicle location, current state
-- **Vehicle Image** - Automatically displays Tesla official configurator images based on model and color
-- **Flip Card** - Click to view detailed info (VIN, model, color, software version)
-- **Location Map** - Display current vehicle location and address
-- **Charging Status** - Real-time charging voltage and power display
+| View | What you can do |
+| --- | --- |
+| Overview | Check battery level, remaining range, lock status and last known location. While charging, see power, energy added and either the estimated finish time or elapsed time. |
+| Vehicle details | Drag the car to rotate it. Open the details to preview paint, switch cars or check the VIN, software version, odometer and temperatures. |
+| Battery & activity | Compare battery readings with periods of driving, charging and parking. Choose 24 hours, 7 days or a custom range and select a point to see the reading. |
+| Trips | Filter by date, follow a route, inspect speed, battery changes and average consumption, or save trip details as an image. |
+| Charging | Review battery and power curves, record a payment or estimate costs by location. Explore daily totals, a calendar and a map of charging sites. |
+| Settings | Manage the server, map provider, language, units and appearance. Check the size of the PostgreSQL database. |
 
-### 📊 Data Statistics
-- **Overview Stats** - Total mileage, efficiency statistics, temperature info
-- **SOC History** - Battery level change curve with custom date range support
-- **Activity Timeline** - Visualized driving, charging, online, offline status timeline
+<table align="center">
+  <tr>
+    <th>Vehicle status</th>
+    <th>Trips</th>
+    <th>Charging sessions</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/en/home.webp"><img src="./screenshots/en/home.webp" alt="Vehicle status" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/en/drive-list.webp"><img src="./screenshots/en/drive-list.webp" alt="Trips" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/en/charge-list.webp"><img src="./screenshots/en/charge-list.webp" alt="Charging sessions" width="250" /></a></td>
+  </tr>
+  <tr>
+    <th>Settings</th>
+    <th>Trip details</th>
+    <th>Charge details</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/en/setting.webp"><img src="./screenshots/en/setting.webp" alt="Settings" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/en/drive-detail.webp"><img src="./screenshots/en/drive-detail.webp" alt="Trip details" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/en/charge-detail.webp"><img src="./screenshots/en/charge-detail.webp" alt="Charge details" width="250" /></a></td>
+  </tr>
+</table>
 
-### ⚡ Charging Management
-- **Charging Records List** - All charging history with filtering and sorting
-- **Charging Details** - Charging curve charts (level, power), duration, energy stats
-- **Cost Calculation** - Display charging costs (if configured in TeslaMate)
-- **Location Info** - Charging location map
+These screenshots show Watt a Drive on desktop and mobile with sample vehicle and trip data. The Model 3 by RBLXSupercars / brandonleong28 is used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with changes to geometry, lighting and materials. See [asset credits](./frontend/public/vehicle/CREDITS.txt). Maps by [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-### 🛣️ Driving Records
-- **Driving Records List** - All driving history with filtering and sorting
-- **Driving Details** - Speed/power curves, elevation profile, driving duration, energy consumption stats
-- **Tire Pressure Monitoring** - Real-time display of all four tire pressures
-- **Temperature Info** - Interior and exterior temperature records
-- **Route Map** - Support for both Amap and OpenStreetMap map sources
-- **China Coordinate Correction** - Amap automatically handles GCJ-02 coordinate offset
+## Table of Contents
 
-### 🎨 Personalization
-- **5 Theme Colors** - Cyberpunk, Tesla, Dark Night, Tech Blue, Aurora
-- **Auto Theme Color** - Automatically generate theme from dominant color extracted from background image
-- **Custom Background** - Upload, crop, and change background image
-- **Card Opacity** - Freely adjust card transparency
-- **Multi-language** - Support Chinese/English switching
-- **Unit Switching** - Metric/Imperial unit switching
-
-### 🔧 System Settings
-- **Map Source Switching** - Amap (recommended for China) / OpenStreetMap
-- **API Connection Config** - Configure backend address and API Key
-- **Amap Key** - Configure Amap API Key
-- **Background Image Management** - Upload, crop, delete background images
-
-### 🐳 Docker One-Click Deployment
-- **Multi-stage Build** - Independent frontend/backend builds, optimized image size
-- **Environment Variable Config** - All settings injected via environment variables, no code changes needed
-- **Health Checks** - Built-in container health checks to ensure service availability
-
-### 🧪 Mock Data Mode
-- **No Database Required** - Run the full UI without connecting to TeslaMate
-- **Development & Debugging** - Built-in mock data for frontend development and UI preview
-- **Online Demo** - Used for demo site showcase
-
-### 📱 PWA (Progressive Web App) Support
-This dashboard fully supports PWA, providing an immersive experience comparable to native apps:
-- **Instant Loading** - Supports local offline caching of core resources
-- **Install to Desktop/Home Screen** - One-click "Install to device" on desktop (Chrome/Edge) or mobile (iOS/Android)
-- **Native Immersion** - Hides browser status bar and navigation bar, presenting a full-screen borderless cyberpunk experience on iOS
-
-> **💡 Best Practices**: We recommend not using it directly within a browser frequently. Please click "Share" -> "Add to Home Screen" at the bottom of your mobile browser (like Safari), or click the "Install App" icon on the right side of the address bar in your desktop browser. Run it as a standalone App for the perfect experience.
-
-## Tech Stack
-
-### Backend
-- **Go 1.21+** - Backend language
-- **Gin** - Web framework
-- **sqlx** - Database operations
-- **PostgreSQL** - TeslaMate database (read-only)
-
-### Frontend
-- **React 18** - UI framework
-- **TypeScript** - Type safety
-- **Vite** - Build tool
-- **Tailwind CSS** - Style framework
-- **ECharts** - Data visualization
-- **Zustand** - State management
-
-## Relationship with TeslaMate
-
-### Architecture
-
-```mermaid
-graph TD
-    A[Tesla API] --> B[TeslaMate] --> C[PostgreSQL]
-    C -- Read-only --> D[CyberUI Backend]
-    D -- API --> E[CyberUI Frontend]
-```
-
-**TeslaMate CyberUI is an independent visualization dashboard that:**
-- 🔗 **Read-only access** to TeslaMate's PostgreSQL database
-- 📊 **Does not modify** any TeslaMate data
-- 🚀 **Independent deployment**, does not affect TeslaMate operation
-- 🔄 **Real-time reading** of data recorded by TeslaMate
-
-### Why CyberUI?
-
-TeslaMate comes with Grafana dashboards, but:
-- Grafana is more focused on data analysis, less intuitive
-- CyberUI provides a more modern mobile-friendly interface
-- Independent deployment, can serve as a supplementary view for TeslaMate
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Feature Details](#feature-details)
+- [Refresh and Caching](#refresh-and-caching)
+- [Relationship with TeslaMate](#relationship-with-teslamate)
+- [Tech Stack](#tech-stack)
+- [Development Guide](#development-guide)
+- [AI IDE Skill](#ai-ide-skill)
+- [FAQ](#faq)
 
 ## Quick Start
 
-### Prerequisites
+With TeslaMate running and Docker Compose installed, you can deploy CyberUI on the same host or another machine on your network. To explore the interface without a database, use [local sample data](#local-sample-data).
 
-1. **TeslaMate running** - Ensure TeslaMate is running normally and recording data
-2. **Docker & Docker Compose** - Docker deployment recommended
-3. **Amap API Key** (optional) - For driving route map
+### Docker deployment
 
-### Configure TeslaMate Database Access
+For a new installation, clone the project and copy the example configuration. For an existing checkout, work from the repository root and keep your current `.env`.
 
-CyberUI needs to access TeslaMate's PostgreSQL database. You need to ensure:
-
-#### Method 1: TeslaMate using default Docker network
-
-If your TeslaMate is deployed with Docker, ensure database port is accessible:
-
-```yaml
-# TeslaMate's docker-compose.yml example
-services:
-  database:
-    image: postgres:15
-    # Expose port or use external network
-    ports:
-      - "5432:5432"  # Optional: expose for host access
+```bash
+git clone https://github.com/DeaglePC/TeslamateCyberUI.git
+cd TeslamateCyberUI
+cp .env.example .env
 ```
 
-#### Method 2: Use the same Docker network
+Edit `.env` with your TeslaMate PostgreSQL credentials. Set `TESLAMATE_DB_HOST` to a hostname or IP address **reachable from the CyberUI backend container**.
 
-Add CyberUI to TeslaMate's network:
+```dotenv
+TESLAMATE_DB_HOST=192.168.1.100
+TESLAMATE_DB_PORT=5432
+TESLAMATE_DB_USER=teslamate
+TESLAMATE_DB_PASSWORD=your_password_here
+TESLAMATE_DB_NAME=teslamate
+```
+
+<details>
+<summary>My database is only reachable on the TeslaMate Docker network</summary>
+
+Connect the backend to both networks. Keep `cyberui-internal` so the frontend can reach the backend. Merge these entries into the Compose file you use, replacing `teslamate_default` with your network name.
 
 ```yaml
-# CyberUI's docker-compose.yml
 services:
   backend:
     networks:
-      - teslamate_default  # TeslaMate's network
+      - cyberui-internal
+      - teslamate_default
+
 networks:
   teslamate_default:
     external: true
 ```
 
-#### Method 3: Environment variable configuration
+If the database service is called `database`, set `TESLAMATE_DB_HOST=database` in `.env`. If your MQTT broker is called `mosquitto`, also set `TESLAMATE_MQTT_HOST=mosquitto`. This setup keeps PostgreSQL on the Docker network without publishing its port on the host.
 
-The simplest way is to connect via environment variables:
+</details>
 
-```bash
-# Create .env file
-TESLAMATE_DB_HOST=your-teslamate-db-host
-TESLAMATE_DB_PORT=5432
-TESLAMATE_DB_USER=teslamate
-TESLAMATE_DB_PASSWORD=your-password
-TESLAMATE_DB_NAME=teslamate
-```
-
-### Docker Deployment
+Choose one deployment method. To install or upgrade the **published release**, pull both images and start the services.
 
 ```bash
-# 1. Clone the project
-git clone https://github.com/DeaglePC/TeslamateCyberUI.git
-cd TeslamateCyberUI
-
-# 2. Create configuration file (edit as needed)
-cp .env.example .env
-# Edit .env with your TeslaMate database connection info
-# vi .env
-
-# 3. Start services
+docker compose pull
 docker compose up -d
-
-# 4. View logs
-docker compose logs -f
-
-# 5. Access the application
-# http://localhost:8080
+docker compose ps
 ```
 
-### Local Development (Mock Data Mode)
-
-If you don't have a TeslaMate database locally, you can enable Mock data mode for frontend development and UI preview:
+To **build from source**, check out the branch you want and build both services with the [source build configuration](./docker-compose.build.yml). Docker Hub's `latest` image follows [version tags](./.github/workflows/docker-publish.yml) and can lag behind a development branch.
 
 ```bash
-# Backend
-cd backend
-go mod download
-# Temporarily enable the mock data environment variable
-export CYBERUI_MOCK_DATA=true
-go run cmd/server/main.go
-
-# Frontend (in a new terminal window)
-cd frontend
-npm install
-npm run dev
+docker compose -f docker-compose.build.yml up -d --build
 ```
 
-### Local Development (Real Database Mode)
+### First connection
 
-```bash
-# Backend
-cd backend
-go mod download
-# Configure real database connection via .env / environment variables / configs/config.yaml
-go run cmd/server/main.go
+1. Open [http://localhost:8080](http://localhost:8080) on the deployment host. On another device, use the host's domain name or LAN address.
+2. Choose **Use this site** to route `/api/` requests through the bundled Nginx proxy. A standalone client can also use the backend URL directly, such as `http://server:8899`. Omit `/api/v1`.
+3. If you set `CYBERUI_API_KEY`, enter the server API key. Choose **Test and connect**. The client saves the connection locally once verification succeeds.
 
-# Frontend (in a new terminal window)
-cd frontend
-npm install
-npm run dev
-```
+On a phone, `localhost` points to the phone itself. Use HTTPS when connecting from other devices. You can change or remove the connection in **Settings → Server**.
 
 ## Configuration
 
-### Environment Variables
+The defaults below apply to the included Compose files. See [docker-compose.yml](./docker-compose.yml) and [docker-compose.build.yml](./docker-compose.build.yml) for complete settings and [.env.example](./.env.example) for common variables.
 
-#### Database Connection (Required)
+### Database and services
 
-| Variable                | Description             | Default     | Required |
-| ----------------------- | ----------------------- | ----------- | -------- |
-| `TESLAMATE_DB_HOST`     | TeslaMate database host | -           | ✅        |
-| `TESLAMATE_DB_PORT`     | Database port           | `5432`      |          |
-| `TESLAMATE_DB_USER`     | Database username       | -           | ✅        |
-| `TESLAMATE_DB_PASSWORD` | Database password       | -           | ✅        |
-| `TESLAMATE_DB_NAME`     | Database name           | `teslamate` |          |
-| `TESLAMATE_DB_SSLMODE`  | SSL mode                | `disable`   |          |
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `TESLAMATE_DB_HOST` | PostgreSQL host | Required |
+| `TESLAMATE_DB_PORT` | PostgreSQL port | `5432` |
+| `TESLAMATE_DB_USER` | Database user | Required |
+| `TESLAMATE_DB_PASSWORD` | Database password | Required |
+| `TESLAMATE_DB_NAME` | Database name | `teslamate` |
+| `TESLAMATE_DB_SSLMODE` | PostgreSQL SSL mode | `disable` |
+| `CYBERUI_PORT` | Web port on the host | `8080` |
+| `CYBERUI_API_PORT` | Direct API port on the host | `8899` |
+| `CYBERUI_API_KEY` | Server API key. Leave empty to disable authentication. | Empty |
+| `CYBERUI_SERVER_MODE` | Server mode, `debug` or `release` | `release` |
+| `CYBERUI_MOCK_DATA` | Use sample data and skip the database connection | `false` |
+| `LOG_LEVEL` | Log level, `debug`, `info`, `warn` or `error` | `info` |
+| `TZ` | Container time zone | `Asia/Shanghai` |
+| `UMAMI_WEBSITE_ID` | Optional Umami website ID | Empty |
+| `UMAMI_SCRIPT_URL` | Umami script URL, used only with a website ID | `https://cloud.umami.is/script.js` |
 
-#### Service Configuration
+Both Compose files validate the three required database variables even in mock mode. For a local preview, you can [run the mock backend directly](#local-sample-data).
 
-| Variable              | Description                                     | Default         |
-| --------------------- | ----------------------------------------------- | --------------- |
-| `CYBERUI_PORT`        | Frontend web access port                        | `8080`          |
-| `CYBERUI_API_PORT`    | Backend API port (for debugging)                | `8899`          |
-| `CYBERUI_SERVER_MODE` | Run mode (`debug` / `release`)                  | `release`       |
-| `LOG_LEVEL`           | Log level (`debug` / `info` / `warn` / `error`) | `info`          |
-| `TZ`                  | Timezone                                        | `Asia/Shanghai` |
+### Optional MQTT connection
 
-#### API Settings
+When connected to TeslaMate's MQTT broker, the backend adds the latest lock, plug and Sentry Mode readings to vehicle status. While charging, it also updates the energy added and time remaining. Database records remain available if the broker is unreachable.
 
-| Variable            | Description                                    | Default |
-| ------------------- | ---------------------------------------------- | ------- |
-| `VITE_API_BASE_URL` | Frontend default API address (build-time only) | empty   |
-| `CYBERUI_API_KEY`   | API authentication key (empty to disable auth) | empty   |
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `TESLAMATE_MQTT_HOST` | MQTT broker host | `TESLAMATE_DB_HOST` |
+| `TESLAMATE_MQTT_PORT` | MQTT broker port | `1883` |
+| `TESLAMATE_MQTT_USERNAME` | Username | Empty |
+| `TESLAMATE_MQTT_PASSWORD` | Password | Empty |
+| `TESLAMATE_MQTT_CLIENT_ID` | Client ID prefix | `teslamate-cyberui-backend` |
 
-> 💡 You can pass the backend address and API Key via URL parameters, e.g.:
-> `https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/&apikey=xxx`
+### Maps and frontend builds
 
-#### Mock Data
+The default map uses OpenStreetMap data and requires no key. Watt a Drive loads OpenFreeMap vector tiles and falls back to standard OpenStreetMap tiles if vector rendering is unavailable. Maps need an internet connection.
 
-| Variable            | Description                              | Default |
-| ------------------- | ---------------------------------------- | ------- |
-| `CYBERUI_MOCK_DATA` | Enable mock data mode (`true` / `false`) | `false` |
+For AMap, create a **Web 端 (JS API)** key on the [AMap developer portal](https://console.amap.com/dev/key/app). Enter it under **Settings → Map service → AMap API key** and choose **Verify and enable**. Watt a Drive handles GCJ-02 coordinate conversion. It uses the default map outside mainland China or when AMap is unavailable.
 
-### Amap Configuration
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Server URL suggested on first connection | Empty |
+| `VITE_AMAP_SERVICE_HOST` | Public URL of the AMap JS API proxy | Empty |
 
-1. Visit [Amap Open Platform](https://console.amap.com/dev/key/app)
-2. Create an application, select "Web端 (JS API)" type
-3. Enter the Key in settings page
+Both variables take effect when you build the frontend. For Docker, rebuild with `docker-compose.build.yml`. Keep the AMap security secret on the proxy server. The Web JS API key and map preference sync across devices connected to the same backend.
 
-> ⚠️ **Important**: Must select "Web端 (JS API)" type, cannot use "Web服务" type.
+Use `?backend=` to supply and test a server address, as in the [demo connection link](https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/). The client also recognizes `apikey`. Enter real keys on the connection screen and share only the server address.
+
+## Feature Details
+
+### Vehicle overview and maps
+
+- **3D vehicles** use local models selected from TeslaMate's model, model year hints, wheels and paint data. The catalog includes Model S, 3, X, Y, Y L, Cybertruck, Semi and Roadster, with multiple generations for some models. Updated studio lighting reduces glare on dark paint. Without WebGL 2, recognized vehicles use a matching local render. See [model selection and sources](./doc/vehicle-models.md).
+- Open **Vehicle details** to preview paint colors or switch cars on a multi-vehicle server. Closing the panel restores the factory paint. Only the last five characters of the VIN are visible by default.
+- **Map cards** open directly on the car, charging location or full route. Use **+ / −** to zoom, the target button to reset the view or the expand button for a larger map. On desktop, hold `Ctrl` or `⌘` while scrolling over a card to zoom. On a phone, expand the map to pan.
+
+<table align="center">
+  <tr>
+    <th>Paint preview</th>
+    <th>Fence &amp; pricing</th>
+    <th>Charging stats</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/en/vehicle.webp"><img src="./screenshots/en/vehicle.webp" alt="Paint preview" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/en/charge-pricing.webp"><img src="./screenshots/en/charge-pricing.webp" alt="Fence &amp; pricing" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/en/charge-stats.webp"><img src="./screenshots/en/charge-stats.webp" alt="Charging stats" width="250" /></a></td>
+  </tr>
+</table>
+
+### Trips and charging
+
+Switch between **Records** and **Stats**. Filter by the last 7 days, 30 days or a custom period. Wide screens show the list and selected record side by side. Select a day with activity in the chart or daily breakdown to open its records.
+
+- In **Trip details**, switch between speed and battery level. Moving along the curve highlights the corresponding location on the route. Open **More data and charts** for power, elevation, speed distribution and, where available, temperature and tire pressure readings.
+- In **Charge details**, check the start and end times, energy added, average power and cost. Open **Fence & pricing** to enter a payment for a completed session or set a site name, radius of 20–5,000 meters and rate per kWh.
+- **Charging costs** use the recorded payment first, then the original TeslaMate cost, then the geofence estimate. Zero means free. Rate changes recalculate estimates for past sessions missing a cost, across all vehicles on the same backend. In the example above, 36.27 metered kWh at ¥0.90 per kWh gives an estimate of ¥32.64. See [pricing rules and permissions](./doc/charge-pricing.md).
+- In **Charging stats**, compare energy, session count, duration and cost. If only some sessions have a price, select **Known cost** to see how many are included. Open **Charging calendar and locations** for the calendar, map and site rankings.
+
+### Themes and wallpaper
+
+Open **Settings → Preferences → Themes and wallpaper** to choose Dark (default), Light, Cyber, Tesla, Indigo or Aurora. Preferences also include text size, language, units and, on supported phones, tab bar appearance.
+
+- Choose an image up to 30 MB. Drag its edges to crop or select **Fit screen**. **Apply wallpaper** saves the crop and original so you can crop again later.
+- **Use wallpaper colors** preserves light or dark mode. Preview card effects with the sliders. **Reset** restores 70% opacity and 16 px blur.
+- Choose **Delete** and confirm with **Delete wallpaper** to remove both images from the server. Devices on that server return to a solid background on reload.
+- On iPhone, **Show on Apple Watch** sends a thumbnail to the paired watch. This setting is off by default and stays on that iPhone.
+
+### Install as a PWA
+
+Open the web app over HTTPS or on localhost. On iPhone, use **Share → Add to Home Screen** in Safari. In desktop Chrome or Edge, use the install button in the address bar. The installed app opens in a standalone window. The mobile tab bar leaves room for the safe area at the bottom of the screen.
+
+## Refresh and Caching
+
+The dashboard requests updates at the intervals below while it is visible. Returning to the foreground triggers another request. You can also use the refresh button at the top of the page.
+
+| Dashboard data | Refresh interval |
+| --- | --- |
+| Vehicle list, current status and overview | 30 seconds |
+| Trips and charging sessions in recent activity | 2 minutes |
+| Battery history and activity timeline | 3 minutes |
+
+- **The frontend** uses an in-memory stale-while-revalidate (SWR) cache to show the last result immediately. Lists, details and stats load on demand. The client normally reuses a matching result for 12 seconds, then refreshes older data in the background when you revisit the view. Changing views or filters cancels obsolete requests.
+- **Android, iPhone, iPad, and macOS** can display a vehicle summary less than 24 hours old with its sync time. The native app fetches the fleet and selected vehicle status in parallel. With a saved connection it can show fresh readings before the full dashboard loads, even after the summary expires. Changing the vehicle, server, or API key, or removing the connection, clears the previous launch data.
+- **Web and PWA** start vehicle requests while the scripts load. When connecting a server for the first time, the authentication response can include the first vehicle’s status. Older servers continue to work with separate requests. Maps and history charts load after the vehicle readings appear.
+- **Apple Watch** can display the previous battery level and range while it syncs with the paired iPhone. The watch never receives the server API key.
+- **The backend** uses `singleflight` to combine duplicate concurrent queries and sets a time to live (TTL) for each cached result. It caches vehicle status for 3 seconds and the overview for 5 seconds, then applies available MQTT readings before responding. Saving pricing changes clears the relevant charging and overview caches.
+- **SQL queries** retrieve the latest readings by vehicle and time. The backend fetches overview data in parallel. Trip and charge lists select a page before joining related data. Battery history drops redundant readings while retaining changes and the endpoints of flat sections.
+- **Network traffic** uses Gzip compression. Nginx reuses backend connections and caches hashed assets for longer while revalidating the entry page and service worker. The PWA can cache the app interface and previously viewed models. Fresh vehicle readings require a connection.
+
+## Relationship with TeslaMate
+
+Watt a Drive (一程几度) is the client for the TeslaMate CyberUI project. TeslaMate collects and stores vehicle data. The CyberUI backend can run alongside Grafana and has read-only access to TeslaMate’s vehicle records.
+
+```mermaid
+graph LR
+    A[Tesla API] --> B[TeslaMate]
+    B --> C[PostgreSQL]
+    C -->|Read-only vehicle data| D[CyberUI backend]
+    B -.-> M[MQTT]
+    M -.->|Optional| D
+    D -->|HTTP API| E[Watt a Drive web and native apps]
+```
+
+At startup, the backend attempts to create `ui_settings` for preferences and wallpaper. The first pricing save creates `cyberui_charge_fences` and `cyberui_charge_costs` in the same database. Browsing charge details does not create these tables. The database user needs permission to create the tables and sequences on first save, then read and write the tables and use their sequences.
+
+## Tech Stack
+
+- The backend uses [Go 1.24+](./backend/go.mod), Gin, sqlx, PostgreSQL and optional MQTT.
+- The frontend builds with [Node.js 22+](./frontend/Dockerfile) and uses [React 18, TypeScript, Vite, Zustand and Tailwind CSS](./frontend/package.json). Three.js renders vehicles, SVG and ECharts draw charts, and Leaflet, MapLibre GL and the AMap JS API provide maps.
+- [Nginx](./frontend/nginx.conf) serves static files and proxies API requests. Both Compose configurations include health checks for the frontend and backend.
+
+## Development Guide
+
+### Local sample data
+
+Install Go 1.24+ and Node.js 22+. Open two terminals at the repository root. In the first, start the backend in mock mode to skip PostgreSQL and MQTT.
+
+```bash
+cd backend
+go mod download
+CYBERUI_SERVER_HOST=127.0.0.1 CYBERUI_MOCK_DATA=true go run ./cmd/server
+```
+
+Start the frontend in the second terminal. Vite proxies `/api` to `http://localhost:8080` by default.
+
+```bash
+cd frontend
+npm ci
+npm run dev -- --host localhost
+```
+
+Open [http://localhost:5173](http://localhost:5173) and select **Use this site → Test and connect**. Mock mode serves bundled samples, discards writes and returns `403` for the pricing endpoints.
+
+### Connect a real database
+
+Export the `TESLAMATE_DB_*` and optional `TESLAMATE_MQTT_*` variables in the backend terminal. Disable mock mode and run `go run ./cmd/server` from `backend`. The Go process reads environment variables directly. It does not load the repository's `.env` file automatically. When running outside Docker, `CYBERUI_SERVER_PORT` sets the backend port and defaults to `8080`.
+
+### Build and test
+
+Run these commands from the repository root. The browser tests use Chromium and WebKit.
+
+```bash
+(cd backend && go test ./...)
+cd frontend
+npm ci
+npm run build
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+The web build goes to `frontend/dist`. See the [native build guide](./native/README.md) for Android, macOS, iPhone, iPad and Apple Watch. See the [release guide](./native/RELEASING.md) for tag builds and signing credentials.
+
+### Project Structure
+
+```text
+TeslamateCyberUI/
+├── backend/
+│   ├── cmd/server/        Server entry point and routes
+│   └── internal/          cache, config, handler, logger, middleware, model, mqtt, repository
+├── frontend/
+│   ├── src/dashboard/     Dashboard, records, charts and caching
+│   ├── src/vehicle/       Model selection and 3D rendering
+│   ├── public/vehicle/    Models, posters and licenses
+│   └── tests/             Playwright tests
+├── native/                macOS, Android, iOS, iPadOS, watchOS
+├── skill/                 tesla-stats
+├── docker-compose.yml
+└── docker-compose.build.yml
+```
+
+### API Endpoints
+
+When authentication is enabled, send the key in the `X-API-Key` header for routes under `/api/v1`. The `/health` endpoint is public. See the [route definitions](./backend/cmd/server/main.go).
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Backend health check, no authentication |
+| GET | `/api/v1/auth/test` | Check the connection and API key |
+| GET | `/api/v1/cars` | Vehicle list |
+| GET | `/api/v1/cars/:id/status` | Vehicle status |
+| GET | `/api/v1/cars/:id/drives` | Trip list |
+| GET | `/api/v1/cars/:id/drives/stats_summary` | Trip summary |
+| GET | `/api/v1/cars/:id/drives/positions` | Routes across trips |
+| GET | `/api/v1/cars/:id/drives/speed_histogram` | Speed distribution across trips |
+| GET | `/api/v1/drives/:id` | Trip details |
+| GET | `/api/v1/drives/:id/positions` | Route and samples for one trip |
+| GET | `/api/v1/drives/:id/speed_histogram` | Speed distribution for one trip |
+| GET | `/api/v1/cars/:id/charges` | Charging sessions |
+| GET | `/api/v1/cars/:id/charges/stats_summary` | Charging summary |
+| GET | `/api/v1/charges/:id` | Charge details |
+| GET | `/api/v1/charges/:id/stats` | Charge samples |
+| GET, PUT | `/api/v1/charges/:id/pricing` | Read or save geofence and payment settings |
+| GET | `/api/v1/cars/:id/stats/overview` | Vehicle overview |
+| GET | `/api/v1/cars/:id/stats/soc-history` | State of charge history |
+| GET | `/api/v1/cars/:id/stats/states-timeline` | Activity timeline |
+| GET | `/api/v1/cars/:id/stats/efficiency` | Efficiency |
+| GET | `/api/v1/cars/:id/stats/battery` | Battery statistics |
+| GET | `/api/v1/stats/database-size` | Database size in bytes |
+| GET, POST, PUT | `/api/v1/settings` | Read settings or update one or more values |
+| GET | `/api/v1/background-image/hash` | Wallpaper hash |
+| GET, POST, DELETE | `/api/v1/background-image` | Read, upload or delete wallpaper |
 
 ## AI IDE Skill
 
-This project includes a built-in `tesla-stats` skill that can be installed into popular AI IDEs, allowing AI assistants to query your Tesla data directly.
+The included [`tesla-stats`](./skill/SKILL.md) skill works with [OpenClaw](https://github.com/openclaw/openclaw) and the coding assistants below. The script requires Python 3 and `requests`. It can query vehicle status, battery history, trips, charging sessions, battery health and efficiency, and read or update UI settings.
 
-### Capabilities
-
-- 🚗 Query real-time vehicle status (battery, range, location)
-- 📊 Retrieve SoC history and activity timeline
-- ⚡ View charge/drive records and details
-- 🔋 Battery health and efficiency statistics
-- ⚙️ Read/write UI settings
+<table align="center">
+  <tr>
+    <th>Commute query</th>
+    <th>Traffic analysis</th>
+    <th>Trip history</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/openclaw-commute.webp"><img src="./screenshots/openclaw-commute.webp" alt="Commute query" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/openclaw-traffic.webp"><img src="./screenshots/openclaw-traffic.webp" alt="Traffic analysis" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/openclaw-trip.webp"><img src="./screenshots/openclaw-trip.webp" alt="Trip history" width="250" /></a></td>
+  </tr>
+</table>
 
 ### Supported Platforms
 
@@ -363,6 +405,8 @@ This project includes a built-in `tesla-stats` skill that can be installed into 
 | Cursor | `.cursor/skills/` | `~/.cursor/skills/` |
 
 ### Installation
+
+From the repository root, enter `skill` and choose one command for your platform and installation scope.
 
 ```bash
 cd skill
@@ -380,127 +424,36 @@ bash install.sh --global all            # Install for all platforms (global)
 
 ### Post-Install Configuration
 
-Set environment variables, then you can chat with your AI IDE to query Tesla data:
+Set the API URL in the environment where the assistant runs. Set the API key if the server requires authentication.
 
 ```bash
 export TESLA_STATS_BASE_URL=http://your-server:8080/api/v1
 export TESLA_STATS_API_KEY=your-api-key
 ```
 
-> 💡 **Usage Example**: Type "Show my Tesla's current status" or "Show my Tesla's SoC history for last 24 hours" in your AI IDE.
-
-## Feature Details
-
-### Home Dashboard
-
-| Feature         | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| Vehicle Image   | Auto-match Tesla official image based on model and color |
-| Battery Display | Battery icon + percentage, turns red below 20%           |
-| Status Info     | Current state (driving/charging/online/offline/asleep)   |
-| Location Map    | Current vehicle location with address                    |
-| Stats Cards     | Range, mileage, software version, temperature            |
-| SOC Chart       | Battery level change curve                               |
-| Timeline        | State change timeline visualization                      |
-
-### Charging Records
-
-| Feature          | Description                           |
-| ---------------- | ------------------------------------- |
-| List Filter      | Filter charging records by time range |
-| Charging Details | Level curve, power curve              |
-| Charging Stats   | Duration, energy, cost                |
-| Location Map     | Charging location display             |
-
-### Driving Records
-
-| Feature         | Description                                    |
-| --------------- | ---------------------------------------------- |
-| List Filter     | Filter driving records by time range           |
-| Driving Details | Speed curve, power curve, elevation changes    |
-| Route Map       | Amap/OpenStreetMap dual map sources            |
-| Driving Stats   | Distance, duration, average energy consumption |
-
-### Theme System
-
-| Theme      | Color Style                                |
-| ---------- | ------------------------------------------ |
-| Cyberpunk  | Blue-purple neon, default theme            |
-| Tesla      | Red-black, tribute to official             |
-| Dark Night | Deep blue-purple, low-key elegant          |
-| Tech Blue  | Fresh blue tech feel                       |
-| Aurora     | Green-purple gradient, dreamy              |
-| Auto Theme | Auto-generated from background image color |
-
-## Development Guide
-
-### Project Structure
-
-```
-TeslamateCyberUI/
-├── backend/                 # Go backend
-│   ├── cmd/server/         # Application entry
-│   ├── internal/
-│   │   ├── config/         # Configuration management
-│   │   ├── handler/        # HTTP handlers
-│   │   ├── model/          # Data models
-│   │   └── repository/     # Data repositories
-│   └── configs/            # Config files
-├── frontend/               # React frontend
-│   ├── src/
-│   │   ├── components/     # Components
-│   │   ├── pages/          # Pages
-│   │   ├── services/       # API services
-│   │   ├── store/          # State management
-│   │   └── utils/          # Utility functions
-│   └── public/
-├── docker-compose.yml
-└── README.md
-```
-
-### API Endpoints
-
-```
-GET /api/v1/cars                    # Vehicle list
-GET /api/v1/cars/:id/status         # Vehicle status
-GET /api/v1/cars/:id/charges        # Charging records
-GET /api/v1/cars/:id/drives         # Driving records
-GET /api/v1/charges/:id             # Charging details
-GET /api/v1/charges/:id/stats       # Charging stats
-GET /api/v1/drives/:id              # Driving details
-GET /api/v1/drives/:id/positions    # Driving positions
-GET /api/v1/cars/:id/stats/overview # Overview stats
-GET /api/v1/cars/:id/stats/soc      # SOC history
-GET /api/v1/cars/:id/stats/timeline # Status timeline
-GET /health                         # Health check
-```
-
+Try asking “Which trip used the most battery in the past 24 hours?”
 
 ## FAQ
 
-### Q: Cannot connect to database?
+### Why can't I connect to the server or database?
 
-1. Check if database address and port are correct
-2. Confirm database user has access permissions
-3. If using Docker, check network configuration
+Run `docker compose ps` and `docker compose logs --tail=100 backend`. Check whether the backend container can resolve the database host, then check the port, credentials and permissions. With default ports, `http://localhost:8899/health` checks the backend and `http://localhost:8080/api/v1/auth/test` checks the proxy and authentication. The latter requires a key if authentication is enabled.
 
-### Q: Amap display error?
+### Why is AMap unavailable?
 
-1. Confirm using "Web端 (JS API)" type Key
-2. Check if Key is configured correctly
-3. If `USERKEY_PLAT_NOMATCH` error appears, Key type is wrong
+Check the network, Web JS API key, domain settings and proxy. For `USERKEY_PLAT_NOMATCH`, verify that the key is for the Web JS API. You can also switch to OpenStreetMap in **Settings → Map service**.
 
-### Q: Data not refreshing?
+### Why hasn't the location changed since I refreshed?
 
-Data comes from TeslaMate, refresh frequency depends on TeslaMate settings. CyberUI auto-refreshes every 30 seconds.
+The timestamp at the top shows when the client fetched vehicle status. The map shows when the position was recorded. The times can differ when the car is asleep or TeslaMate has no new position. Try a manual refresh and check the [refresh intervals](#refresh-and-caching).
 
-### Q: Can I modify TeslaMate data?
+### Why can't I save charging prices?
 
-No. CyberUI only reads data, it does not modify any TeslaMate data.
+Update the frontend and backend together. Check whether mock mode is enabled and whether the database account can write CyberUI's configuration tables. If the server returns `409`, reload the session and review the latest price before saving again.
 
 ## License
 
-MIT License
+The project code and CyberUI's generated Cybertruck model are covered by the [MIT License](./frontend/public/vehicle/VEHICLE-MIT.txt), which permits commercial use and redistribution. The other community models are under CC BY 4.0. Watch meshes and rendered images follow the corresponding vehicle license. Keep the [notices and credits](./frontend/public/vehicle/CREDITS.txt) with any redistribution.
 
 ## Acknowledgments
 

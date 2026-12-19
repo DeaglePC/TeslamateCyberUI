@@ -1,221 +1,313 @@
-import { useState } from 'react';
+import { verifiedFleet } from '@/services/launch';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, BookOpen, Link2, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { useSettingsStore } from '@/store/settings';
-import { getUrlParams } from '@/utils/urlParams';
-import clsx from 'clsx';
+import { serverAddress, testConnection, type ConnectionProblem } from '@/services/connection';
+import { useCopy } from '@/dashboard/format';
+import { Brand, Segment } from '@/dashboard/UI';
+import { Vehicle } from '@/vehicle/Vehicle';
+import { notifyWatch } from '@/dashboard/bridge';
 
-interface SetupModalProps {
-    onComplete: () => void;
-    initialError?: string;  // URL 参数连接失败时的初始错误信息
+export interface Candidate {
+  address: string;
+  key: string;
+  problem?: ConnectionProblem;
+}
+interface ServerFormProps {
+  initial?: Candidate;
+  onComplete: () => void;
+  editing?: boolean;
 }
 
-export default function SetupModal({ onComplete: _onComplete, initialError = '' }: SetupModalProps) {
-    const { language, setBaseUrl, setApiKey, setLanguage, baseUrl, apiKey } = useSettingsStore();
+export function SecretField({
+  id,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+  disabled,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  invalid?: boolean;
+  disabled?: boolean;
+}) {
+  const copy = useCopy();
+  const [reveal, setReveal] = useState(false);
+  return (
+    <div className="cfg-input">
+      <LockKeyhole size={17} />
+      <input
+        type={reveal ? 'text' : 'password'}
+        id={id}
+        value={value}
+        disabled={disabled}
+        autoComplete="new-password"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={invalid}
+        aria-describedby={id + '-hint'}
+        placeholder={placeholder}
+      />
+      <button
+        type="button"
+        className="cfg-link"
+        onClick={() => setReveal(!reveal)}
+        aria-pressed={reveal}
+        disabled={disabled}
+      >
+        {reveal ? copy('隐藏', 'Hide') : copy('显示', 'Show')}
+      </button>
+    </div>
+  );
+}
 
-    // 优先级：URL 参数 > store 已有值 > 环境变量
-    const urlParams = getUrlParams();
-    const [baseUrlInput, setBaseUrlInput] = useState(urlParams.backend || baseUrl || import.meta.env.VITE_API_BASE_URL || '');
-    const [apiKeyInput, setApiKeyInput] = useState(urlParams.apikey || apiKey || '');
-    const [testing, setTesting] = useState(false);
-    const [error, setError] = useState(initialError);
-
-    const themeColors = {
-        primary: '#00f0ff',
-        muted: '#808080',
-        border: 'rgba(0,240,255,0.3)',
-        bg: '#0a0a0f',
-        cardBg: 'rgba(20,20,35,0.95)',
-    };
-
-    const testConnection = async () => {
-        setTesting(true);
-        setError('');
-
-        try {
-            const url = baseUrlInput.replace(/\/$/, ''); // Remove trailing slash
-            const response = await fetch(`${url}/health`, {
-                method: 'GET',
-                headers: apiKeyInput ? { 'X-API-Key': apiKeyInput } : {},
-            });
-
-            if (response.ok) {
-                // Save settings and complete
-                setBaseUrl(url);
-                setApiKey(apiKeyInput);
-                // Wait for zustand persist to write to localStorage, then reload page
-                setTimeout(() => {
-                    window.location.reload();
-                }, 200);
-            } else {
-                setError(language === 'zh' ? '连接失败，请检查地址和 API Key' : 'Connection failed. Check URL and API Key.');
-            }
-        } catch {
-            setError(language === 'zh' ? '无法连接到服务器' : 'Cannot connect to server');
-        } finally {
-            setTesting(false);
-        }
-    };
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!baseUrlInput.trim()) {
-            setError(language === 'zh' ? '请输入后端地址' : 'Please enter backend URL');
-            return;
-        }
-        testConnection();
-    };
-
+export function ServerForm({ initial, onComplete, editing = false }: ServerFormProps) {
+  const { baseUrl, apiKey, configureServer, language } = useSettingsStore();
+  const copy = useCopy();
+  const [address, setAddress] = useState(
+    initial?.address ?? (editing ? baseUrl : import.meta.env.VITE_API_BASE_URL || '')
+  );
+  const [secret, setSecret] = useState(initial?.key ?? '');
+  const [keep, setKeep] = useState(editing && !!apiKey);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(initial?.problem);
+  const [requiredAt, setRequiredAt] = useState(initial?.problem === 'auth' ? serverAddress(address) : '');
+  const [confirm, setConfirm] = useState(false);
+  const abort = useRef<AbortController>();
+  const url = serverAddress(address);
+  const retained = keep && url === serverAddress(baseUrl);
+  const required = !!url && url === requiredAt;
+  const id = problem === 'auth' ? 'serverKey' : 'serverURL';
+  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    if (problem) document.getElementById(id)?.focus();
+  }, [problem, id]);
+  const messages: Record<ConnectionProblem, string> = {
+    missing: copy('请填写服务器地址。', 'Enter the server address.'),
+    invalid: copy(
+      '请输入完整的 HTTP 或 HTTPS 地址，不含账号、参数或片段。',
+      'Enter an HTTP or HTTPS URL without credentials, query or fragment.'
+    ),
+    auth: copy('服务器需要有效的 API Key，请核对后重试。', 'Check the server API key and try again.'),
+    timeout: copy('连接超时，请检查服务器地址和端口。', 'Timed out. Check the address and port.'),
+    server: copy(
+      '无法连接，请检查网络、服务地址与证书。',
+      'Connection failed. Check the network, server address and certificate.'
+    ),
+    wrongServer: copy(
+      '该地址未返回预期的认证结果，请检查后端地址。',
+      'The server returned an unexpected response. Check the backend URL.'
+    ),
+  };
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    const controller = new AbortController();
+    abort.current = controller;
+    setProblem(undefined);
+    setBusy(true);
+    const key = retained ? apiKey : secret.trim();
+    const result = await testConnection(address, key, controller.signal);
+    if (controller.signal.aborted) return;
+    setBusy(false);
+    if (typeof result === 'string') {
+      if (result === 'auth') {
+        setRequiredAt(url);
+        setKeep(false);
+      }
+      setProblem(result);
+      return;
+    }
+    if (url !== baseUrl) notifyWatch({ connected: false, language });
+    configureServer(url, key);
+    if (result.cars) verifiedFleet(url, key, result.cars);
+    onComplete();
+  }
+  if (confirm)
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            style={{ backgroundColor: 'rgba(0,0,0,0.9)' }}
+      <div className="cfg-form">
+        <h3>{copy('移除服务器？', 'Remove this server?')}</h3>
+        <p>
+          {copy(
+            '移除地址和服务器密钥，并返回连接页。车辆和历史数据仍保留在服务器上。',
+            'This removes the saved address and server key. Vehicle data stays on the server.'
+          )}
+        </p>
+        <button
+          className="action danger"
+          onClick={() => {
+            configureServer('', '');
+            onComplete();
+          }}
         >
-            <div
-                className="relative w-full max-w-md rounded-2xl p-6 border"
-                style={{
-                    backgroundColor: themeColors.cardBg,
-                    borderColor: themeColors.border,
-                    boxShadow: `0 0 40px ${themeColors.primary}20`,
-                }}
-            >
-                {/* Language Toggle */}
-                <button
-                    type="button"
-                    onClick={() => setLanguage(language === 'zh' ? 'en' : 'zh')}
-                    className="absolute top-4 right-4 px-3 py-1 text-xs font-medium rounded-full transition-colors hover:bg-white/5 border"
-                    style={{
-                        borderColor: themeColors.border,
-                        color: themeColors.primary,
-                    }}
-                >
-                    {language === 'zh' ? 'EN' : '中文'}
-                </button>
-
-                {/* Header */}
-                <div className="text-center mb-6">
-                    <h1
-                        className="text-3xl font-bold mb-2"
-                        style={{ color: themeColors.primary }}
-                    >
-                        CyberUI
-                    </h1>
-                    <p style={{ color: themeColors.muted }}>
-                        {language === 'zh' ? '配置后端连接' : 'Configure Backend Connection'}
-                    </p>
-                </div>
-
-                {/* Form */}
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Base URL */}
-                    <div>
-                        <label
-                            className="block text-sm mb-2"
-                            style={{ color: themeColors.muted }}
-                        >
-                            {language === 'zh' ? '后端地址' : 'Backend URL'}
-                        </label>
-                        <input
-                            type="url"
-                            value={baseUrlInput}
-                            onChange={(e) => setBaseUrlInput(e.target.value)}
-                            placeholder={import.meta.env.VITE_API_BASE_URL || "http://localhost:8080"}
-                            className="w-full p-3 rounded-lg border bg-transparent outline-none transition-all focus:ring-2"
-                            style={{
-                                borderColor: themeColors.border,
-                                color: themeColors.primary,
-                            }}
-                            autoFocus
-                        />
-                    </div>
-
-                    {/* API Key */}
-                    <div>
-                        <label
-                            className="block text-sm mb-2"
-                            style={{ color: themeColors.muted }}
-                        >
-                            {language === 'zh' ? 'API Key（可选）' : 'API Key (optional)'}
-                        </label>
-                        <input
-                            type="password"
-                            value={apiKeyInput}
-                            onChange={(e) => setApiKeyInput(e.target.value)}
-                            placeholder={language === 'zh' ? '如果后端启用了鉴权' : 'If backend auth is enabled'}
-                            className="w-full p-3 rounded-lg border bg-transparent outline-none transition-all focus:ring-2"
-                            style={{
-                                borderColor: themeColors.border,
-                                color: themeColors.primary,
-                            }}
-                        />
-                    </div>
-
-                    {/* Error message */}
-                    {error && (
-                        <div
-                            className="p-3 rounded-lg text-sm"
-                            style={{
-                                backgroundColor: 'rgba(255,0,0,0.1)',
-                                color: '#ff6b6b',
-                                border: '1px solid rgba(255,0,0,0.3)',
-                            }}
-                        >
-                            {/* 根据错误类型代码动态翻译 */}
-                            {error === 'auth_failed'
-                                ? (language === 'zh' ? 'API Key 错误或未配置' : 'Invalid or missing API Key')
-                                : error === 'connection_failed'
-                                    ? (language === 'zh' ? '连接失败，请检查地址' : 'Connection failed, check URL')
-                                    : error === 'server_unreachable'
-                                        ? (language === 'zh' ? '无法连接到服务器' : 'Cannot connect to server')
-                                        : error}
-                        </div>
-                    )}
-
-                    {/* Submit button */}
-                    <button
-                        type="submit"
-                        disabled={testing}
-                        className={clsx(
-                            'w-full p-4 rounded-lg font-semibold transition-all',
-                            testing ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105'
-                        )}
-                        style={{
-                            backgroundColor: themeColors.primary,
-                            color: themeColors.bg,
-                        }}
-                    >
-                        {testing
-                            ? (language === 'zh' ? '测试连接中...' : 'Testing connection...')
-                            : (language === 'zh' ? '连接' : 'Connect')}
-                    </button>
-                    {/* View documentation link */}
-                    <div className="pt-2 text-center">
-                        <a
-                            href="https://github.com/DeaglePC/TeslamateCyberUI"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm transition-colors hover:underline inline-flex items-center gap-1"
-                            style={{ color: themeColors.primary }}
-                        >
-                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                                <polyline points="15 3 21 3 21 9" />
-                                <line x1="10" y1="14" x2="21" y2="3" />
-                            </svg>
-                            {language === 'zh' ? '阅读后端配置文档（GitHub）' : 'Read Setup Documentation (GitHub)'}
-                        </a>
-                    </div>
-
-                </form>
-
-                {/* Footer note */}
-                <p
-                    className="text-xs text-center mt-4"
-                    style={{ color: themeColors.muted }}
-                >
-                    {language === 'zh'
-                        ? '这些设置将保存在浏览器本地'
-                        : 'These settings are saved locally in your browser'}
-                </p>
-            </div>
-        </div>
+          {copy('确认移除', 'Remove connection')}
+        </button>
+        <button className="action" onClick={() => setConfirm(false)}>
+          {copy('取消', 'Cancel')}
+        </button>
+      </div>
     );
+  return (
+    <form className="cfg-form" onSubmit={submit} autoComplete="off" noValidate aria-busy={busy}>
+      <div>
+        <div className="cfg-heading">
+          <label htmlFor="serverURL">{copy('服务器地址', 'Server URL')}</label>
+          {!window.cyberNative && (
+            <button
+              type="button"
+              className="cfg-link"
+              disabled={busy}
+              onClick={() => {
+                setAddress(location.origin);
+                setProblem(undefined);
+                setSecret('');
+              }}
+            >
+              {copy('使用当前站点', 'Use this site')}
+            </button>
+          )}
+        </div>
+        <div className="cfg-input">
+          <Link2 size={19} />
+          <input
+            id="serverURL"
+            type="url"
+            value={address}
+            disabled={busy}
+            required
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="https://your-server:8080"
+            aria-invalid={!!problem && id === 'serverURL'}
+            aria-describedby="serverURL-hint"
+            onChange={(e) => {
+              if (serverAddress(e.target.value) !== url && url) setSecret('');
+              setAddress(e.target.value);
+              setProblem(undefined);
+            }}
+          />
+        </div>
+        <div className="hint" id="serverURL-hint">
+          {problem && id === 'serverURL' ? (
+            <span role="alert">{messages[problem]}</span>
+          ) : (
+            copy('填写后端地址，无需加 /api/v1。', 'Enter the backend URL without /api/v1.')
+          )}
+        </div>
+      </div>
+      <div>
+        <div className="cfg-heading">
+          <label htmlFor="serverKey">
+            {copy('服务器 API Key', 'Server API key')}{' '}
+            <small>{required ? copy('必填', 'Required') : copy('选填', 'Optional')}</small>
+          </label>
+        </div>
+        {retained ? (
+          <div className="cfg-input">
+            <LockKeyhole size={17} />
+            <span className="grow">{copy('已保存密钥', 'Key saved')}</span>
+            <button
+              type="button"
+              className="cfg-link"
+              disabled={busy}
+              onClick={() => {
+                setKeep(false);
+                setProblem(undefined);
+              }}
+            >
+              {copy('更换或移除', 'Edit or clear')}
+            </button>
+          </div>
+        ) : (
+          <SecretField
+            id="serverKey"
+            value={secret}
+            disabled={busy}
+            invalid={problem === 'auth'}
+            placeholder={copy('输入服务器密钥', 'Enter server key')}
+            onChange={(v) => {
+              setSecret(v);
+              setProblem(undefined);
+            }}
+          />
+        )}
+        <div id="serverKey-hint" className="hint">
+          {problem === 'auth' ? (
+            <span role="alert">{messages.auth}</span>
+          ) : (
+            copy('仅在服务器开启身份验证时填写。', 'Only required if server authentication is enabled.')
+          )}
+        </div>
+      </div>
+      <button className="action primary" disabled={busy} type="submit">
+        {busy ? (
+          <>
+            <LoaderCircle className="spinning" size={18} />
+            {copy('正在连接…', 'Connecting…')}
+          </>
+        ) : (
+          <>
+            {editing ? copy('测试并保存', 'Test and save') : copy('测试并连接', 'Test and connect')}
+            <ArrowRight size={17} />
+          </>
+        )}
+      </button>
+      {editing ? (
+        <button className="danger" type="button" disabled={busy} onClick={() => setConfirm(true)}>
+          {copy('移除服务器', 'Remove server')}
+        </button>
+      ) : (
+        <a
+          className="setup-docs"
+          href="https://github.com/DeaglePC/TeslamateCyberUI#readme"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <BookOpen size={15} />
+          {copy('查看后端配置说明', 'Backend setup guide')}
+        </a>
+      )}
+    </form>
+  );
+}
+
+export default function Setup({ initial, onComplete }: ServerFormProps) {
+  const copy = useCopy();
+  const { language, setLanguage } = useSettingsStore();
+  return (
+    <main className="onboarding">
+      <div className="welcome">
+        <div className="welcome-brand between">
+          <Brand />
+          <Segment
+            label="Language"
+            choices={[
+              ['zh', '中文'],
+              ['en', 'EN'],
+            ]}
+            value={language}
+            onChange={setLanguage}
+          />
+        </div>
+        <Vehicle className="welcome-vehicle" />
+        <div className="welcome-copy">
+          <h1>{copy('连接服务器', 'Connect to your server')}</h1>
+          <p>
+            {copy('连接后即可查看车况、行程和充电记录。', 'See your vehicle, trips and charging history.')}
+          </p>
+        </div>
+        <div className="setup-fields">
+          <ServerForm initial={initial} onComplete={onComplete} />
+        </div>
+      </div>
+    </main>
+  );
 }

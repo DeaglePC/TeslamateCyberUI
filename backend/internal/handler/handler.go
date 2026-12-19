@@ -1,19 +1,33 @@
 package handler
 
 import (
+	"fmt"
+	"sync"
 	"time"
 
+	"teslamate-cyberui/internal/cache"
 	"teslamate-cyberui/internal/repository"
 )
 
 // Handler 处理器集合
 type Handler struct {
-	repo *repository.Repository
+	repo  *repository.Repository
+	cache *cache.Cache
 }
 
 // NewHandler 创建处理器
 func NewHandler(repo *repository.Repository) *Handler {
-	return &Handler{repo: repo}
+	return &Handler{
+		repo:  repo,
+		cache: cache.New(512),
+	}
+}
+
+func formatOptTime(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return fmt.Sprintf("%d", t.Unix())
 }
 
 // Response 通用响应
@@ -82,11 +96,20 @@ func parseDateTime(dateStr string, isEndDate bool) *time.Time {
 	return nil
 }
 
-// beijingLocation 返回北京时间时区
+var (
+	beijingLocOnce sync.Once
+	beijingLoc     *time.Location
+)
+
+// beijingLocation 返回北京时间时区（仅加载一次）
 func beijingLocation() *time.Location {
-	location, err := time.LoadLocation("Asia/Shanghai")
-	if err != nil {
-		return time.FixedZone("CST", 8*3600)
-	}
-	return location
+	beijingLocOnce.Do(func() {
+		loc, err := time.LoadLocation("Asia/Shanghai")
+		if err != nil {
+			beijingLoc = time.FixedZone("CST", 8*3600)
+			return
+		}
+		beijingLoc = loc
+	})
+	return beijingLoc
 }

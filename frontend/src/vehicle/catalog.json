@@ -1,0 +1,12 @@
+{
+  "model3": {"name": "Model 3", "author": "Ameer Studio", "axles": [-1.45, 1.45], "track": 0.81, "license": "CC BY 4.0"},
+  "highland": {"name": "Model 3", "author": "RBLXSupercars / brandonleong28", "axles": [-1.41, 1.47], "track": 0.78, "license": "CC BY 4.0", "revision": "9df5abc3477f"},
+  "modely": {"name": "Model Y", "author": "tonielpro520", "axles": [-1.41, 1.457], "track": 0.766, "license": "CC BY 4.0", "revision": "41ce7ee23a00"},
+  "juniper": {"name": "Model Y", "author": "joyemeng", "axles": [-1.394, 1.49], "track": 0.811, "license": "CC BY 4.0", "revision": "7b7b19f826ba"},
+  "modelyl": {"name": "Model Y L", "author": "763468712 · ItaStudio", "axles": [-1.415, 1.466], "track": 0.732, "license": "CC BY 4.0", "revision": "14feccd6db62"},
+  "models": {"name": "Model S", "author": "3D Hawk", "axles": [-1.37, 1.493], "track": 0.8, "license": "CC BY 4.0", "revision": "bfa9735197ce"},
+  "modelx": {"name": "Model X", "author": "jokergamer", "axles": [-1.328, 1.45], "track": 0.807, "license": "CC BY 4.0", "revision": "a6b15bcb5d47"},
+  "cybertruck": {"name": "Cybertruck", "author": "CyberUI", "axles": [-1.389, 1.63], "track": 0.736, "license": "MIT", "revision": "0c6a97df8806"},
+  "semi": {"name": "Tesla Semi", "author": "Oleksii Rozumnyi", "axles": [-1.73, -0.93, 1.69], "track": 0.77, "license": "CC BY 4.0", "revision": "4decbd340581"},
+  "roadster": {"name": "Roadster", "author": "metarex.4d", "axles": [-1.39, 1.47], "track": 0.8, "license": "CC BY 4.0"}
+}

@@ -1,0 +1,507 @@
+/* Input and density by platform. Layout follows the simulated screen width. */
+.sysbar {display:flex;flex:none;align-items:center;justify-content:space-between;position:relative;user-select:none}
+.sysbar strong {font-size:15px;letter-spacing:-.02em}
+.sysbar .row{gap:5px}
+.sysbar svg{stroke-width:2.4}
+.sys-battery{border-radius:4px;display:block;width:22px;height:11px;border:1px solid var(--muted);position:relative;margin-right:2px}
+.sys-battery:before,.sys-battery:after{content:"";position:absolute;background:var(--ink);border-radius:2px}
+.sys-battery:before{inset:1px 3px 1px 1px}
+.sys-battery:after{right:-3px;width:1.5px;height:5px;top:2px}
+.home-indicator {position:absolute;bottom:5px;height:4px;border-radius:4px;background:var(--ink);opacity:.8;width:122px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:8}
+#screen:not([data-os=mac]){--hit:44px;--control:44px}
+#screen[data-os=android]{font-family:Roboto,"Noto Sans SC","PingFang SC",var(--font);--hit:48px;--control:48px}
+#screen.apple-tablet {--pad:20px;--gutter:22px;--gap:16px;--rad:22px}
+#screen.apple-tablet .sysbar {height:26px;padding-inline:25px}
+#screen.apple-tablet .sysbar strong {font-size:12px}
+#screen.apple-tablet .sysbar svg {height:13px}
+#screen.apple-tablet .appbar{height:70px}
+#screen.apple-tablet .appbar .tabs {display:flex;align-items:center;gap:2px;border-radius:28px;background:var(--card);border:1px solid var(--line);padding:3px}
+#screen.apple-tablet .appbar .nav-item{height:40px;padding:0 18px;gap:7px;border-radius:24px;font-size:14px}
+#screen.apple-tablet .appbar .nav-item svg{width:17px;height:17px}
+#screen.apple-tablet .appbar h1{font-size:23px}
+#screen.apple-tablet .appbar h1,.appbar .head-actions{white-space:nowrap}
+#screen.apple-tablet .appbar>div {flex:1}
+#screen.apple-tablet .head-actions{justify-content:flex-end}
+#screen.apple-tablet .home-grid{grid-template-columns:minmax(0,1.45fr) minmax(344px,1fr)}
+#screen.apple-tablet .main {padding-bottom:26px}
+#screen.apple-tablet .home-grid .section-heading .text-action{min-height:36px}
+#screen.apple-tablet .split {grid-template-columns:minmax(335px,36%) minmax(0,1fr)}
+#screen.apple-tablet .detail-map {height:195px}
+#screen.apple-tablet .appbar .date-pill {min-height:40px}
+#screen.apple-tablet .entries .activity-row{min-height:80px}
+#screen[data-os=ios] .sysbar{height:50px;padding:3px 30px 0 39px}
+#screen[data-os=ios] .camera{background:var(--black);height:32px;width:108px;border-radius:24px;top:11px;position:absolute;left:50%;transform:translateX(-50%)}
+#screen[data-os=ios] .camera:after{content:"";position:absolute;right:11px;top:11px;border-radius:50%;width:9px;height:9px;background:radial-gradient(circle at 65% 53%,#132037 6%,#090c13 37%,#10141a 62%,#070809)}
+#screen[data-os=android] .sysbar{height:33px;padding:4px 23px 0}
+#screen[data-os=android] .sysbar strong{font-size:14px;font-weight:500}
+#screen[data-os=android] .camera{width:14px;height:14px;border-radius:50%;background:#020304;position:absolute;left:50%;transform:translateX(-50%);box-shadow:inset 0 0 0 2px #0c0f14}
+#screen[data-os=android] .sysbar .row {gap:3px}
+#screen[data-os=android] .sys-battery{width:10px;height:16px;border-radius:2px;margin-left:3px;background:linear-gradient(transparent 17%,currentColor 17%);border:1px solid currentColor}
+#screen[data-os=android] .sys-battery:before{display:none}
+#screen[data-os=android] .sys-battery:after{width:5px;height:2px;top:-3px;left:1.5px}
+#screen.narrow {--gutter:15px;--pad:16px;--gap:13px;--rad:22px;--navh:90px;--hit:44px;--control:44px}
+.narrow .stage-app{position:relative}
+.narrow .main{padding-bottom:calc(var(--navh) + 10px);scrollbar-width:none;scroll-padding-bottom:calc(var(--navh) + 6px)}
+.narrow .appbar{height:58px;gap:8px;padding-inline:calc(var(--gutter) + 3px)}
+.narrow .appbar h1{font-size:25px;font-weight:640;white-space:nowrap;letter-spacing:-.035em}
+.narrow .appbar>.row {gap:0}
+.narrow .appbar .model-info{margin-left:-6px}
+.narrow .appbar .refresh{gap:6px;justify-content:end}
+.narrow .appbar .refresh small{font-size:12px}
+.narrow .appbar .head-actions{gap:0}
+.narrow .date-pill{font-size:13px;gap:5px;padding-inline:12px}
+.narrow .pushed .appbar h1{font-size:19px;letter-spacing:-.02em}
+.narrow .pushed .appbar .icon-btn{margin-left:-12px}
+.narrow .pushed{--navh:16px}
+.narrow .pushed .appbar {height:55px}
+.narrow .home-grid{grid-template-columns:minmax(0,1fr)}
+.narrow .hero-main {flex-direction:column;align-items:stretch;padding:4px 18px 17px;min-height:0;gap:0}
+.narrow .hero-heading {gap:5px;justify-content:space-between;width:100%}
+.narrow .hero-heading .lock-note {margin:0}
+.narrow .hero-heading .status {min-height:30px;font-size:13px;font-weight:570;border-radius:8px;position:relative;gap:5px}
+.narrow .hero-heading .status:after{content:"";position:absolute;inset:-7px -4px}
+.narrow .hero-number{display:flex;flex-direction:column;gap:11px;order:3;width:100%}
+.narrow .battery-main {align-items:center;justify-content:space-between;width:100%}
+.narrow .battery-main>i {display:none}
+.narrow .soc {font-size:49px}
+.narrow .capacity{margin:0;max-width:none;height:9px;gap:3px}
+.narrow .capacity i{border-radius:2.25px}
+.narrow .remaining{flex-direction:row-reverse;align-items:baseline;gap:8px}
+.narrow .remaining small{font-size:12px}
+.narrow .range {font-size:25px}
+.narrow .vehicle-art{position:relative;order:2;width:100%;height:clamp(117px,43cqw,195px);top:auto;right:auto;margin:-4px 0 1px;border-radius:0}
+.narrow .facts {padding:14px 0 16px}
+.narrow .facts>div{padding:0 8px 0 var(--pad)}
+.narrow .facts dt{gap:4px;font-size:11.5px}
+.narrow .facts dt svg{width:15px;height:15px}
+.narrow.compact .facts dt svg{width:13px;height:13px}
+.narrow .facts .num {font-size:18px;gap:3px}
+.narrow .facts dd {margin-top:6px}
+.narrow .location {height:clamp(152px,43cqw,210px)}
+.narrow .map-caption{height:73px;padding:0 var(--pad) 11px;gap:4px}
+.narrow .map-caption span:last-child{padding-left:19px;font-size:11px}
+.narrow .map-label{font-size:15px;gap:4px}
+.narrow .map-label svg{width:15px;height:15px}
+.narrow .grow-icon{right:11px;top:11px;width:29px;height:29px;border-radius:10px}
+.narrow .pin{width:29px;height:29px;box-shadow:0 0 0 7px var(--shade-ring),0 0 0 15px var(--shade)}
+.narrow .pin svg{width:15px}
+.narrow .section-heading{margin:0;min-height:36px}
+.narrow .section-heading h2 {font-size:16px}
+.narrow .timeline .graph {height:155px;min-height:155px}
+.narrow .timeline {padding-top:12px}
+.narrow .legend{gap:14px;margin-top:4px}
+.narrow .legend span{font-size:11px;gap:4px}
+.narrow .seg button {font-size:12px;padding:7px 11px}
+.narrow .recent{padding-top:9px}
+.narrow .record-bar{margin-bottom:12px}
+.narrow .record-bar .seg button{padding:9px 18px;font-size:14px}
+.narrow .record-bar .totals {gap:5px;font-size:12px}
+.narrow .totals small{font-size:12px}
+.narrow .split {display:block}
+.narrow .entries {overflow:visible}
+.narrow .entries .date-label {font-size:14px;border-radius:var(--rad) var(--rad) 0 0;position:static}
+.narrow .activity-row {gap:9px;min-height:70px}
+.narrow .act-icon {width:30px;height:30px}
+.narrow .act-body b{font-size:13px;gap:3px}
+.narrow .act-body small,.narrow .row-val small{font-size:11px}
+.narrow .activity-row>svg {width:13px}
+.narrow .act-body b>svg{width:12px}
+.narrow .row-val .num {font-size:15px}
+.narrow .detail-content{gap:17px}
+.narrow .detail-map{height:184px}
+.narrow .detail-map.short{height:150px}
+.narrow .detail-values>div{padding:0 12px}
+.narrow .detail-values .num{font-size:17px}
+.narrow .detail-chart .graph{min-height:145px;height:155px}
+.narrow .detail-kicker h2{font-size:16px}
+.narrow .metric-tabs{grid-template-columns:1fr 1fr;gap:5px;padding:6px}
+.narrow .stat{padding:13px}
+.narrow .stat .num{font-size:23px;margin-top:8px}
+.narrow .stat:after{display:none}
+.narrow .stats-grid {grid-template-columns:1fr}
+.narrow .daily .graph{min-height:180px;margin-top:14px}
+.narrow .pref-row .row {gap:8px}
+.narrow .dialog {left:0;right:0;bottom:0;top:auto;width:100%;max-height:91%;border-radius:26px 26px 0 0;transform:none;box-shadow:var(--shadow);padding-bottom:13px;border-bottom:0}
+.narrow .dialog>header {padding-block:10px}
+.narrow .dialog-body {padding-bottom:24px}
+.narrow .dialog.d-map .dialog-body{padding:8px}
+.narrow .bigmap{height:min(55vh,500px)}
+.narrow .map-bottom {font-size:13px}
+.narrow .problem{padding:3px 12px;font-size:12px;gap:5px;margin-bottom:12px}
+.narrow .problem .text-action{font-size:12px}
+.narrow .tabs {position:absolute;left:18px;right:18px;bottom:15px;isolation:isolate;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;align-items:center;background:var(--frost);padding:5px;border-radius:34px;box-shadow:inset 0 0 0 1px var(--stroke),0 6px 19px rgb(0 0 0/.15);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.narrow .tabs .nav-item {padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;height:53px;border-radius:28px;color:var(--ink2)}
+.narrow .tabs .nav-item[aria-pressed=true]{color:var(--accent);box-shadow:none}
+.narrow .nav-item>i {display:grid;place-items:center}
+.narrow .nav-item svg{height:21px;width:21px;stroke-width:1.8}
+.narrow .home-indicator{height:4px;bottom:5px}
+.narrow .main:after{pointer-events:none}
+.narrow .home .main {mask-image:linear-gradient(black calc(100% - 94px),rgba(0,0,0,.97) calc(100% - 74px),transparent 99%)}
+
+/* Android uses a tonal prominent card, filled active indicator and an anchored bottom bar. */
+#screen[data-os=android].narrow {--hit:48px;--control:48px;--navh:86px;--rad:26px;--gutter:16px;--gap:14px;--pad:18px}
+[data-os=android].narrow .appbar {height:66px}
+[data-os=android].narrow .appbar h1{font-weight:520;font-size:26px}
+[data-os=android].narrow .panel {border-color:transparent}
+[data-os=android].narrow .hero-main {display:grid;grid-template-columns:minmax(102px,33%) 1fr;grid-template-rows:auto auto;grid-template-areas:"head head" "read art";align-items:center;padding:13px 0 19px 19px;gap:11px 0}
+[data-os=android].narrow .hero-heading {grid-area:head;padding-right:19px}
+[data-os=android].narrow .hero-heading .status {border-radius:9px;min-height:31px}
+[data-os=android].narrow .hero-heading .status:after{inset:-8px}
+[data-os=android].narrow .hero-number {grid-area:read;align-items:start;gap:15px}
+[data-os=android].narrow .battery-main {flex-direction:column;align-items:start;gap:8px}
+[data-os=android].narrow .soc {font-size:53px;font-weight:500}
+[data-os=android].narrow .range {font-size:22px;gap:3px}
+[data-os=android].narrow .remaining {display:contents}
+[data-os=android].narrow .remaining .range {order:-1}
+[data-os=android].narrow .battery-main .soc {order:-2}
+[data-os=android].narrow .remaining small {order:2;font-size:11px;margin-top:-6px}
+[data-os=android].narrow .capacity{width:98%;height:9px;gap:1.5px}
+[data-os=android].narrow .vehicle-art {grid-area:art;height:clamp(113px,34cqw,190px);width:100%;margin:0}
+[data-os=android].narrow .hero-footer {background:var(--fade);border-top:0}
+[data-os=android].narrow .hero-footer .facts{padding-block:16px}
+[data-os=android].narrow .hero-footer .facts dd{margin-top:9px}
+[data-os=android].narrow .facts .num{font-size:19px;font-weight:500}
+[data-os=android].narrow .timeline{border-radius:24px}
+[data-os=android].narrow .section-heading h2{font-weight:550;font-size:17px}
+[data-os=android].narrow .timeline .graph {height:141px;min-height:141px}
+[data-os=android].narrow .timeline .seg{padding:0}
+[data-os=android].narrow .timeline .seg button{padding:9px 12px}
+[data-os=android].narrow .seg,[data-os=android].narrow .seg button{border-radius:24px}
+[data-os=android].narrow .seg button[aria-pressed=true] {background:var(--shade);color:var(--accent);box-shadow:none}
+[data-os=android].narrow .tabs {left:0;right:0;bottom:0;padding:10px 4px 19px;border-radius:0;box-shadow:none;backdrop-filter:none;background:color-mix(in srgb,var(--card) 94%,var(--accent))}
+[data-os=android].narrow .tabs .nav-item {height:56px;gap:5px;font-size:12px}
+[data-os=android].narrow .tabs .nav-item i{border-radius:24px;width:66px;height:32px}
+[data-os=android].narrow .tabs .nav-item[aria-pressed=true] {background:none;color:var(--ink);font-weight:600}
+[data-os=android].narrow .tabs .nav-item[aria-pressed=true] i {background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+[data-os=android].narrow .home-indicator {bottom:7px;width:108px}
+[data-os=android].narrow .dialog:before {content:"";margin:10px auto 0;background:var(--stroke);width:34px;height:4px;border-radius:10px;flex-shrink:0}
+[data-os=android].narrow .dialog header{padding-top:3px}
+[data-os=android].narrow .entries {background:transparent;padding:0}
+[data-os=android].narrow .entries .activity-row {background:var(--card);border-radius:6px;margin-bottom:3px;padding:13px 14px;min-height:78px;border:0}
+[data-os=android].narrow .entries .date-label+.activity-row {border-top-right-radius:20px;border-top-left-radius:20px}
+[data-os=android].narrow .entries .activity-row:has(+.date-label),[data-os=android].narrow .entries .activity-row:last-child {border-bottom-right-radius:20px;border-bottom-left-radius:20px}
+[data-os=android].narrow .entries .date-label {border:0;background:none;padding:11px 4px;margin:0}
+.narrow .main:not(.home .main){mask-image:linear-gradient(black calc(100% - var(--navh)),transparent 100%)}
+.narrow .pushed .main{mask-image:none}
+.narrow .seg button,.narrow .text-action,.narrow .refresh {position:relative}
+.narrow .seg button:after,.narrow .text-action:after,.narrow .refresh:after {content:"";position:absolute;inset:calc((100% - var(--hit))/2) 0}
+.narrow.compact {--gutter:12px;--pad:13px;--gap:12px}
+.narrow.compact .appbar h1{font-size:22px}
+.narrow.compact .act-icon,.narrow.compact .facts dt svg,.narrow.compact .date-pill svg:first-child {display:none}
+.narrow.compact .facts .num {font-size:16px}
+.narrow.compact .facts>div{padding-left:12px}
+.narrow.compact .activity-row{gap:5px}
+.narrow.compact .appbar .refresh small {font-size:11px}
+.narrow.compact .sysbar {padding-left:23px!important;padding-right:20px!important}
+.narrow.compact .tabs {left:10px;right:10px}
+#screen[data-os=android].narrow .tabs {left:0;right:0}
+.narrow.compact .hero-main {padding-inline:14px}
+.narrow.compact .record-bar .seg button{padding:8px 12px}
+.narrow.compact .stat .num{font-size:21px}
+.narrow.compact .seg button{padding-inline:8px}
+.narrow.compact .hero .soc {font-size:43px}
+.narrow.compact .hero .range {font-size:20px}
+.narrow.compact .hero .hero-footer .num {font-size:16px}
+.narrow.compact .legend {gap:9px}
+.narrow.compact .facts dt {font-size:11px}
+.narrow.compact .detail-values .num {font-size:14px}
+@container screen (max-width:352px){
+ .narrow .legend {gap:8px}
+ .graph svg text{font-size:9.5px}
+ .narrow .map-bottom small,.narrow .pref-row .row svg,.narrow .stat .row svg,.narrow .act-body em{display:none}
+ .narrow .appbar .date-pill{font-size:12px}
+ .narrow .act-body b{font-size:12px}
+ .narrow .row-val .num{font-size:14px}
+}
+@container screen (min-width:750px) and (max-width:1000px) {
+ #screen:not(.narrow) .home-grid{grid-template-columns:.87fr 1.13fr;grid-template-rows:auto auto auto}
+ #screen:not(.narrow) .hero{grid-column:1/-1}
+ #screen:not(.narrow) .timeline{grid-column:1/-1;grid-row:3;min-height:275px}
+ #screen:not(.narrow) .location{grid-row:2}
+ #screen:not(.narrow) .hero-main{min-height:248px}
+ #screen:not(.narrow) .hero-number{width:36%}
+ #screen:not(.narrow) .recent .activity-row{min-height:68px}
+ #screen:not(.narrow) .location .map-caption{height:95px}
+ #screen:not(.narrow) .daily .graph text {font-size:10px}
+ #screen:not(.narrow) .stat {padding:16px 10px}
+ #screen:not(.narrow) .stat .num{font-size:23px}
+ #screen:not(.narrow) .detail-values .num{font-size:17px}
+ #screen:not(.narrow) .entries .activity-row .act-icon {display:none}
+ #screen:not(.narrow) .split{grid-template-columns:minmax(294px,40%) minmax(0,1fr)}
+}
+@container screen (min-width:1001px) and (max-width:1175px) {
+ #screen[data-os=mac] .sidebar:not(.fold){width:157px;padding-inline:10px}
+ #screen[data-os=mac] .garage .stack small,#screen[data-os=mac] .garage>svg{display:none}
+ #screen[data-os=mac] .brand {padding-inline:5px}
+ #screen:not(.narrow) .hero .soc{font-size:49px}
+ #screen:not(.narrow) .hero .range{font-size:20px}
+ #screen:not(.narrow) .activity-row {gap:8px}
+ #screen:not(.narrow) .activity-row b{font-size:13px}
+ #screen:not(.narrow) .row-val .num {font-size:15px}
+ #screen:not(.narrow) .stat .num {font-size:24px}
+}
+@container screen (min-width:750px) and (max-width:1270px){
+ .recent,.entries{--pad:17px}
+ .recent .activity-row,.entries .activity-row {gap:8px}
+ .recent .act-body b,.entries .act-body b{font-size:13px;gap:3px}
+ .recent .activity-row>svg,.entries .activity-row>svg {display:none}
+}
+@container screen (min-width:1800px) {
+ #screen[data-os=mac] .home-grid {grid-template-columns:minmax(614px,1.6fr) minmax(390px,1.1fr) minmax(412px,.92fr);grid-template-rows:minmax(360px,1fr) minmax(330px,1fr)}
+ #screen[data-os=mac] .location{grid-column:2;grid-row:1}
+ #screen[data-os=mac] .hero{grid-column:1;grid-row:1}
+ #screen[data-os=mac] .timeline{grid-column:1/3;grid-row:2}
+ #screen[data-os=mac] .recent{grid-column:3;grid-row:1/3}
+ .recent .activity-row{max-height:110px}
+ .hero-main{padding-left:4cqw}
+ .hero-number{width:43%}
+ .vehicle-art{width:57%;right:0}
+ .hero-footer .facts>div{padding-inline:4cqw}
+}
+
+/* watchOS. The first page always includes a location, plus capacity and the current charge. */
+[data-os=watch] {--hit:37px;--control:37px;--tint:var(--accent);color-scheme:dark}
+.watch-ui {position:absolute;inset:0;background:var(--black);display:flex;flex-direction:column;overflow:hidden;padding:16px 16px 19px 14px;touch-action:none;user-select:none}
+.watch-head {display:flex;align-items:center;justify-content:space-between;color:var(--ink);padding:0 9px;font-size:15px;line-height:19px;letter-spacing:-.4px}
+.watch-head b {font-weight:520;color:var(--accent)}
+.watch-head span {font-weight:550}
+.watch-dots {display:flex;flex-direction:column;gap:5px;position:absolute;right:4px;top:50%;transform:translateY(-50%)}
+.watch-dots i {width:4px;height:4px;border-radius:50%;background:var(--rim)}
+.watch-dots .active {background:var(--ink)}
+.watch-body{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+.watch-reading {display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px 0 2px}
+.watch-reading .soc {font-size:53px;font-weight:590;line-height:1.05}
+.watch-reading .soc .unit {font-size:27px;font-weight:500;letter-spacing:-.06em}
+.watch-reading .range {font-size:21px;gap:2px}
+.watch-reading .range .unit {font-size:13px;color:var(--muted)}
+.watch-home .capacity{height:10px;max-width:none;gap:1.75px;margin:8px 0 7px}
+.watch-home .capacity i{border-radius:1.5px}
+.watch-home .eta{color:var(--time)}
+.watch-home .watch-link{background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.watch-body.plugged .watch-state:not(.warn) .row svg{fill:currentColor}
+.watch-state {display:flex;align-items:center;justify-content:space-between;height:46px;font-size:14px;font-weight:550;letter-spacing:-.02em;gap:4px;white-space:nowrap}
+.watch-state .row{color:var(--tint);gap:3px}
+.watch-state strong {font-weight:500}
+.watch-state.warn .row{color:inherit}
+.watch-link {display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:14px;height:43px;color:var(--ink);font-weight:550;background:var(--soft);border-radius:25px;margin-top:4px}
+.watch-link svg:first-child{color:var(--accent)}
+.watch-link svg:last-child:not(:only-child){color:var(--muted)}
+.watch-blank{margin:auto;text-align:center;justify-content:center;align-items:center;font-size:14px;width:100%}
+.watch-blank .watch-link{width:100%}
+.watch-record .watch-date {font-size:13px;color:var(--muted);padding-top:7px}
+.watch-record .watch-big {font-size:46px;margin:6px 0}
+.watch-big .unit{font-size:20px}
+.watch-fact {display:flex;align-items:center;gap:3px;white-space:nowrap;justify-content:center;line-height:1.5;font-size:13px}
+.watch-record .watch-link{margin-top:13px;color:var(--accent)}
+.watch-record.charge .watch-link,.watch-record.charge .watch-link svg:first-child {color:var(--green)}
+.watch-extra {flex:1;display:flex;flex-direction:column;padding:0 4px;height:100%}
+.watch-extra-title {display:flex;align-items:center;gap:7px;font-size:15px;font-weight:550;margin-bottom:6px}
+.watch-extra .icon-btn {background:var(--soft)}
+.watch-meta {display:flex;flex-direction:column;flex:1;font-size:13px}
+.watch-meta>div {display:flex;align-items:center;justify-content:space-between;min-height:0;flex:1;border-bottom:1px solid var(--line);color:var(--muted)}
+.watch-meta>div:last-child{border:0}
+.watch-meta b{color:var(--ink);font-size:14px}
+.watch-meta.charge div:first-child b{color:var(--green)}
+.watch-meta.drive div:first-child b{color:var(--accent)}
+.watch-meta:is(.drive,.charge) div:last-child b{color:var(--time)}
+.wmap .icon-btn {position:relative;z-index:2}
+.wmap>span{position:absolute;bottom:19%;padding:5px 11px;left:50%;white-space:nowrap;transform:translateX(-50%);background:var(--quiet);border-radius:14px;font-size:13px;font-weight:550}
+.wmap .map-credit{right:50%;transform:translateX(50%);bottom:11px;white-space:nowrap;font-size:9px}
+.wmap .maptext {display:none}
+.wmap .pin{width:24px;height:24px}
+.wmap .pin svg{width:14px}
+.smallwatch .watch-ui{padding-inline:10px 12px;padding-block:12px 15px}
+.smallwatch .watch-head {font-size:13px;padding:0 7px}
+.smallwatch .watch-reading .soc{font-size:41px}
+.smallwatch .watch-reading .soc .unit{font-size:21px}
+.smallwatch .watch-reading .range {font-size:17px}
+.smallwatch .watch-reading .range .unit{font-size:11px}
+.smallwatch .watch-state {height:35px;font-size:12px}
+.smallwatch .watch-state .row svg{width:11px}
+.smallwatch .watch-home .capacity {height:8px;margin:4px 0}
+.smallwatch .watch-link {font-size:12px;height:36px;margin-top:4px}
+.smallwatch .watch-record .watch-date{font-size:11px}
+.smallwatch .watch-record .watch-big{font-size:33px}
+.smallwatch .watch-fact {font-size:11px;gap:2px}
+.smallwatch .watch-record .watch-link{margin-top:8px}
+.smallwatch .watch-extra-title{font-size:13px;margin-bottom:4px}
+.smallwatch .watch-extra .icon-btn {width:30px;height:30px}
+.smallwatch .watch-meta {font-size:11px}
+.smallwatch .watch-meta b{font-size:12px}
+.smallwatch .watch-meta>div{gap:3px}
+.smallwatch .watch-dots{right:3px}
+body[data-platform=watch]:not(.solo) #screen.smallwatch{border-radius:38px}
+#screen{container-type:size}
+@container screen (max-width:749px) and (max-height:700px){
+ .narrow .appbar {height:49px}
+ .narrow .appbar h1 {font-size:21px}
+ .narrow .hero .hero-main{display:grid;grid-template-areas:"head head" "read art";grid-template-columns:35% 1fr;gap:5px 2px;padding:8px 5px 12px 14px}
+ .narrow .hero .hero-heading{grid-area:head;padding-right:9px}
+ .narrow .hero .hero-number{grid-area:read;gap:9px}
+ .narrow .hero .capacity{gap:1.25px;height:8px}
+ .narrow .hero .battery-main{align-items:start;flex-direction:column;gap:4px}
+ .narrow .hero .soc {font-size:39px}
+ .narrow .hero .range {font-size:18px}
+ .narrow .hero .range .unit {font-size:13px}
+ .narrow .hero .remaining small {display:none}
+ .narrow .hero .vehicle-art {grid-area:art;height:94px;place-self:center}
+ .narrow .hero .facts{padding-block:10px}
+ .narrow .hero .facts dd{margin-top:4px}
+ .narrow .location{height:135px}
+ .narrow .location .map-caption{height:62px}
+ .narrow .location .map-caption>span:last-child{display:none}
+ .narrow .location .map-label{font-size:13px}
+ .narrow .location .maptext{display:none}
+ .narrow .home .main{mask-image:none}
+ .narrow .location .map-credit{font-size:8px;bottom:5px}
+ .narrow .sysbar{height:31px!important}
+ .narrow .sysbar .camera{display:none}
+ .narrow .map-bottom small{display:none}
+}
+@container screen (max-width:749px) and (max-height:510px){
+ .narrow .sysbar {display:none}
+ .narrow .hero .vehicle-art{height:78px}
+ .narrow .location {height:82px}
+ .narrow .location .map-caption {inset:0 auto 0 0;justify-content:center;height:100%;width:62%;background:linear-gradient(90deg,var(--card),var(--quiet) 60%,transparent);padding-bottom:0}
+ .narrow .hero .hero-main{padding-block:5px}
+}
+@container screen (min-width:750px) and (max-height:785px) {
+ #screen:not(.narrow) .home-grid {grid-template-rows:auto auto}
+ #screen:not(.narrow) .appbar {height:61px}
+ #screen:not(.narrow) .hero-main{min-height:186px;padding-block:13px;gap:15px}
+ #screen:not(.narrow) .hero-readings{padding-block:14px}
+ #screen:not(.narrow) .timeline .graph{min-height:160px}
+ #screen:not(.narrow) .recent .activity-row{padding-block:9px;min-height:53px}
+ #screen:not(.narrow) .recent .activity-row .act-body{gap:3px}
+ #screen:not(.narrow) .recent,#screen:not(.narrow) .timeline{padding-top:12px}
+ #screen:not(.narrow) .detail-map {height:158px}
+ #screen:not(.narrow) .detail-content {gap:14px}
+}
+
+
+/* Portrait detail views use the available height and keep short lists compact. */
+#screen:not(.narrow) .entries{align-self:start;max-height:100%}
+@container screen (min-width:750px) and (min-height:1020px){
+ #screen.apple-tablet .record-detail .detail-map{height:clamp(250px,28cqh,355px)}
+ #screen.apple-tablet .record-detail .detail-chart .graph{height:clamp(195px,22cqh,272px)}
+}
+/* The browser preview can increase UI type independently of the operating system. */
+#screen.large:not([data-os=watch]) :is(.text-action,.refresh small,.totals,.pref-row small,.date-label,.seg button,.act-body b,.day-row,.tag){font-size:15px}
+#screen.large:not([data-os=watch]) :is(.pref-row,.nav-item,.stops strong){font-size:16px}
+#screen.large:not([data-os=watch]) :is(.stops small,.lock-note,.act-body small,.row-val small,.legend,.facts dt,.stat .row,.remaining small){font-size:14px}
+#screen.large:not([data-os=watch]) h2{font-size:19px}
+#screen.large:not(.narrow) .hero-readings .num{font-size:25px}
+#screen.large:not(.narrow) .row-val .num{font-size:18px}
+#screen.large:not(.narrow) .hero-heading .model{font-size:23px}
+#screen.large.narrow:not([data-os=watch]) .tabs .nav-item{font-size:13px}
+#screen.large.narrow:not([data-os=watch]) .map-label{font-size:17px}
+#screen.large.narrow .hero .facts .num{font-size:20px}
+#screen.large.narrow :is(.stat .num,.pref-row b){font-weight:600}
+@container screen (max-width:1175px){
+ .large .activity-row>.act-icon,.large .facts dt .icon,.large .activity-row>.icon,.large .stat .row svg {display:none}
+ #screen.large .facts>div{padding-inline:12px 4px}
+ #screen.large:not([data-os=watch]) .act-body b{font-size:14px}
+ #screen.large:not([data-os=watch]) .act-body small{font-size:13px}
+ #screen.large:not([data-os=watch]) .hero .tag{font-size:13px}
+}
+@container screen (max-width:374px){
+ #screen.large.narrow .hero .facts .num{font-size:17px}
+ #screen.large.narrow:not([data-os=watch]) :is(.facts dt,.refresh small,.legend,.act-body small,.row-val small){font-size:12px}
+ #screen.large.narrow:not([data-os=watch]) :is(.act-body b,.seg button){font-size:13px}
+ #screen.large.narrow .pref-row .row svg{display:none}
+}
+
+.one-trip .activity-row{flex:none}
+.one-trip .detail-map{flex:1;min-height:155px;margin:10px 0}
+#screen .one-trip .detail-map{min-height:max(150px,var(--route-floor,0px))}
+@container screen (max-width:374px){
+ .narrow .settings-car {width:68px;height:48px}
+ .narrow .vehicle-pref {gap:12px}
+ #screen.large.narrow .vehicle-pref small{font-size:12px}
+ #screen[data-os=android].narrow .hero-heading {padding-right:14px}
+ .narrow .parked .hero-readings,.narrow .low .hero-readings{grid-template-columns:1.23fr 1fr 1fr}
+}
+@container screen (max-width:1000px) and (min-width:750px) and (max-height:785px){
+ #screen[data-os=mac] .sidebar:not(.fold){width:156px;padding-inline:9px}
+ #screen[data-os=mac] .brand {padding-inline:6px}
+ #screen[data-os=mac] .garage small,#screen[data-os=mac] .garage>svg{display:none}
+ #screen[data-os=mac] .home-grid {grid-template-columns:minmax(247px,1fr) minmax(282px,1.1fr)}
+ #screen[data-os=mac] .recent .activity-row>i{display:none}
+}
+@container screen (min-width:1001px) and (max-width:1799px) and (max-height:785px) {
+ #screen:not(.narrow) .home-grid {grid-template-rows:minmax(min-content,1fr) minmax(min-content,1.04fr)}
+}
+
+
+/* Large Android windows keep navigation within thumb reach on the leading side. */
+body.android-tablet {--bezel:15px;--outer:33px}
+#screen[data-os=android]:not(.narrow){--gutter:22px;--gap:16px;--pad:19px;--rad:24px}
+#screen[data-os=android]:not(.narrow) .sysbar{height:27px}
+#screen[data-os=android]:not(.narrow) .sysbar strong{font-size:12px}
+#screen[data-os=android]:not(.narrow) .camera{display:none}
+#screen[data-os=android]:not(.narrow) .appbar{height:60px}
+#screen[data-os=android]:not(.narrow) .nav-item{padding:0;flex-direction:column;height:64px;gap:5px;font-size:13px}
+#screen[data-os=android]:not(.narrow) #app>.tabs {display:flex;flex-direction:column;padding:70px 12px 22px;gap:11px;background:var(--side)}
+#screen[data-os=android]:not(.narrow) .nav-item:last-child{margin-top:auto}
+#screen[data-os=android]:not(.narrow) .nav-item[aria-pressed=true]{background:none;box-shadow:none;color:var(--ink)}
+#screen[data-os=android]:not(.narrow) .nav-item i{display:grid;place-items:center;border-radius:24px;height:35px;width:58px}
+#screen[data-os=android]:not(.narrow) .nav-item[aria-pressed=true] i{background:var(--shade);color:var(--accent)}
+#screen[data-os=android]:not(.narrow) .seg,#screen[data-os=android]:not(.narrow) .seg button {border-radius:24px}
+#screen[data-os=android]:not(.narrow) .seg button[aria-pressed=true]{background:var(--shade);color:var(--accent);box-shadow:none}
+#screen[data-os=android]:not(.narrow) .seg button{min-height:36px}
+#screen[data-os=android]:not(.narrow) .tabs {border-right:1px solid var(--line)}
+#screen[data-os=ios].apple-tablet .camera{display:none}
+#screen[data-os=ios].apple-tablet .sysbar{height:26px;padding:0 24px}
+
+
+/* The phone's vehicle occupies its own open space above the trip cards. */
+#screen.narrow:not([data-os=watch]) .hero{background:none;border:0;border-radius:0;overflow:visible}
+#screen.narrow .hero .vehicle-art{position:relative;inset:auto;width:100%;border-radius:0}
+#screen.narrow .hero .hero-footer{background:var(--card);border:0;border-radius:var(--rad)}
+#screen.narrow .hero .hero-heading .tag{padding-inline:8px 5px;border-radius:8px}
+#screen.narrow .hero .remaining small{color:var(--muted)}
+#screen.narrow .info-image[data-vehicle]{height:clamp(140px,46cqw,265px)}
+#screen.narrow .orbit-tools{margin:0;gap:14px}
+#screen.narrow .orbit-indicator{font-size:10px;right:5px;bottom:2px}
+#screen.narrow .orbit-indicator svg{width:17px;height:14px}
+#screen.narrow:not([data-os=watch]) .d-vehicle .dialog-body{padding-top:0}
+#screen.narrow:not([data-os=watch]) .finishes{margin:0 0 10px}
+#screen.narrow .d-vehicle .vehicle-sheet h2{font-size:22px}
+#screen.narrow .d-vehicle p{margin-bottom:12px}
+#screen[data-os=ios].narrow .hero .hero-main{padding-inline:6px}
+#screen[data-os=ios].narrow .hero .hero-heading{padding-inline:0 3px}
+#screen[data-os=ios].narrow .hero .hero-number{padding-inline:1px}
+#screen[data-os=ios].narrow .hero .hero-heading .status{font-size:14px}
+#screen[data-os=ios].narrow .hero .facts{padding-block:15px}
+#screen[data-os=ios].narrow .appbar h1{letter-spacing:-.035em;font-weight:640}
+#screen[data-os=android].narrow .hero-main{padding:2px 0 17px 5px;gap:8px 0}
+#screen[data-os=android].narrow .hero-heading {padding-right:6px}
+#screen[data-os=android].narrow .hero .status{font-size:14px}
+#screen[data-os=android].narrow .hero .vehicle-art{height:clamp(117px,35cqw,189px)}
+#screen[data-os=android].narrow .tabs {background:var(--card);border-top:1px solid var(--line)}
+#screen[data-os=android].narrow .tabs .nav-item[aria-pressed=true] i{background:var(--shade);color:var(--accent)}
+#screen[data-os=android].narrow .nav-item[aria-pressed=true]{color:var(--accent)}
+#screen[data-os=watch] .watch-head b{color:var(--ink)}
+#screen[data-os=watch] .watch-head span{color:var(--ink2)}
+#screen[data-os=watch] .watch-record.drive .watch-link{color:var(--accent)}
+@container screen (max-width:749px) and (max-height:700px){
+ #screen.narrow .hero .hero-main{padding:2px 0 10px 6px;gap:2px}
+ #screen.narrow .hero .hero-heading{padding-right:6px}
+ #screen.narrow .hero .vehicle-art{height:98px}
+ #screen.narrow .hero .orbit-indicator{display:none}
+ #screen.narrow .hero .hero-footer .facts {padding-block:10px}
+ #screen[data-os=android].narrow .hero .vehicle-art{height:99px}
+}
+@container screen (max-width:749px) and (max-height:510px){
+ #screen.narrow .hero .vehicle-art,#screen[data-os=android].narrow .hero .vehicle-art {height:80px}
+}
+
+/* The watch preserves its glance. Vehicle inspection opens on demand. */
+.watch-model{display:flex;align-items:center;gap:2px;position:relative;letter-spacing:-.03em;font-weight:550}
+.watch-model:before{position:absolute;content:"";inset:-9px -5px}
+.watch-model svg {color:var(--muted)}
+.watch-garage .watch-extra-title{margin:0}
+#screen.narrow .watch-garage .info-image[data-vehicle]{height:43cqh;max-height:49%;margin:0 -6px;max-width:none;flex:none}
+.watch-garage .watch-meta{padding-inline:2px}
+#screen.smallwatch .watch-garage .info-image[data-vehicle]{height:41cqh}
+#screen.smallwatch .watch-garage .watch-meta{padding-inline:0}

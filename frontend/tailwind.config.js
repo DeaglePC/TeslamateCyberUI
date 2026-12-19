@@ -94,10 +94,4 @@ export default {
     },
   },
   plugins: [],
-  // 支持动态主题切换
-  safelist: [
-    {
-      pattern: /(bg|text|border|shadow)-(cyber|tesla|dark|tech|aurora)-(bg|card|primary|secondary|accent|text|muted|border|success|warning|error)/,
-    },
-  ],
 };

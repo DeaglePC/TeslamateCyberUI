@@ -1,0 +1,67 @@
+name: CyberUI
+options:
+  deploymentTarget:
+    iOS: "18.0"
+    watchOS: "11.0"
+  xcodeVersion: "26.0"
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    CURRENT_PROJECT_VERSION: 3
+    MARKETING_VERSION: "2.0"
+targets:
+  CyberUI:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS
+      - path: Shared
+    dependencies:
+      - target: CyberUIWatch
+        embed: true
+        link: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID)
+        INFOPLIST_FILE: iOS/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Embed CyberUI web application
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          bundle="$SRCROOT/../../frontend/build/native"
+          if [ ! -f "$bundle/index.html" ]; then
+            echo "error: Build the shared web UI first (cd frontend && npm ci && npm run build:native)."
+            exit 1
+          fi
+          dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Web"
+          mkdir -p "$dest"
+          rsync -a --delete "$bundle/" "$dest/"
+  CyberUIWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+      - path: Shared/Glance.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).watchkitapp
+        INFOPLIST_FILE: Watch/Info.plist
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+schemes:
+  CyberUI:
+    build:
+      targets:
+        CyberUI: all
+        CyberUIWatch: all
+    run:
+      config: Debug

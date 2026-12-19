@@ -21,19 +21,17 @@ const maxImageSize = 30 * 1024 * 1024
 
 // GetUISettings 获取所有UI设置
 func (h *Handler) GetUISettings(c *gin.Context) {
-	settings, err := h.repo.UISetting.GetAll()
+	// Wallpaper data has its own endpoints. Avoid reading both images from
+	// PostgreSQL on every launch, even when the device already has them cached.
+	settings, err := h.repo.UISetting.GetAll(backgroundImageKey, backgroundOriginalImageKey, backgroundImageHashKey)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, err.Error()))
 		return
 	}
 
 	// Convert slice to map for easier frontend consumption
-	// 排除背景图片相关的大数据，它们有专用的接口和缓存机制
 	settingsMap := make(map[string]string)
 	for _, s := range settings {
-		if s.Key == backgroundImageKey || s.Key == backgroundOriginalImageKey || s.Key == backgroundImageHashKey {
-			continue
-		}
 		settingsMap[s.Key] = s.Value
 	}
 

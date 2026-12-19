@@ -134,6 +134,7 @@ const translations = {
     speedPowerCurve: { zh: '速度/功率曲线', en: 'Speed/Power Curve' },
     speedHistogram: { zh: '速度分布', en: 'Speed Histogram' },
     speedKmh: { zh: '速度 km/h', en: 'Speed km/h' },
+    speedMph: { zh: '速度 mph', en: 'Speed mph' },
     start: { zh: '起', en: 'S' },
     end: { zh: '终', en: 'E' },
     endTime: { zh: '结束时间', en: 'End Time' },

@@ -5,12 +5,13 @@ import (
 	"teslamate-cyberui/internal/model"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 )
 
 type UISettingRepository interface {
 	InitTable() error
 	Get(key string) (*model.UISetting, error)
-	GetAll() ([]model.UISetting, error)
+	GetAll(exclude ...string) ([]model.UISetting, error)
 	Set(key string, value string) error
 }
 
@@ -45,9 +46,15 @@ func (r *uiSettingRepository) Get(key string) (*model.UISetting, error) {
 	return &setting, nil
 }
 
-func (r *uiSettingRepository) GetAll() ([]model.UISetting, error) {
+func (r *uiSettingRepository) GetAll(exclude ...string) ([]model.UISetting, error) {
 	var settings []model.UISetting
-	err := r.db.Select(&settings, "SELECT key, value FROM ui_settings")
+	query := "SELECT key, value FROM ui_settings"
+	var args []any
+	if len(exclude) > 0 {
+		query += " WHERE key <> ALL($1)"
+		args = append(args, pq.Array(exclude))
+	}
+	err := r.db.Select(&settings, query, args...)
 	if err != nil {
 		return nil, err
 	}

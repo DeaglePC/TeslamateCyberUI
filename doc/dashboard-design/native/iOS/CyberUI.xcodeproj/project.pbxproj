@@ -1,0 +1,55 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  classes = {};
+  objectVersion = 56;
+  objects = {
+		CC0000000000000000000001 = { isa = PBXProject; attributes = { LastUpgradeCheck = 2600; }; buildConfigurationList = CC0000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, "zh-Hans", Base, ); mainGroup = CC0000000000000000000003; productRefGroup = CC0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (CC0000000000000000000005, ); };
+		CC0000000000000000000002 = { isa = XCConfigurationList; buildConfigurations = (CC0000000000000000000006, CC0000000000000000000007, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		CC0000000000000000000003 = { isa = PBXGroup; children = (CC000000000000000000000E, CC000000000000000000000F, CC0000000000000000000010, CC0000000000000000000004, ); sourceTree = "<group>"; };
+		CC0000000000000000000004 = { isa = PBXGroup; children = (CC0000000000000000000011, ); name = Products; sourceTree = "<group>"; };
+		CC0000000000000000000005 = { isa = PBXNativeTarget; buildConfigurationList = CC0000000000000000000008; buildPhases = (CC000000000000000000000B, CC000000000000000000000C, CC000000000000000000000D, ); buildRules = (); dependencies = (); name = CyberUI; productName = CyberUI; productReference = CC0000000000000000000011; productType = "com.apple.product-type.application"; };
+		CC0000000000000000000006 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+		CC0000000000000000000009 = { isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = local.cyberui.PhonePreview; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = "1"; }; name = Debug; };
+		CC0000000000000000000007 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+		CC000000000000000000000A = { isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = local.cyberui.PhonePreview; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = "1"; }; name = Release; };
+		CC0000000000000000000008 = { isa = XCConfigurationList; buildConfigurations = (CC0000000000000000000009, CC000000000000000000000A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		CC000000000000000000000B = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CC0000000000000000000012, ); runOnlyForDeploymentPostprocessing = 0; };
+		CC000000000000000000000C = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		CC000000000000000000000D = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (CC0000000000000000000078, CC0000000000000000000079, CC000000000000000000007A, CC000000000000000000007B, CC000000000000000000007C, CC000000000000000000007D, CC000000000000000000007E, CC000000000000000000007F, CC0000000000000000000080, CC0000000000000000000081, CC0000000000000000000082, CC0000000000000000000083, CC0000000000000000000084, CC0000000000000000000085, ); runOnlyForDeploymentPostprocessing = 0; };
+		CC000000000000000000000E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CyberUI.swift; sourceTree = "<group>"; };
+		CC000000000000000000000F = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CC0000000000000000000010 = { isa = PBXGroup; children = (CC0000000000000000000014, CC0000000000000000000015, CC0000000000000000000016, CC0000000000000000000017, CC0000000000000000000018, CC0000000000000000000019, CC000000000000000000001A, CC000000000000000000001B, CC000000000000000000001C, CC000000000000000000001D, CC000000000000000000001E, CC000000000000000000001F, CC0000000000000000000020, CC0000000000000000000021, ); name = Web; path = "../.."; sourceTree = "<group>"; };
+		CC0000000000000000000011 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CyberUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000000000000000000012 = { isa = PBXBuildFile; fileRef = CC000000000000000000000E; };
+		CC0000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = text.html; path = "index.html"; sourceTree = "<group>"; };
+		CC0000000000000000000078 = { isa = PBXBuildFile; fileRef = CC0000000000000000000014; };
+		CC0000000000000000000015 = { isa = PBXFileReference; lastKnownFileType = folder; path = "assets"; sourceTree = "<group>"; };
+		CC0000000000000000000079 = { isa = PBXBuildFile; fileRef = CC0000000000000000000015; };
+		CC0000000000000000000016 = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "charts.js"; sourceTree = "<group>"; };
+		CC000000000000000000007A = { isa = PBXBuildFile; fileRef = CC0000000000000000000016; };
+		CC0000000000000000000017 = { isa = PBXFileReference; lastKnownFileType = text.css; path = "dashboard.css"; sourceTree = "<group>"; };
+		CC000000000000000000007B = { isa = PBXBuildFile; fileRef = CC0000000000000000000017; };
+		CC0000000000000000000018 = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "dashboard.js"; sourceTree = "<group>"; };
+		CC000000000000000000007C = { isa = PBXBuildFile; fileRef = CC0000000000000000000018; };
+		CC0000000000000000000019 = { isa = PBXFileReference; lastKnownFileType = text.css; path = "devices.css"; sourceTree = "<group>"; };
+		CC000000000000000000007D = { isa = PBXBuildFile; fileRef = CC0000000000000000000019; };
+		CC000000000000000000001A = { isa = PBXFileReference; lastKnownFileType = text.css; path = "glass.css"; sourceTree = "<group>"; };
+		CC000000000000000000007E = { isa = PBXBuildFile; fileRef = CC000000000000000000001A; };
+		CC000000000000000000001B = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "glass.js"; sourceTree = "<group>"; };
+		CC000000000000000000007F = { isa = PBXBuildFile; fileRef = CC000000000000000000001B; };
+		CC000000000000000000001C = { isa = PBXFileReference; lastKnownFileType = text.css; path = "preview.css"; sourceTree = "<group>"; };
+		CC0000000000000000000080 = { isa = PBXBuildFile; fileRef = CC000000000000000000001C; };
+		CC000000000000000000001D = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "sample.js"; sourceTree = "<group>"; };
+		CC0000000000000000000081 = { isa = PBXBuildFile; fileRef = CC000000000000000000001D; };
+		CC000000000000000000001E = { isa = PBXFileReference; lastKnownFileType = text.css; path = "setup.css"; sourceTree = "<group>"; };
+		CC0000000000000000000082 = { isa = PBXBuildFile; fileRef = CC000000000000000000001E; };
+		CC000000000000000000001F = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "setup.js"; sourceTree = "<group>"; };
+		CC0000000000000000000083 = { isa = PBXBuildFile; fileRef = CC000000000000000000001F; };
+		CC0000000000000000000020 = { isa = PBXFileReference; lastKnownFileType = text.css; path = "tokens.css"; sourceTree = "<group>"; };
+		CC0000000000000000000084 = { isa = PBXBuildFile; fileRef = CC0000000000000000000020; };
+		CC0000000000000000000021 = { isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "vehicle.js"; sourceTree = "<group>"; };
+		CC0000000000000000000085 = { isa = PBXBuildFile; fileRef = CC0000000000000000000021; };
+  };
+  rootObject = CC0000000000000000000001;
+}

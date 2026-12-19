@@ -29,6 +29,10 @@ backend/vendor
 # Build outputs
 dist
 frontend/dist
+frontend/build
+frontend/.local-vehicles
+native/android/build
+native/macOS/build
 *.exe
 *.dll
 *.so

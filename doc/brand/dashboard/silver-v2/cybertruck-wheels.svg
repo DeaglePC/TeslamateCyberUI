@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="57 389 1140 471" role="img" aria-label="Silver Cybertruck with graphite wheels and a red taillight">
+  <defs>
+    <linearGradient id="ctw-roof" gradientUnits="userSpaceOnUse" x1="104" y1="684" x2="1160" y2="487">
+      <stop stop-color="#fafbff"/>
+      <stop offset=".13" stop-color="#e2e8f2"/>
+      <stop offset=".21" stop-color="#f6f8fc"/>
+      <stop offset=".27" stop-color="#e1e7f2"/>
+      <stop offset=".43" stop-color="#f8f9fc"/>
+      <stop offset=".64" stop-color="#f2f5fc"/>
+      <stop offset=".85" stop-color="#c9d3e5"/>
+      <stop offset="1" stop-color="#e2e8f5"/>
+    </linearGradient>
+    <linearGradient id="ctw-fender" x1=".5" y1="0" x2=".45" y2="1">
+      <stop stop-color="#f9fafd"/>
+      <stop offset=".2" stop-color="#e3e9f3"/>
+      <stop offset=".5" stop-color="#aebbd1"/>
+      <stop offset=".8" stop-color="#c9d4e6"/>
+      <stop offset="1" stop-color="#9eaec7"/>
+    </linearGradient>
+    <linearGradient id="ctw-nose" x1=".7" y1="0" x2=".4" y2="1">
+      <stop stop-color="#b3bed1"/>
+      <stop offset=".47" stop-color="#a1aec5"/>
+      <stop offset="1" stop-color="#c4cfe0"/>
+    </linearGradient>
+    <linearGradient id="ctw-light" x1="0" y1=".6" x2="1" y2="0">
+      <stop stop-color="#e8072a"/>
+      <stop offset=".56" stop-color="#ff2840"/>
+      <stop offset="1" stop-color="#fa0927"/>
+    </linearGradient>
+    <linearGradient id="ctw-rim" x1="0" y1="0" x2=".15" y2="1">
+      <stop stop-color="#e5e7ed"/><stop offset=".6" stop-color="#404654"/><stop offset="1" stop-color="#9ca4b1"/>
+    </linearGradient>
+    <radialGradient id="ctw-rubber" r=".5">
+      <stop offset=".68" stop-color="#050914"/><stop offset=".96" stop-color="#1b202b"/><stop offset="1" stop-color="#141824"/>
+    </radialGradient>
+    <linearGradient id="ctw-cap" x1=".35" y1="0" x2=".55" y2="1">
+      <stop stop-color="#656b77"/><stop offset=".25" stop-color="#c4c7cf"/><stop offset=".37" stop-color="#626772"/><stop offset=".77" stop-color="#393d48"/><stop offset="1" stop-color="#4d5261"/>
+    </linearGradient>
+    <g id="ctw-wheel">
+      <circle r="117" fill="url(#ctw-rim)"/>
+      <circle r="113.5" fill="url(#ctw-rubber)"/>
+      <circle r="85" fill="#151923" stroke="#060a12" stroke-width="2"/>
+      <path fill="url(#ctw-cap)" d="M-67.5 -50A84 84 0 0 1 67.5 -50L15 -27H-15ZM-79.5 -27A84 84 0 1 0 79.5 -27L28 11 11 78H-11L-28 11Z"/>
+      <path d="M-79 -27 -28 11M79 -27 28 11" stroke="#b6baca" stroke-width="1.2" opacity=".62"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -90.5)">
+  <path fill="url(#ctw-roof)" d="M65.5 659 148 626 564.5 489.5 1187.5 595V605.5L900 613 708 613.5 975 590 566 506 274 619 405 614 584 612 241 644 161 657.5 66 660Z"/>
+  <path fill="url(#ctw-nose)" d="M65.5 659 161 657 136.5 741.5 75 727.5 71 724Z"/>
+  <path fill="url(#ctw-fender)" d="M155 794 156 733 214.5 665.5H370.5L426.5 728 430.5 794 404 739 360 692H225.5L179 742ZM830 794 831 733 886.5 665.5H1046.5L1102 733 1102.5 794 1079 741 1035 692H899L854 741Z"/>
+  <path fill="url(#ctw-light)" d="M1115 617.5 1187.5 611V628.5L1121.5 624Z"/>
+  <path fill="url(#ctw-nose)" d="M1172.5 633H1187.5Q1187.5 695 1175 720Z"/>
+  </g>
+  <use href="#ctw-wheel" x="292.5" y="733"/>
+  <use href="#ctw-wheel" x="965.5" y="733"/>
+</svg>

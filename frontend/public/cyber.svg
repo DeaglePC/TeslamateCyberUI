@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-label="Silver Cybertruck profile with a red taillight">
+  <defs>
+    <linearGradient id="ct-roof" gradientUnits="userSpaceOnUse" x1="104" y1="684" x2="1160" y2="487">
+      <stop stop-color="#fafbff"/>
+      <stop offset=".13" stop-color="#e2e8f2"/>
+      <stop offset=".21" stop-color="#f6f8fc"/>
+      <stop offset=".27" stop-color="#e1e7f2"/>
+      <stop offset=".43" stop-color="#f8f9fc"/>
+      <stop offset=".64" stop-color="#f2f5fc"/>
+      <stop offset=".85" stop-color="#c9d3e5"/>
+      <stop offset="1" stop-color="#e2e8f5"/>
+    </linearGradient>
+    <linearGradient id="ct-fender" x1=".5" y1="0" x2=".45" y2="1">
+      <stop stop-color="#f9fafd"/>
+      <stop offset=".2" stop-color="#e3e9f3"/>
+      <stop offset=".5" stop-color="#aebbd1"/>
+      <stop offset=".8" stop-color="#c9d4e6"/>
+      <stop offset="1" stop-color="#9eaec7"/>
+    </linearGradient>
+    <linearGradient id="ct-nose" x1=".7" y1="0" x2=".4" y2="1">
+      <stop stop-color="#b3bed1"/>
+      <stop offset=".47" stop-color="#a1aec5"/>
+      <stop offset="1" stop-color="#c4cfe0"/>
+    </linearGradient>
+    <linearGradient id="ct-light" x1="0" y1=".6" x2="1" y2="0">
+      <stop stop-color="#e8072a"/>
+      <stop offset=".56" stop-color="#ff2840"/>
+      <stop offset="1" stop-color="#fa0927"/>
+    </linearGradient>
+  </defs>
+  <rect width="1254" height="1254" fill="#010516"/>
+  <path fill="url(#ct-roof)" d="M65.5 659 148 626 564.5 489.5 1187.5 595V605.5L900 613 708 613.5 975 590 566 506 274 619 405 614 584 612 241 644 161 657.5 66 660Z"/>
+  <path fill="url(#ct-nose)" d="M65.5 659 161 657 136.5 741.5 75 727.5 71 724Z"/>
+  <path fill="url(#ct-fender)" d="M155 794 156 733 214.5 665.5H370.5L426.5 728 430.5 794 404 739 360 692H225.5L179 742ZM830 794 831 733 886.5 665.5H1046.5L1102 733 1102.5 794 1079 741 1035 692H899L854 741Z"/>
+  <path fill="url(#ct-light)" d="M1115 617.5 1187.5 611V628.5L1121.5 624Z"/>
+  <path fill="url(#ct-nose)" d="M1172.5 633H1187.5Q1187.5 695 1175 720Z"/>
+</svg>

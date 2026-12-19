@@ -34,6 +34,10 @@ type CarStatus struct {
 	Since               *time.Time      `json:"since,omitempty"`
 	Healthy             bool            `json:"healthy"`
 	BatteryLevel        int             `json:"batteryLevel"`
+	HasBattery          bool            `json:"hasBattery"`
+	HasRange            bool            `json:"hasRange"`
+	RangeUnit           string          `json:"rangeUnit"`
+	BatteryTime         *time.Time      `json:"batteryTime,omitempty"`
 	UsableBatteryLevel  int             `json:"usableBatteryLevel"`
 	IdealRange          float64         `json:"idealRange"`
 	EstRange            float64         `json:"estRange"`

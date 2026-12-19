@@ -1,7 +1,8 @@
 <p align="center">
-  <img src="./frontend/public/logo.png" alt="TeslaMate CyberUI Logo" width="80">
+  <img src="./frontend/public/logo.png" alt="一程几度应用图标" width="80">
 </p>
-<h1 align="center">TeslaMate CyberUI</h1>
+<h1 align="center">一程几度</h1>
+<p align="center">电车行程、能耗与充电看板</p>
 
 <p align="center"><a href="README_EN.md">English</a> | 简体中文</p>
 
@@ -20,338 +21,380 @@
   </a>
 </p>
 
-<p align="center">一个现代化的 Tesla 数据可视化面板，连接 TeslaMate 数据库，采用赛博朋克风格设计。</p>
+<p align="center">用 TeslaMate 的数据查看车况、回顾行程、核对充电费用。支持 Web、macOS、Android、iPhone、iPad 和 Apple Watch。</p>
 
-> **🌟 在线体验 (Demo)**
->
-> - **前端访问**：[https://tsl.deaglepc.cn/](https://tsl.deaglepc.cn/)
-> - **后端 API**：[https://tsldemo.deaglepc.cn](https://tsldemo.deaglepc.cn) *(自动在前端填充。用于演示的假数据)*
-
-<h3 align="center">🦞 接入 <a href="https://github.com/openclaw/openclaw">OpenClaw</a> 技能</h3>
 <p align="center">
-<table align="center">
-  <tr>
-    <th align="center">🚗 通勤查询</th>
-    <th align="center">� 路况分析</th>
-    <th align="center">🗺️ 行程记录</th>
-  </tr>
-  <tr>
-    <td valign="middle"><img src="./screenshots/openclaw-commute.webp" width="250" /></td>
-    <td valign="middle"><img src="./screenshots/openclaw-traffic.webp" width="250" /></td>
-    <td valign="middle"><img src="./screenshots/openclaw-trip.webp" width="250" /></td>
-  </tr>
-</table>
+  <a href="https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/">在线体验</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="./native/README.md">各平台安装与配置</a> ·
+  <a href="./frontend">Web 前端</a> ·
+  <a href="./native/apple/CyberUI.xcodeproj">Xcode 工程</a>
 </p>
 
-<h3 align="center">UI 展示</h3>
-<p align="center">
-<table align="center">
-  <tr>
-    <th align="center">🏠 主页</th>
-    <th align="center">🛣️ 驾驶记录</th>
-    <th align="center">⚡ 充电记录</th>
-  </tr>
-  <tr>
-    <td valign="top"><img src="./screenshots/home.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/drive-list.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/charge-list.webp" width="250" /></td>
-  </tr>
-  <tr>
-    <th align="center">�️ 驾驶详情</th>
-    <th align="center">⚡ 充电详情</th>
-    <th align="center">⚙️ 设置</th>
-  </tr>
-  <tr>
-    <td valign="top"><img src="./screenshots/drive-detail.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/charge-detail.webp" width="250" /></td>
-    <td valign="top"><img src="./screenshots/setting.webp" width="250" /></td>
-  </tr>
-</table>
-</p>
+![一程几度桌面端车况概览，展示 Model 3 充电进度、位置、七天电量曲线和最近活动](./screenshots/web.webp)
 
-
-## 目录
-
-- [功能特性](#功能特性)
-- [技术栈](#技术栈)
-- [与 TeslaMate 的关系](#与-teslamate-的关系)
-- [快速开始](#快速开始)
-- [配置说明](#配置说明)
-- [开发指南](#开发指南)
-- [AI IDE Skill](#ai-ide-skill)
-- [功能详解](#功能详解)
-- [常见问题](#常见问题)
+[演示站](https://tsl.deaglepc.cn/)使用[模拟数据后端](https://tsldemo.deaglepc.cn)，无需连接自己的车辆。演示模式不保存修改，充电计费设置只读。
 
 ## 功能特性
 
-### 🚗 车辆状态监控
-- **实时状态** - 电池电量、续航里程、车辆位置、当前状态
-- **车型图片** - 自动根据车型和外观颜色显示 Tesla 官方配置器图片
-- **翻转卡片** - 点击查看详细信息（VIN、型号、颜色、软件版本）
-- **位置地图** - 显示车辆当前位置和地址
-- **充电状态** - 实时显示充电电压、功率
+| 页面 | 可以做什么 |
+| --- | --- |
+| 车况 | 查看电量、剩余续航、锁车状态和最近定位。充电时显示功率、已充入电量，以及预计结束时间或已充时长。 |
+| 车辆详情 | 横向拖动车模查看不同角度，点按车模进入详情后可试色或切换车辆。还可查看 VIN、软件版本、里程和车内外温度。 |
+| 电量与活动 | 对照电量曲线和行驶、充电、停放时段。切换 24 小时、7 天或自定义日期，点按曲线查看采样值。 |
+| 驾驶 | 按日期筛选行程，查看路线、速度、电量变化和平均能耗，或将行程详情保存为图片。 |
+| 充电 | 查看单次充电的电量和功率曲线，设置实付金额或按地点估算费用。查看每日明细、充电日历和地点分布。 |
+| 设置 | 管理服务器、地图来源、语言、单位和外观，查看 PostgreSQL 数据库大小。 |
 
-### 📊 数据统计
-- **概览统计** - 总里程、能效统计、温度信息
-- **SOC 历史** - 电池电量变化曲线，支持自定义日期范围
-- **活动时间线** - 可视化显示行驶、充电、在线、离线状态时间线
+<table align="center">
+  <tr>
+    <th>车况首页</th>
+    <th>驾驶记录</th>
+    <th>充电记录</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/home.webp"><img src="./screenshots/home.webp" alt="车况首页" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/drive-list.webp"><img src="./screenshots/drive-list.webp" alt="驾驶记录" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/charge-list.webp"><img src="./screenshots/charge-list.webp" alt="充电记录" width="250" /></a></td>
+  </tr>
+  <tr>
+    <th>设置</th>
+    <th>驾驶详情</th>
+    <th>充电详情</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/setting.webp"><img src="./screenshots/setting.webp" alt="设置" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/drive-detail.webp"><img src="./screenshots/drive-detail.webp" alt="驾驶详情" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/charge-detail.webp"><img src="./screenshots/charge-detail.webp" alt="充电详情" width="250" /></a></td>
+  </tr>
+</table>
 
-### ⚡ 充电管理
-- **充电记录列表** - 所有充电历史，支持筛选和排序
-- **充电详情** - 充电曲线图表（电量、功率）、充电时长、能量统计
-- **费用计算** - 显示充电费用（如 TeslaMate 已配置）
-- **位置信息** - 充电位置地图
+以上为「一程几度」桌面和移动端 Web 截图，使用模拟车况和行程数据。Model 3 由 RBLXSupercars / brandonleong28 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，已调整网格、灯光和材质。详见[素材说明](./frontend/public/vehicle/CREDITS.txt)。地图由 [OpenFreeMap](https://openfreemap.org/) 提供，数据来自 [© OpenMapTiles](https://openmaptiles.org/) 和 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。
 
-### 🛣️ 驾驶记录
-- **驾驶记录列表** - 所有驾驶历史，支持筛选和排序
-- **驾驶详情** - 速度/功率曲线、海拔变化、驾驶时长、能耗统计
-- **胎压监测** - 实时显示四轮胎压数据
-- **温度信息** - 车内外温度记录
-- **轨迹地图** - 支持高德地图和 OpenStreetMap 两种地图源
-- **中国坐标纠偏** - 高德地图自动处理 GCJ-02 坐标偏移
+## 目录
 
-### 🎨 个性化设置
-- **5套主题配色** - 赛博朋克、特斯拉、暗夜、科技蓝、极光
-- **自动主题色** - 从背景图片提取主色调自动生成主题
-- **自定义背景** - 上传、裁剪、更换背景图片
-- **卡片透明度** - 自由调整卡片透明度
-- **多语言** - 支持中文/英文切换
-- **单位切换** - 公制/英制单位切换
-
-### 🔧 系统设置
-- **地图源切换** - 高德地图（中国推荐）/ OpenStreetMap
-- **API 连接配置** - 配置后端地址和 API Key
-- **高德地图 Key** - 配置高德地图 API Key
-- **背景图片管理** - 上传、裁剪、删除背景图片
-
-### 🐳 Docker 一键部署
-- **多阶段构建** - 前后端独立构建，优化镜像体积
-- **环境变量配置** - 所有配置通过环境变量注入，无需修改代码
-- **健康检查** - 内置容器健康检查，确保服务可用
-
-### 🧪 Mock 数据模式
-- **无需数据库** - 无需连接 TeslaMate 即可运行完整 UI
-- **开发调试** - 内置模拟数据，支持前端开发和 UI 预览
-- **在线演示** - 用于 Demo 站点展示
-
-### 📱 PWA（渐进式 Web 应用）支持
-本面板已完整支持 PWA，提供媲美原生 App 的沉浸式体验：
-- **秒开体验** - 支持核心资源的本地离线缓存
-- **桌面/主屏幕安装** - 在桌面系统（Chrome/Edge）或移动端（iOS/Android 主屏幕）可一键“安装到设备”
-- **原生沉浸感** - 隐藏浏览器状态栏与导航条，在 iOS 下呈现全屏无边框的赛博朋克深邃体验
-
-> **💡 最佳实践**：建议不要在浏览器内直接高频使用。请在你的手机浏览器（如 Safari）底部点击“分享” -> “添加到主屏幕”，或在电脑端浏览器的地址栏右侧点击“安装应用”图标，将其以独立 App 的形式运行以获得完美体验。
-
-## 技术栈
-
-### 后端
-- **Go 1.21+** - 后端语言
-- **Gin** - Web 框架
-- **sqlx** - 数据库操作
-- **PostgreSQL** - TeslaMate 数据库（只读）
-
-### 前端
-- **React 18** - UI 框架
-- **TypeScript** - 类型安全
-- **Vite** - 构建工具
-- **Tailwind CSS** - 样式框架
-- **ECharts** - 数据可视化
-- **Zustand** - 状态管理
-
-## 与 TeslaMate 的关系
-
-### 架构说明
-
-```mermaid
-graph TD
-    A[Tesla API] --> B[TeslaMate] --> C[PostgreSQL]
-    C -- 只读访问 --> D[CyberUI 后端]
-    D -- API --> E[CyberUI 前端]
-```
-
-**TeslaMate CyberUI 是一个独立的可视化面板，它：**
-- 🔗 **只读访问** TeslaMate 的 PostgreSQL 数据库
-- 📊 **不修改**任何 TeslaMate 数据
-- 🚀 **独立部署**，不影响 TeslaMate 运行
-- 🔄 **实时读取** TeslaMate 记录的数据
-
-### 为什么需要 CyberUI？
-
-TeslaMate 自带 Grafana 仪表盘，但：
-- Grafana 更偏向数据分析，不够直观
-- CyberUI 提供更现代化的移动端友好界面
-- 独立部署，可作为 TeslaMate 的补充视图
+- [快速开始](#快速开始)
+- [配置说明](#配置说明)
+- [功能详解](#功能详解)
+- [刷新与缓存](#刷新与缓存)
+- [与 TeslaMate 的关系](#与-teslamate-的关系)
+- [技术栈](#技术栈)
+- [开发指南](#开发指南)
+- [AI IDE Skill](#ai-ide-skill)
+- [常见问题](#常见问题)
 
 ## 快速开始
 
-### 前置要求
+已有运行中的 TeslaMate 和 Docker Compose 时，可以将 CyberUI 单独部署到同一台主机或内网中的另一台主机。只想预览界面时，直接使用[本地模拟数据](#本地模拟数据)。
 
-1. **已运行 TeslaMate** - 确保 TeslaMate 正常运行并记录数据
-2. **Docker & Docker Compose** - 推荐使用 Docker 部署
-3. **高德地图 API Key** (可选) - 用于驾驶轨迹地图
+### Docker 部署
 
-### 配置 TeslaMate 数据库访问
+在新目录中克隆项目。已有仓库时，直接在仓库根目录操作，保留原来的 `.env`。
 
-CyberUI 需要访问 TeslaMate 的 PostgreSQL 数据库。你需要确保：
-
-#### 方法一：TeslaMate 使用默认 Docker 网络
-
-如果你的 TeslaMate 使用 Docker 部署，确保数据库端口可访问：
-
-```yaml
-# TeslaMate 的 docker-compose.yml 示例
-services:
-  database:
-    image: postgres:15
-    # 暴露端口或使用外部网络
-    ports:
-      - "5432:5432"  # 可选：暴露给主机访问
+```bash
+git clone https://github.com/DeaglePC/TeslamateCyberUI.git
+cd TeslamateCyberUI
+cp .env.example .env
 ```
 
-#### 方法二：使用同一 Docker 网络
+编辑 `.env`，填入 TeslaMate 的 PostgreSQL 连接信息。`TESLAMATE_DB_HOST` 必须是 **CyberUI 后端容器可以访问的地址**。如果数据库已经在内网可达，可以直接填写主机名或 IP。
 
-将 CyberUI 加入 TeslaMate 的网络：
+```dotenv
+TESLAMATE_DB_HOST=192.168.1.100
+TESLAMATE_DB_PORT=5432
+TESLAMATE_DB_USER=teslamate
+TESLAMATE_DB_PASSWORD=your_password_here
+TESLAMATE_DB_NAME=teslamate
+```
+
+<details>
+<summary>数据库只在 TeslaMate 的 Docker 网络内可用</summary>
+
+让后端同时加入两个网络。保留 `cyberui-internal` 供前端访问后端，把下面的网络配置合并到所用的 Compose 文件中。将 `teslamate_default` 换成实际网络名。
 
 ```yaml
-# CyberUI 的 docker-compose.yml
 services:
   backend:
     networks:
-      - teslamate_default  # TeslaMate 的网络
+      - cyberui-internal
+      - teslamate_default
+
 networks:
   teslamate_default:
     external: true
 ```
 
-#### 方法三：环境变量配置
+如果 TeslaMate 的数据库服务名是 `database`，在 `.env` 中设置 `TESLAMATE_DB_HOST=database`。如果 MQTT 服务名是 `mosquitto`，再设置 `TESLAMATE_MQTT_HOST=mosquitto`。这种方式无需将 PostgreSQL 端口映射到宿主机。
 
-最简单的方式是通过环境变量连接：
+</details>
 
-```bash
-# 创建 .env 文件
-TESLAMATE_DB_HOST=your-teslamate-db-host
-TESLAMATE_DB_PORT=5432
-TESLAMATE_DB_USER=teslamate
-TESLAMATE_DB_PASSWORD=your-password
-TESLAMATE_DB_NAME=teslamate
-```
+首次部署或升级时，选择以下一种方式。
 
-### Docker 部署
+使用 **Docker Hub 发布版** 时，拉取前后端镜像并启动服务。
 
 ```bash
-# 1. 克隆项目
-git clone https://github.com/DeaglePC/TeslamateCyberUI.git
-cd TeslamateCyberUI
-
-# 2. 创建配置文件（根据实际情况修改）
-cp .env.example .env
-# 编辑 .env，填入 TeslaMate 数据库连接信息等配置
-# vi .env
-
-# 3. 启动服务
+docker compose pull
 docker compose up -d
-
-# 4. 查看日志
-docker compose logs -f
-
-# 5. 访问应用
-# http://localhost:8080
+docker compose ps
 ```
 
-### 本地开发 (Mock 数据模式)
-
-如果本地没有 TeslaMate 数据库，可以开启 Mock 数据模式进行前端开发和 UI 预览：
+要运行 **当前分支的代码**，先切换到目标分支，再用[源码构建配置](./docker-compose.build.yml)同时构建前后端。Docker Hub 的 `latest` 随[版本标签](./.github/workflows/docker-publish.yml)发布，可能落后于开发分支。
 
 ```bash
-# 后端
-cd backend
-go mod download
-# 临时启用 Mock 数据环境变量
-export CYBERUI_MOCK_DATA=true
-go run cmd/server/main.go
-
-# 前端 (新终端窗口)
-cd frontend
-npm install
-npm run dev
+docker compose -f docker-compose.build.yml up -d --build
 ```
 
-### 本地开发 (真实数据库模式)
+### 首次连接
 
-```bash
-# 后端
-cd backend
-go mod download
-# 通过 .env / 环境变量 / configs/config.yaml 配置好真实数据库连接
-go run cmd/server/main.go
+1. 在部署主机上打开 [http://localhost:8080](http://localhost:8080)。其他设备请用部署主机的域名或局域网 IP。
+2. 点击 **使用当前站点**，让内置 Nginx 将 `/api/` 请求转发到后端。独立客户端也可以直接填写后端地址，例如 `http://server:8899`，无需附加 `/api/v1`。
+3. 如果配置了 `CYBERUI_API_KEY`，填写服务器 API Key，然后点击 **测试并连接**。验证通过后，客户端在本机保存连接信息。
 
-# 前端 (新终端窗口)
-cd frontend
-npm install
-npm run dev
-```
+手机上的 `localhost` 指手机自身。跨设备访问建议使用 HTTPS。服务器地址和密钥可在 **设置 → 服务器** 中修改或移除。
 
 ## 配置说明
 
-### 环境变量
+以下默认值适用于仓库的 Compose 文件。完整配置见 [docker-compose.yml](./docker-compose.yml) 和 [docker-compose.build.yml](./docker-compose.build.yml)，常用变量见 [.env.example](./.env.example)。
 
-#### 数据库连接（必填）
+### 数据库和服务
 
-| 变量名                  | 说明                 | 默认值      | 必填 |
-| ----------------------- | -------------------- | ----------- | ---- |
-| `TESLAMATE_DB_HOST`     | TeslaMate 数据库地址 | -           | ✅    |
-| `TESLAMATE_DB_PORT`     | 数据库端口           | `5432`      |      |
-| `TESLAMATE_DB_USER`     | 数据库用户名         | -           | ✅    |
-| `TESLAMATE_DB_PASSWORD` | 数据库密码           | -           | ✅    |
-| `TESLAMATE_DB_NAME`     | 数据库名称           | `teslamate` |      |
-| `TESLAMATE_DB_SSLMODE`  | SSL 模式             | `disable`   |      |
+| 变量 | 用途 | 默认值 |
+| --- | --- | --- |
+| `TESLAMATE_DB_HOST` | PostgreSQL 主机 | 必填 |
+| `TESLAMATE_DB_PORT` | 数据库端口 | `5432` |
+| `TESLAMATE_DB_USER` | 数据库用户名 | 必填 |
+| `TESLAMATE_DB_PASSWORD` | 数据库密码 | 必填 |
+| `TESLAMATE_DB_NAME` | 数据库名称 | `teslamate` |
+| `TESLAMATE_DB_SSLMODE` | PostgreSQL SSL 模式 | `disable` |
+| `CYBERUI_PORT` | Web 访问端口 | `8080` |
+| `CYBERUI_API_PORT` | 宿主机上直接访问后端的端口 | `8899` |
+| `CYBERUI_API_KEY` | 服务器密钥，留空关闭认证 | 空 |
+| `CYBERUI_SERVER_MODE` | 运行模式，`debug` 或 `release` | `release` |
+| `CYBERUI_MOCK_DATA` | 启用模拟数据，跳过数据库连接 | `false` |
+| `LOG_LEVEL` | 日志级别，`debug`、`info`、`warn` 或 `error` | `info` |
+| `TZ` | 容器时区 | `Asia/Shanghai` |
+| `UMAMI_WEBSITE_ID` | 可选的 Umami 站点 ID | 空 |
+| `UMAMI_SCRIPT_URL` | Umami 脚本地址，仅在配置站点 ID 后生效 | `https://cloud.umami.is/script.js` |
 
-#### 服务配置
+即使开启模拟模式，两份 Compose 文件仍会校验三个必填的数据库变量。只想在本机体验时，可以[直接运行模拟后端](#本地模拟数据)。
 
-| 变量名                | 说明                                            | 默认值          |
-| --------------------- | ----------------------------------------------- | --------------- |
-| `CYBERUI_PORT`        | 前端网页访问端口                                | `8080`          |
-| `CYBERUI_API_PORT`    | 后端 API 暴露端口（用于调试）                   | `8899`          |
-| `CYBERUI_SERVER_MODE` | 运行模式（`debug` / `release`）                 | `release`       |
-| `LOG_LEVEL`           | 日志级别（`debug` / `info` / `warn` / `error`） | `info`          |
-| `TZ`                  | 时区                                            | `Asia/Shanghai` |
+### MQTT 可选配置
 
-#### API 设置
+接入 TeslaMate 的 MQTT 服务后，后端在返回车况时补充锁车、插枪和哨兵模式状态，充电时还会更新已充入电量和剩余时间。未连上 MQTT 时，仍可查看数据库中的记录。
 
-| 变量名              | 说明                             | 默认值 |
-| ------------------- | -------------------------------- | ------ |
-| `VITE_API_BASE_URL` | 前端默认 API 地址（构建时生效）  | 空     |
-| `CYBERUI_API_KEY`   | API 认证密钥（留空则不启用认证） | 空     |
+| 变量 | 用途 | 默认值 |
+| --- | --- | --- |
+| `TESLAMATE_MQTT_HOST` | MQTT 服务器地址 | `TESLAMATE_DB_HOST` |
+| `TESLAMATE_MQTT_PORT` | MQTT 端口 | `1883` |
+| `TESLAMATE_MQTT_USERNAME` | 用户名 | 空 |
+| `TESLAMATE_MQTT_PASSWORD` | 密码 | 空 |
+| `TESLAMATE_MQTT_CLIENT_ID` | 客户端 ID 前缀 | `teslamate-cyberui-backend` |
 
-> 💡 支持通过 URL 参数传递后端地址和 API Key，例如：
-> `https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/&apikey=xxx`
+### 地图和前端构建
 
+默认使用 OpenStreetMap 数据，无需 Key。优先加载 OpenFreeMap 矢量地图，无法渲染时使用 OpenStreetMap 标准瓦片。地图需要联网。
 
-#### Mock 数据
+使用高德地图时，在[高德开放平台](https://console.amap.com/dev/key/app)创建 **Web 端（JS API）** Key。在 **设置 → 地图服务 → 高德地图 API Key** 中填写，点击 **验证并启用**。应用会处理 GCJ-02 坐标转换。中国大陆以外的地点或高德服务不可用时，使用默认地图。
 
-| 变量名              | 说明                                   | 默认值  |
-| ------------------- | -------------------------------------- | ------- |
-| `CYBERUI_MOCK_DATA` | 启用 Mock 数据模式（`true` / `false`） | `false` |
+| 变量 | 用途 | 默认值 |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | 首次连接时预填的服务器地址 | 空 |
+| `VITE_AMAP_SERVICE_HOST` | 高德 JS API 安全代理的公开地址 | 空 |
 
-### 高德地图配置
+这两个变量在前端构建时生效。使用 Docker 时请通过 `docker-compose.build.yml` 重新构建。高德安全密钥只放在代理服务端。地图偏好和高德 Web Key 会同步至连接同一后端的设备。
 
-1. 访问 [高德开放平台](https://console.amap.com/dev/key/app)
-2. 创建应用，选择「Web端 (JS API)」类型
-3. 获取 Key 后在设置页面填入
+可通过 `?backend=` 指定服务器地址并自动测试连接，例如[连接演示后端](https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/)。客户端也识别 `apikey` 参数。请在连接页输入真实密钥，分享链接时只包含服务器地址。
 
-> ⚠️ **重要**：必须选择「Web端 (JS API)」类型，不能使用「Web服务」类型。
+## 功能详解
+
+### 车辆概览与地图
+
+- **3D 车模**根据 TeslaMate 提供的车型、年款线索、轮毂和车漆匹配本地资源。支持 Model S、3、X、Y、Y L、Cybertruck、Semi 和 Roadster，区分部分新旧款。新版灯光减少深色车漆上的强反光。WebGL 2 不可用时，已识别车型会显示对应车漆的静态渲染图。[车型识别与来源](./doc/vehicle-models.md)
+- **车辆详情**可临时预览其他车漆，关闭详情即恢复原车配色。VIN 默认只显示末五位。多车用户可以在这里切换车辆。
+- **地图卡片**首次加载直接定位到车辆、充电点或整段行程。用 **＋ / −** 缩放，点击定位图标复位，或展开地图查看全貌。桌面端在卡片内按住 `Ctrl` 或 `⌘` 滚动也能缩放。手机上可展开地图后拖动。
+
+<table align="center">
+  <tr>
+    <th>车漆试色</th>
+    <th>围栏与电价</th>
+    <th>充电统计</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/vehicle.webp"><img src="./screenshots/vehicle.webp" alt="车漆试色" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/charge-pricing.webp"><img src="./screenshots/charge-pricing.webp" alt="围栏与电价" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/charge-stats.webp"><img src="./screenshots/charge-stats.webp" alt="充电统计" width="250" /></a></td>
+  </tr>
+</table>
+
+### 驾驶和充电记录
+
+在 **记录** 和 **统计** 之间切换，使用日期筛选器选择近 7 天、近 30 天或自定义时段。宽屏可并排查看列表和详情。点击统计图中有记录的日期或每日明细，可以返回当天的记录。
+
+- **驾驶详情**可以切换速度和电量曲线。沿曲线移动时，地图会标出对应位置。展开 **更多数据和图表**，可查看功率、海拔、速度分布，以及有采样记录的温度和胎压。
+- **充电详情**显示起止时间、充入电量、平均功率及费用。点 **围栏与电价**，可以为已结束的充电填写实付，也可以设置地点名称、20 至 5000 米的围栏半径和每度电单价。
+- **费用优先级**依次为本次实付、TeslaMate 原费用、围栏估算。0 元表示免费。改价会重新估算围栏内缺少费用的历史记录，适用于同一后端的所有车辆。上图按电表用电量 36.27 kWh 和每度 0.90 元计算，估算为 32.64 元。[计费规则及权限](./doc/charge-pricing.md)
+- **充电统计**可以切换充入电量、次数、总时长和费用。若只有部分记录有价格，选择 **已知费用** 可查看计费笔数。展开 **充电日历和地点分布** 查看月历、地图和地点排名。
+
+### 主题与背景
+
+在 **设置 → 显示偏好** 中可以调整语言、单位和文字大小，部分手机还可选择底栏材质。打开 **主题与背景** 可选深色（默认）、浅色、赛博、特斯拉、科技蓝和极光。
+
+- 选择不超过 30 MB 的图片，拖动边角裁剪或点 **适配屏幕**。点 **应用背景** 后保存，后续可以用原图重新裁剪。
+- **从背景自动取色** 会保留当前深浅模式。卡片效果可以实时预览，重置后为 70% 不透明度和 16 px 模糊。
+- **删除背景 → 确认删除** 会同时删除服务器上的背景和原图。连接到同一服务器的设备重新加载后都会恢复纯色背景。
+- iPhone 上的 **在 Apple Watch 显示背景** 会向配对手表发送缩略图。这个选项默认关闭，只保存在当前 iPhone 上。
+
+### 安装为 PWA
+
+使用 HTTPS 或 localhost 打开 Web 版。在 iPhone 上通过 Safari 的 **分享 → 添加到主屏幕** 安装，在桌面 Chrome 或 Edge 中使用地址栏的安装按钮。安装后可从独立窗口进入，移动端底栏会为屏幕底部的安全区域留出空间。
+
+## 刷新与缓存
+
+首页在前台时，各类数据按以下间隔自动请求。切回前台时会重新请求，点击顶部刷新按钮也可以手动更新。
+
+| 首页内容 | 刷新间隔 |
+| --- | --- |
+| 车辆列表、当前车况和概览 | 30 秒 |
+| 最近活动中的行程和充电 | 2 分钟 |
+| 电量曲线和活动时间线 | 3 分钟 |
+
+- **前端**采用先显示缓存、再后台更新的策略（SWR）。记录列表、详情和统计按需加载，通常可在 12 秒内直接复用同一请求的结果，过期后在后台更新。切换页面或筛选条件会取消已无用的请求。
+- **Android、iPhone、iPad 和 macOS** 先显示最近 24 小时内保存的车况摘要和上次同步时间，启动时并行读取车辆列表与所选车辆的状态。即使摘要已经过期，只要本机保留了有效的连接配置，原生界面就能在完整页面加载前显示最新读数。更换车辆、服务器或密钥，或移除连接时会清除旧的启动数据。
+- **网页和 PWA** 在加载前端脚本时就开始请求已配置车辆的数据。新连接可在验证成功的响应中收到首车状态，旧服务器仍支持分步读取。地图和历史图表在车况显示后再加载。
+- **Apple Watch** 启动时可先显示保存的电量和续航，再通过配对的 iPhone 更新。手表不保存服务器密钥。
+- **后端**通过 `singleflight` 合并同时到达的相同查询，并为不同结果设置缓存有效期（TTL）。车辆状态和概览分别缓存 3 秒和 5 秒，返回前再合并可用的 MQTT 读数。保存电价后会清除相关的充电和概览缓存。
+- **SQL 查询**优先按车辆和时间获取最新状态。后端并行读取概览数据，行程和充电列表先分页再关联详情。电量历史会精简连续不变的采样点，保留变化点和区间端点。
+- **网络传输**使用 Gzip 压缩。Nginx 复用后端连接，为带内容哈希的前端资源设置长期缓存，要求浏览器重新验证入口页面和 Service Worker。PWA 可缓存界面资源和访问过的车模，获取最新车况仍需联网。
+
+## 与 TeslaMate 的关系
+
+「一程几度」（Watt a Drive）是 TeslaMate CyberUI 项目的客户端。TeslaMate 负责采集和记录车辆数据。CyberUI 后端只读访问 TeslaMate 的业务表，可以与 Grafana 同时运行。
+
+```mermaid
+graph LR
+    A[Tesla API] --> B[TeslaMate]
+    B --> C[PostgreSQL]
+    C -->|只读车辆记录| D[CyberUI 后端]
+    B -.-> M[MQTT]
+    M -.->|可选| D
+    D -->|HTTP API| E[一程几度 Web 与原生客户端]
+```
+
+后端启动时尝试创建 `ui_settings`，用于保存界面偏好和背景。首次保存围栏或实付时，会在同一数据库创建 `cyberui_charge_fences` 和 `cyberui_charge_costs`。仅浏览充电详情无需创建这两张表。首次保存需要建表和创建序列的权限，后续需要相应的读写及序列使用权限。
+
+## 技术栈
+
+- 后端使用 [Go 1.24+](./backend/go.mod)、Gin、sqlx、PostgreSQL 和可选的 MQTT。
+- 前端使用 [Node.js 22+](./frontend/Dockerfile) 构建，基于 [React 18、TypeScript、Vite、Zustand 和 Tailwind CSS](./frontend/package.json)。Three.js 渲染车模，SVG 和 ECharts 绘制图表，Leaflet、MapLibre GL 和高德 JS API 提供地图。
+- [Nginx](./frontend/nginx.conf) 提供静态文件并代理 API。两份 Compose 配置均包含前后端健康检查。
+
+## 开发指南
+
+### 本地模拟数据
+
+需要 Go 1.24+ 和 Node.js 22+。从仓库根目录打开两个终端。第一个运行后端，模拟模式会跳过 PostgreSQL 和 MQTT。
+
+```bash
+cd backend
+go mod download
+CYBERUI_SERVER_HOST=127.0.0.1 CYBERUI_MOCK_DATA=true go run ./cmd/server
+```
+
+第二个运行前端，Vite 默认将 `/api` 代理到 `http://localhost:8080`。
+
+```bash
+cd frontend
+npm ci
+npm run dev -- --host localhost
+```
+
+打开 [http://localhost:5173](http://localhost:5173)，选择 **使用当前站点 → 测试并连接**。模拟模式读取内置样例，不持久化写入，计费接口返回 `403`。
+
+### 连接真实数据库
+
+在启动后端的终端导出上述 `TESLAMATE_DB_*` 和可选的 `TESLAMATE_MQTT_*` 环境变量，关闭模拟模式，在 `backend` 目录运行 `go run ./cmd/server`。Go 进程直接读取环境变量，不会自动加载根目录的 `.env`。直接运行时，后端端口由 `CYBERUI_SERVER_PORT` 指定，默认 `8080`。
+
+### 构建与测试
+
+在仓库根目录运行以下命令，测试会使用 Chromium 和 WebKit。
+
+```bash
+(cd backend && go test ./...)
+cd frontend
+npm ci
+npm run build
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+Web 产物位于 `frontend/dist`。打包 Android、macOS、iPhone、iPad 或 Apple Watch 客户端前，请阅读[原生客户端构建说明](./native/README.md)。标签打包和各平台签名见[发布指南](./native/RELEASING.md)。
+
+### 项目结构
+
+```text
+TeslamateCyberUI/
+├── backend/
+│   ├── cmd/server/        后端入口和路由
+│   └── internal/          cache, config, handler, logger, middleware, model, mqtt, repository
+├── frontend/
+│   ├── src/dashboard/     车况、记录、图表与缓存
+│   ├── src/vehicle/       车型匹配与 3D 渲染
+│   ├── public/vehicle/    车模、静态渲染图和许可
+│   └── tests/             Playwright 测试
+├── native/                macOS, Android, iOS, iPadOS, watchOS
+├── skill/                 tesla-stats
+├── docker-compose.yml
+└── docker-compose.build.yml
+```
+
+### API 接口
+
+启用认证后，访问 `/api/v1` 下的接口需要在 `X-API-Key` 请求头中提供密钥。`/health` 可直接访问。[完整路由](./backend/cmd/server/main.go)
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/health` | 后端健康检查，无需认证 |
+| GET | `/api/v1/auth/test` | 验证当前连接和密钥 |
+| GET | `/api/v1/cars` | 车辆列表 |
+| GET | `/api/v1/cars/:id/status` | 车况 |
+| GET | `/api/v1/cars/:id/drives` | 驾驶记录 |
+| GET | `/api/v1/cars/:id/drives/stats_summary` | 驾驶统计 |
+| GET | `/api/v1/cars/:id/drives/positions` | 多行程轨迹 |
+| GET | `/api/v1/cars/:id/drives/speed_histogram` | 驾驶速度分布 |
+| GET | `/api/v1/drives/:id` | 驾驶详情 |
+| GET | `/api/v1/drives/:id/positions` | 单次行程轨迹和采样点 |
+| GET | `/api/v1/drives/:id/speed_histogram` | 单次行程速度分布 |
+| GET | `/api/v1/cars/:id/charges` | 充电记录 |
+| GET | `/api/v1/cars/:id/charges/stats_summary` | 充电统计 |
+| GET | `/api/v1/charges/:id` | 充电详情 |
+| GET | `/api/v1/charges/:id/stats` | 充电采样点 |
+| GET, PUT | `/api/v1/charges/:id/pricing` | 读取或保存围栏和实付 |
+| GET | `/api/v1/cars/:id/stats/overview` | 车辆概览 |
+| GET | `/api/v1/cars/:id/stats/soc-history` | 电量历史 |
+| GET | `/api/v1/cars/:id/stats/states-timeline` | 活动时间线 |
+| GET | `/api/v1/cars/:id/stats/efficiency` | 能效 |
+| GET | `/api/v1/cars/:id/stats/battery` | 电池统计 |
+| GET | `/api/v1/stats/database-size` | 数据库大小，单位为字节 |
+| GET, POST, PUT | `/api/v1/settings` | 读取、单项更新或批量更新设置 |
+| GET | `/api/v1/background-image/hash` | 背景图片哈希 |
+| GET, POST, DELETE | `/api/v1/background-image` | 读取、上传或删除背景 |
 
 ## AI IDE Skill
 
-本项目内置了 `tesla-stats` 技能包，可安装到主流 AI IDE 中，让 AI 助手直接查询你的 Tesla 数据。
+仓库包含 [`tesla-stats`](./skill/SKILL.md)，可用于 [OpenClaw](https://github.com/openclaw/openclaw) 和下列 AI 编程工具。脚本需要 Python 3 和 `requests`。可以查询车况、电量历史、行程、充电、电池健康与能效，也可读写界面设置。
 
-### 支持功能
-
-- 🚗 查询车辆实时状态（电量、续航、位置）
-- 📊 获取 SoC 历史、活动时间线
-- ⚡ 查看充电/驾驶记录及详情
-- 🔋 电池健康与效率统计
-- ⚙️ 读写 UI 设置
+<table align="center">
+  <tr>
+    <th>通勤查询</th>
+    <th>路况分析</th>
+    <th>行程记录</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/openclaw-commute.webp"><img src="./screenshots/openclaw-commute.webp" alt="通勤查询" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/openclaw-traffic.webp"><img src="./screenshots/openclaw-traffic.webp" alt="路况分析" width="250" /></a></td>
+    <td valign="top"><a href="./screenshots/openclaw-trip.webp"><img src="./screenshots/openclaw-trip.webp" alt="行程记录" width="250" /></a></td>
+  </tr>
+</table>
 
 ### 支持平台
 
@@ -364,6 +407,8 @@ npm run dev
 | Cursor | `.cursor/skills/` | `~/.cursor/skills/` |
 
 ### 安装方式
+
+从仓库根目录进入 `skill`，按系统和安装范围选择一条命令。
 
 ```bash
 cd skill
@@ -381,127 +426,36 @@ bash install.sh --global all            # 安装到所有平台（全局）
 
 ### 安装后配置
 
-设置环境变量后，即可在 AI IDE 中直接对话查询 Tesla 数据：
+在运行助手的环境中设置 API 地址。服务器启用认证时，再设置 API Key。
 
 ```bash
 export TESLA_STATS_BASE_URL=http://your-server:8080/api/v1
 export TESLA_STATS_API_KEY=your-api-key
 ```
 
-> 💡 **使用示例**：在 AI IDE 中输入 「查看我的 Tesla 当前状态」或 「Show my Tesla's SoC history for last 24 hours」。
-
-## 功能详解
-
-### 首页仪表盘
-
-| 功能     | 说明                                  |
-| -------- | ------------------------------------- |
-| 车辆图片 | 根据车型和颜色自动匹配 Tesla 官方图片 |
-| 电量显示 | 电池图标 + 百分比，低于 20% 变红      |
-| 状态信息 | 当前状态（行驶/充电/在线/离线/休眠）  |
-| 位置地图 | 当前车辆位置，显示地址                |
-| 统计卡片 | 续航、里程、软件版本、温度            |
-| SOC 图表 | 电池电量变化曲线                      |
-| 时间线   | 状态变化时间线可视化                  |
-
-### 充电记录
-
-| 功能     | 说明                   |
-| -------- | ---------------------- |
-| 列表筛选 | 按时间范围筛选充电记录 |
-| 充电详情 | 电量曲线、功率曲线     |
-| 充电统计 | 充电时长、能量、费用   |
-| 位置地图 | 充电位置显示           |
-
-### 驾驶记录
-
-| 功能     | 说明                         |
-| -------- | ---------------------------- |
-| 列表筛选 | 按时间范围筛选驾驶记录       |
-| 驾驶详情 | 速度曲线、功率曲线、海拔变化 |
-| 轨迹地图 | 高德/OpenStreetMap 双地图源  |
-| 驾驶统计 | 距离、时长、平均能耗         |
-
-### 主题系统
-
-| 主题     | 配色风格                 |
-| -------- | ------------------------ |
-| 赛博朋克 | 蓝紫霓虹，默认主题       |
-| 特斯拉   | 红黑配色，致敬官方       |
-| 暗夜     | 深蓝紫色，低调优雅       |
-| 科技蓝   | 清新蓝色科技感           |
-| 极光     | 绿紫渐变，梦幻唯美       |
-| 自动主题 | 从背景图提取颜色自动生成 |
-
-## 开发指南
-
-### 项目结构
-
-```
-TeslamateCyberUI/
-├── backend/                 # Go 后端
-│   ├── cmd/server/         # 应用入口
-│   ├── internal/
-│   │   ├── config/         # 配置管理
-│   │   ├── handler/        # HTTP 处理器
-│   │   ├── model/          # 数据模型
-│   │   └── repository/     # 数据仓储
-│   └── configs/            # 配置文件
-├── frontend/               # React 前端
-│   ├── src/
-│   │   ├── components/     # 组件
-│   │   ├── pages/          # 页面
-│   │   ├── services/       # API 服务
-│   │   ├── store/          # 状态管理
-│   │   └── utils/          # 工具函数
-│   └── public/
-├── docker-compose.yml
-└── README.md
-```
-
-### API 接口
-
-```
-GET /api/v1/cars                    # 车辆列表
-GET /api/v1/cars/:id/status         # 车辆状态
-GET /api/v1/cars/:id/charges        # 充电记录
-GET /api/v1/cars/:id/drives         # 驾驶记录
-GET /api/v1/charges/:id             # 充电详情
-GET /api/v1/charges/:id/stats       # 充电统计
-GET /api/v1/drives/:id              # 驾驶详情
-GET /api/v1/drives/:id/positions    # 驾驶轨迹
-GET /api/v1/cars/:id/stats/overview # 概览统计
-GET /api/v1/cars/:id/stats/soc      # SOC 历史
-GET /api/v1/cars/:id/stats/timeline # 状态时间线
-GET /health                         # 健康检查
-```
-
+可以直接问「过去 24 小时电量变化最大的是哪段行程？」
 
 ## 常见问题
 
-### Q: 无法连接数据库？
+### 无法连接服务器或数据库？
 
-1. 检查数据库地址和端口是否正确
-2. 确认数据库用户有访问权限
-3. 如果使用 Docker，检查网络配置
+先运行 `docker compose ps` 和 `docker compose logs --tail=100 backend`。确认后端容器能解析数据库主机名，数据库端口、凭据和访问权限正确。默认部署可用 `http://localhost:8899/health` 检查后端，`http://localhost:8080/api/v1/auth/test` 检查前端代理及认证。启用认证后，后者需要密钥。
 
-### Q: 高德地图显示错误？
+### 高德地图没有加载？
 
-1. 确认使用的是「Web端 (JS API)」类型的 Key
-2. 检查 Key 是否正确配置
-3. 如果出现 `USERKEY_PLAT_NOMATCH` 错误，说明 Key 类型不对
+检查网络、Web 端 JS API Key、域名设置和安全代理。遇到 `USERKEY_PLAT_NOMATCH` 时，确认使用的是 Web 端 JS API Key。也可以在 **设置 → 地图服务** 切回 OpenStreetMap。
 
-### Q: 数据不刷新？
+### 车况刷新了，为什么位置没有变化？
 
-数据来自 TeslaMate，刷新频率取决于 TeslaMate 的设置。CyberUI 每 30 秒自动刷新一次。
+顶部更新时间是客户端读取车况的时间，地图下方是车辆最后一次定位的时间。车辆休眠或 TeslaMate 暂未写入新位置时，两者会不同。可手动刷新并核对[各项刷新间隔](#刷新与缓存)。
 
-### Q: 可以修改 TeslaMate 数据吗？
+### 围栏与电价无法保存？
 
-不可以。CyberUI 只读取数据，不会修改任何 TeslaMate 数据。
+确认前后端已一起升级，并检查是否开启了模拟模式、数据库账户是否有权写入 CyberUI 配置表。若收到 `409`，请重新加载这笔记录，核对最新价格后再保存。
 
 ## 许可证
 
-MIT License
+项目代码及自制的 Cybertruck 模型采用 [MIT 许可](./frontend/public/vehicle/VEHICLE-MIT.txt)，允许商用和再分发。其他社区模型采用 CC BY 4.0。手表网格和渲染图遵循对应的车模许可。复用时请保留[许可、署名与修改说明](./frontend/public/vehicle/CREDITS.txt)。
 
 ## 致谢
 

@@ -42,39 +42,26 @@ func main() {
 		applog.Info("Mock data is ENABLED. Skipping database connection.")
 	}
 
-	// 初始化 MQTT
-	if !cfg.Server.EnableMock && repo != nil {
-		mqttClient, err := mqtt.NewClient(cfg.MQTT)
-		if err != nil {
-			applog.Errorf("Failed to initialize MQTT client: %v", err)
-		} else {
-			// 在后台获取车辆列表并订阅
-			go func() {
-				defer mqttClient.Disconnect() // 实际上可以按需管理生命周期，此处仅起隔离作用
-
-				// 暂时简单的延时等待 DB 和其它模块准备好 (可选)
-				// time.Sleep(2 * time.Second)
-
-				// 获取所有车辆的 ID 以便订阅对应的 MQTT topic
-				// 必须通过新的 context.Background()，不要用 gin context
-				cars, err := repo.Car.GetAll(context.Background())
-				if err != nil {
-					applog.Errorf("Failed to get cars for MQTT subscription: %v", err)
-					return
-				}
-
-				var carIDs []int16
-				for _, car := range cars {
-					carIDs = append(carIDs, car.ID)
-				}
-
-				if len(carIDs) > 0 {
-					mqttClient.SubscribeCars(carIDs)
-				}
-				// 阻塞保持协程运行，如果不执行 Disconnect，其实客户端内部有自动重连和保持
-				select {}
-			}()
-		}
+	// Live MQTT readings are optional. A slow broker must not hold up the dashboard.
+	if repo != nil {
+		go func() {
+			client, err := mqtt.NewClient(cfg.MQTT)
+			if err != nil {
+				applog.Errorf("Failed to initialize MQTT client: %v", err)
+				return
+			}
+			cars, err := repo.Car.GetAll(context.Background())
+			if err != nil {
+				applog.Errorf("Failed to get cars for MQTT subscription: %v", err)
+				client.Disconnect()
+				return
+			}
+			ids := make([]int16, 0, len(cars))
+			for _, car := range cars {
+				ids = append(ids, car.ID)
+			}
+			client.SubscribeCars(ids)
+		}()
 	}
 
 	// 初始化处理器
@@ -91,6 +78,7 @@ func main() {
 	// 中间件
 	r.Use(gin.Recovery())
 	r.Use(logger.GinLogger())
+	r.Use(middleware.Gzip())
 
 	// CORS配置：如果配置了具体的Origin则使用，否则允许所有
 	corsConfig := cors.Config{
@@ -104,7 +92,14 @@ func main() {
 		corsConfig.AllowAllOrigins = true
 		corsConfig.AllowCredentials = false // AllowAllOrigins和AllowCredentials不能同时为true
 	} else {
-		corsConfig.AllowOrigins = cfg.Server.CORSOrigins
+		for _, origin := range cfg.Server.CORSOrigins {
+			// gin-contrib/cors 1.5 validates AllowOrigins as HTTP(S) only.
+			if origin == "cyberui://app" {
+				corsConfig.AllowOriginFunc = func(candidate string) bool { return candidate == "cyberui://app" }
+			} else {
+				corsConfig.AllowOrigins = append(corsConfig.AllowOrigins, origin)
+			}
+		}
 	}
 	r.Use(cors.New(corsConfig))
 
@@ -124,6 +119,8 @@ func main() {
 		// 充电相关
 		api.GET("/cars/:id/charges", h.GetCharges)
 		api.GET("/charges/:id", h.GetChargeDetail)
+		api.GET("/charges/:id/pricing", h.ChargePricing)
+		api.PUT("/charges/:id/pricing", h.ChargePricing)
 		api.GET("/charges/:id/stats", h.GetChargeStats)
 		api.GET("/cars/:id/charges/stats_summary", h.GetChargeStatsSummary)
 
@@ -137,6 +134,7 @@ func main() {
 		api.GET("/drives/:id/speed_histogram", h.GetDriveSpeedHistogram)
 
 		// 统计相关
+		api.GET("/stats/database-size", h.GetDatabaseSize)
 		api.GET("/cars/:id/stats/overview", h.GetOverviewStats)
 		api.GET("/cars/:id/stats/efficiency", h.GetEfficiencyStats)
 		api.GET("/cars/:id/stats/battery", h.GetBatteryStats)
@@ -154,9 +152,7 @@ func main() {
 		api.POST("/background-image", h.UploadBackgroundImage)
 		api.DELETE("/background-image", h.DeleteBackgroundImage)
 		// 认证测试相关
-		api.GET("/auth/test", func(c *gin.Context) {
-			c.JSON(200, gin.H{"status": "ok", "message": "API key is valid"})
-		})
+		api.GET("/auth/test", h.TestConnection)
 	}
 
 	// 健康检查 (不受认证保护，供外部监控使用)

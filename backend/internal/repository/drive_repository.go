@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"teslamate-cyberui/internal/logger"
@@ -19,30 +20,30 @@ import (
 // model + marketing_name 组合映射
 var teslaEfficiencyMap = map[string]float64{
 	// Model 3
-	"Model 3 Standard Range":   0.131, // 131 Wh/km
+	"Model 3 Standard Range":      0.131, // 131 Wh/km
 	"Model 3 Standard Range Plus": 0.131,
-	"Model 3 SR+":              0.131,
-	"Model 3 RWD":              0.131,
-	"Model 3 Long Range":       0.153, // 153 Wh/km
-	"Model 3 LR":               0.153,
-	"Model 3 Performance":      0.163, // 163 Wh/km
-	"Model 3 P":                0.163,
+	"Model 3 SR+":                 0.131,
+	"Model 3 RWD":                 0.131,
+	"Model 3 Long Range":          0.153, // 153 Wh/km
+	"Model 3 LR":                  0.153,
+	"Model 3 Performance":         0.163, // 163 Wh/km
+	"Model 3 P":                   0.163,
 	// Model Y
-	"Model Y Long Range":       0.153, // 153 Wh/km
-	"Model Y LR":               0.153,
-	"Model Y Performance":      0.181, // 181 Wh/km
-	"Model Y P":                0.181,
-	"Model Y RWD":              0.143, // 143 Wh/km
+	"Model Y Long Range":  0.153, // 153 Wh/km
+	"Model Y LR":          0.153,
+	"Model Y Performance": 0.181, // 181 Wh/km
+	"Model Y P":           0.181,
+	"Model Y RWD":         0.143, // 143 Wh/km
 	// Model S
-	"Model S":                  0.181, // 181 Wh/km
-	"Model S Long Range":       0.181,
-	"Model S Performance":      0.196,
-	"Model S Plaid":            0.196,
+	"Model S":             0.181, // 181 Wh/km
+	"Model S Long Range":  0.181,
+	"Model S Performance": 0.196,
+	"Model S Plaid":       0.196,
 	// Model X
-	"Model X":                  0.203, // 203 Wh/km
-	"Model X Long Range":       0.203,
-	"Model X Performance":      0.217,
-	"Model X Plaid":            0.217,
+	"Model X":             0.203, // 203 Wh/km
+	"Model X Long Range":  0.203,
+	"Model X Performance": 0.217,
+	"Model X Plaid":       0.217,
 }
 
 // defaultEfficiency 默认能效系数 (Model 3/Y 的平均值)
@@ -181,33 +182,40 @@ func (r *driveRepository) GetList(ctx context.Context, carID int16, page, pageSi
 		argIdx++
 	}
 
-	// 获取总数
-	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM drives d %s`, whereClause)
-	var total int
-	if err := r.db.GetContext(ctx, &total, countQuery, args...); err != nil {
-		logger.Errorf("Failed to count drives for car %d: %v", carID, err)
-		return nil, err
-	}
-
-	// 获取列表
 	offset := (page - 1) * pageSize
+	countArgs := append([]interface{}(nil), args...)
+	listArgs := append(append([]interface{}(nil), args...), pageSize, offset)
+
+	// 先在 CTE 内完成过滤与分页，再只对当前页的记录做关联查询，并与 COUNT(*) 并发执行
+	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM drives d %s`, whereClause)
 	query := fmt.Sprintf(`
+		WITH page_drives AS (
+			SELECT
+				d.id, d.car_id, d.start_date, d.end_date, d.duration_min, d.distance,
+				d.start_address_id, d.end_address_id, d.start_geofence_id, d.end_geofence_id,
+				d.start_position_id, d.end_position_id, d.speed_max,
+				d.start_ideal_range_km, d.end_ideal_range_km
+			FROM drives d
+			%s
+			ORDER BY d.start_date DESC
+			LIMIT $%d OFFSET $%d
+		)
 		SELECT
 			d.id,
 			d.start_date,
 			d.end_date,
-			COALESCE(d.duration_min, 0) as duration_min,
-			COALESCE(d.distance, 0) as distance,
-			COALESCE(sa.display_name, sg.name, 'Unknown') as start_location,
-			COALESCE(ea.display_name, eg.name, 'Unknown') as end_location,
-			COALESCE(sp.battery_level, 0) as start_battery_level,
-			COALESCE(ep.battery_level, 0) as end_battery_level,
-			COALESCE(d.speed_max, 0) as speed_max,
+			COALESCE(d.duration_min, 0),
+			COALESCE(d.distance, 0),
+			COALESCE(sa.display_name, sg.name, 'Unknown'),
+			COALESCE(ea.display_name, eg.name, 'Unknown'),
+			COALESCE(sp.battery_level, 0),
+			COALESCE(ep.battery_level, 0),
+			COALESCE(d.speed_max, 0),
 			d.start_ideal_range_km,
 			d.end_ideal_range_km,
-			c.model as car_model,
-			c.marketing_name as car_marketing_name
-		FROM drives d
+			c.model,
+			c.marketing_name
+		FROM page_drives d
 		LEFT JOIN cars c ON c.id = d.car_id
 		LEFT JOIN addresses sa ON d.start_address_id = sa.id
 		LEFT JOIN addresses ea ON d.end_address_id = ea.id
@@ -215,83 +223,100 @@ func (r *driveRepository) GetList(ctx context.Context, carID int16, page, pageSi
 		LEFT JOIN geofences eg ON d.end_geofence_id = eg.id
 		LEFT JOIN positions sp ON d.start_position_id = sp.id
 		LEFT JOIN positions ep ON d.end_position_id = ep.id
-		%s
 		ORDER BY d.start_date DESC
-		LIMIT $%d OFFSET $%d
 	`, whereClause, argIdx, argIdx+1)
 
-	args = append(args, pageSize, offset)
+	var (
+		wg       sync.WaitGroup
+		total    int
+		countErr error
+		items    []model.DriveListItem
+		listErr  error
+	)
 
-	rows, err := r.db.QueryxContext(ctx, query, args...)
-	if err != nil {
-		logger.Errorf("Failed to get drives for car %d: %v", carID, err)
-		return nil, err
-	}
-	defer rows.Close()
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if err := r.db.GetContext(ctx, &total, countQuery, countArgs...); err != nil {
+			logger.Errorf("Failed to count drives for car %d: %v", carID, err)
+			countErr = err
+		}
+	}()
 
-	var items []model.DriveListItem
-	for rows.Next() {
-		var row struct {
-			ID                int64           `db:"id"`
-			StartDate         sql.NullTime    `db:"start_date"`
-			EndDate           sql.NullTime    `db:"end_date"`
-			DurationMin       int             `db:"duration_min"`
-			Distance          float64         `db:"distance"`
-			StartLocation     string          `db:"start_location"`
-			EndLocation       string          `db:"end_location"`
-			StartBatteryLevel int             `db:"start_battery_level"`
-			EndBatteryLevel   int             `db:"end_battery_level"`
-			SpeedMax          int             `db:"speed_max"`
-			StartIdealRangeKm sql.NullFloat64 `db:"start_ideal_range_km"`
-			EndIdealRangeKm   sql.NullFloat64 `db:"end_ideal_range_km"`
-			CarModel          sql.NullString  `db:"car_model"`
-			CarMarketingName  sql.NullString  `db:"car_marketing_name"`
+	go func() {
+		defer wg.Done()
+		rows, err := r.db.QueryContext(ctx, query, listArgs...)
+		if err != nil {
+			logger.Errorf("Failed to get drives for car %d: %v", carID, err)
+			listErr = err
+			return
 		}
+		defer rows.Close()
 
-		if err := rows.StructScan(&row); err != nil {
-			logger.Errorf("Failed to scan drive row: %v", err)
-			continue
-		}
-
-		item := model.DriveListItem{
-			ID:                row.ID,
-			DurationMin:       row.DurationMin,
-			Distance:          row.Distance,
-			StartLocation:     row.StartLocation,
-			EndLocation:       row.EndLocation,
-			StartBatteryLevel: row.StartBatteryLevel,
-			EndBatteryLevel:   row.EndBatteryLevel,
-			SpeedMax:          row.SpeedMax,
-		}
-
-		if row.StartDate.Valid {
-			item.StartDate = row.StartDate.Time
-		}
-		if row.EndDate.Valid {
-			item.EndDate = &row.EndDate.Time
-		}
-
-		// 计算能效 (Wh/km)
-		// 公式: (续航消耗 / 行驶距离) * 车辆能效系数 * 1000
-		// 车辆能效系数单位: kWh/km，乘以1000后转为 Wh/km
-		// 根据车型硬编码能效系数
-		carModel := ""
-		carMarketingName := ""
-		if row.CarModel.Valid {
-			carModel = row.CarModel.String
-		}
-		if row.CarMarketingName.Valid {
-			carMarketingName = row.CarMarketingName.String
-		}
-		carEfficiency := getEfficiencyByModel(carModel, carMarketingName)
-		if row.Distance > 0 && row.StartIdealRangeKm.Valid && row.EndIdealRangeKm.Valid {
-			rangeUsed := row.StartIdealRangeKm.Float64 - row.EndIdealRangeKm.Float64
-			if rangeUsed > 0 {
-				item.Efficiency = rangeUsed / row.Distance * carEfficiency * 1000
+		items = make([]model.DriveListItem, 0, pageSize)
+		for rows.Next() {
+			var (
+				id                int64
+				startDt           sql.NullTime
+				endDt             sql.NullTime
+				durationMin       int
+				distance          float64
+				startLocation     string
+				endLocation       string
+				startBatteryLevel int
+				endBatteryLevel   int
+				speedMax          int
+				startIdealRangeKm sql.NullFloat64
+				endIdealRangeKm   sql.NullFloat64
+				carModel          sql.NullString
+				carMarketingName  sql.NullString
+			)
+			if err := rows.Scan(
+				&id, &startDt, &endDt, &durationMin, &distance,
+				&startLocation, &endLocation, &startBatteryLevel, &endBatteryLevel,
+				&speedMax, &startIdealRangeKm, &endIdealRangeKm,
+				&carModel, &carMarketingName,
+			); err != nil {
+				logger.Errorf("Failed to scan drive row: %v", err)
+				continue
 			}
-		}
 
-		items = append(items, item)
+			item := model.DriveListItem{
+				ID:                id,
+				DurationMin:       durationMin,
+				Distance:          distance,
+				StartLocation:     startLocation,
+				EndLocation:       endLocation,
+				StartBatteryLevel: startBatteryLevel,
+				EndBatteryLevel:   endBatteryLevel,
+				SpeedMax:          speedMax,
+			}
+			if startDt.Valid {
+				item.StartDate = startDt.Time
+			}
+			if endDt.Valid {
+				t := endDt.Time
+				item.EndDate = &t
+			}
+
+			carEfficiency := getEfficiencyByModel(carModel.String, carMarketingName.String)
+			if distance > 0 && startIdealRangeKm.Valid && endIdealRangeKm.Valid {
+				rangeUsed := startIdealRangeKm.Float64 - endIdealRangeKm.Float64
+				if rangeUsed > 0 {
+					item.Efficiency = rangeUsed / distance * carEfficiency * 1000
+				}
+			}
+
+			items = append(items, item)
+		}
+	}()
+
+	wg.Wait()
+	if countErr != nil {
+		return nil, countErr
+	}
+	if listErr != nil {
+		return nil, listErr
 	}
 
 	return &model.ListResponse[model.DriveListItem]{
@@ -439,9 +464,9 @@ func (r *driveRepository) GetPositions(ctx context.Context, driveID int64) ([]mo
 			date,
 			latitude,
 			longitude,
-			COALESCE(speed, 0) as speed,
-			COALESCE(power, 0) as power,
-			COALESCE(battery_level, 0) as battery_level,
+			COALESCE(speed, 0),
+			COALESCE(power, 0),
+			COALESCE(battery_level, 0),
 			elevation,
 			outside_temp,
 			inside_temp,
@@ -454,67 +479,75 @@ func (r *driveRepository) GetPositions(ctx context.Context, driveID int64) ([]mo
 		ORDER BY date ASC
 	`
 
-	rows, err := r.db.QueryxContext(ctx, query, driveID)
+	rows, err := r.db.QueryContext(ctx, query, driveID)
 	if err != nil {
 		logger.Errorf("Failed to get drive positions %d: %v", driveID, err)
 		return nil, err
 	}
 	defer rows.Close()
 
-	var positions []model.DrivePosition
+	positions := make([]model.DrivePosition, 0, 256)
 	for rows.Next() {
-		var row struct {
-			Date           sql.NullTime    `db:"date"`
-			Latitude       float64         `db:"latitude"`
-			Longitude      float64         `db:"longitude"`
-			Speed          int             `db:"speed"`
-			Power          int             `db:"power"`
-			BatteryLevel   int             `db:"battery_level"`
-			Elevation      sql.NullInt64   `db:"elevation"`
-			OutsideTemp    sql.NullFloat64 `db:"outside_temp"`
-			InsideTemp     sql.NullFloat64 `db:"inside_temp"`
-			TpmsPressureFL sql.NullFloat64 `db:"tpms_pressure_fl"`
-			TpmsPressureFR sql.NullFloat64 `db:"tpms_pressure_fr"`
-			TpmsPressureRL sql.NullFloat64 `db:"tpms_pressure_rl"`
-			TpmsPressureRR sql.NullFloat64 `db:"tpms_pressure_rr"`
-		}
+		var (
+			date           sql.NullTime
+			lat, lon       float64
+			speed, power   int
+			batteryLevel   int
+			elevation      sql.NullInt64
+			outsideTemp    sql.NullFloat64
+			insideTemp     sql.NullFloat64
+			tpmsPressureFL sql.NullFloat64
+			tpmsPressureFR sql.NullFloat64
+			tpmsPressureRL sql.NullFloat64
+			tpmsPressureRR sql.NullFloat64
+		)
 
-		if err := rows.StructScan(&row); err != nil {
+		if err := rows.Scan(
+			&date, &lat, &lon, &speed, &power, &batteryLevel,
+			&elevation, &outsideTemp, &insideTemp,
+			&tpmsPressureFL, &tpmsPressureFR, &tpmsPressureRL, &tpmsPressureRR,
+		); err != nil {
 			continue
 		}
 
 		pos := model.DrivePosition{
-			Latitude:     row.Latitude,
-			Longitude:    row.Longitude,
-			Speed:        row.Speed,
-			Power:        row.Power,
-			BatteryLevel: row.BatteryLevel,
+			Latitude:     lat,
+			Longitude:    lon,
+			Speed:        speed,
+			Power:        power,
+			BatteryLevel: batteryLevel,
 		}
 
-		if row.Date.Valid {
-			pos.Date = row.Date.Time
+		if date.Valid {
+			pos.Date = date.Time
 		}
-		if row.Elevation.Valid {
-			elev := int(row.Elevation.Int64)
+		if elevation.Valid {
+			elev := int(elevation.Int64)
 			pos.Elevation = &elev
 		}
-		if row.OutsideTemp.Valid {
-			pos.OutsideTemp = &row.OutsideTemp.Float64
+		if outsideTemp.Valid {
+			v := outsideTemp.Float64
+			pos.OutsideTemp = &v
 		}
-		if row.InsideTemp.Valid {
-			pos.InsideTemp = &row.InsideTemp.Float64
+		if insideTemp.Valid {
+			v := insideTemp.Float64
+			pos.InsideTemp = &v
 		}
-		if row.TpmsPressureFL.Valid {
-			pos.TpmsPressureFL = &row.TpmsPressureFL.Float64
+		if tpmsPressureFL.Valid {
+			v := tpmsPressureFL.Float64
+			pos.TpmsPressureFL = &v
 		}
-		if row.TpmsPressureFR.Valid {
-			pos.TpmsPressureFR = &row.TpmsPressureFR.Float64
+		if tpmsPressureFR.Valid {
+			v := tpmsPressureFR.Float64
+			pos.TpmsPressureFR = &v
 		}
-		if row.TpmsPressureRL.Valid {
-			pos.TpmsPressureRL = &row.TpmsPressureRL.Float64
+		if tpmsPressureRL.Valid {
+			v := tpmsPressureRL.Float64
+			pos.TpmsPressureRL = &v
 		}
-		if row.TpmsPressureRR.Valid {
-			pos.TpmsPressureRR = &row.TpmsPressureRR.Float64
+		if tpmsPressureRR.Valid {
+			v := tpmsPressureRR.Float64
+			pos.TpmsPressureRR = &v
 		}
 
 		positions = append(positions, pos)
@@ -550,7 +583,7 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 		LIMIT 100
 	`, whereClause)
 
-	driveRows, err := r.db.QueryxContext(ctx, driveQuery, args...)
+	driveRows, err := r.db.QueryContext(ctx, driveQuery, args...)
 	if err != nil {
 		logger.Errorf("Failed to get drives for positions: %v", err)
 		return nil, err
@@ -558,8 +591,9 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 	defer driveRows.Close()
 
 	var tracks []model.DriveTrack
-	var driveIDs []int64
-	driveStartDates := make(map[int64]time.Time)
+	driveIDs := make([]int64, 0, 100)
+	driveStartDates := make(map[int64]time.Time, 100)
+	var minStart time.Time
 
 	for driveRows.Next() {
 		var id int64
@@ -570,6 +604,9 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 		driveIDs = append(driveIDs, id)
 		if startDateVal.Valid {
 			driveStartDates[id] = startDateVal.Time
+			if minStart.IsZero() || startDateVal.Time.Before(minStart) {
+				minStart = startDateVal.Time
+			}
 		}
 	}
 
@@ -578,83 +615,103 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 	}
 
 	// 批量获取所有轨迹点，按 drive_id 分组
-	// 对轨迹点进行采样，每个行程最多100个点
-	posQuery := `
-		WITH numbered AS (
+	// 带上 minStart - 1 分钟的下界，触发 positions_date_timestamp_minmax_multi_ops_index (BRIN) 跳过历史块
+	var (
+		posRows *sql.Rows
+		posErr  error
+	)
+	if !minStart.IsZero() {
+		posQuery := `
+			WITH numbered AS (
+				SELECT
+					drive_id,
+					date,
+					latitude,
+					longitude,
+					COALESCE(speed, 0) AS speed,
+					COALESCE(power, 0) AS power,
+					COALESCE(battery_level, 0) AS battery_level,
+					elevation,
+					ROW_NUMBER() OVER (PARTITION BY drive_id ORDER BY date) AS rn,
+					COUNT(*) OVER (PARTITION BY drive_id) AS total
+				FROM positions
+				WHERE drive_id = ANY($1) AND date >= $2
+			)
 			SELECT 
-				drive_id,
-				date,
-				latitude,
-				longitude,
-				COALESCE(speed, 0) as speed,
-				COALESCE(power, 0) as power,
-				COALESCE(battery_level, 0) as battery_level,
-				elevation,
-				ROW_NUMBER() OVER (PARTITION BY drive_id ORDER BY date) as rn,
-				COUNT(*) OVER (PARTITION BY drive_id) as total
-			FROM positions
-			WHERE drive_id = ANY($1)
-		)
-		SELECT 
-			drive_id,
-			date,
-			latitude,
-			longitude,
-			speed,
-			power,
-			battery_level,
-			elevation
-		FROM numbered
-		WHERE rn = 1 OR rn = total OR rn % GREATEST(1, total / 100) = 0
-		ORDER BY drive_id, date
-	`
-
-	posRows, err := r.db.QueryxContext(ctx, posQuery, pq.Array(driveIDs))
-	if err != nil {
-		logger.Errorf("Failed to get batch positions: %v", err)
-		return nil, err
+				drive_id, date, latitude, longitude, speed, power, battery_level, elevation
+			FROM numbered
+			WHERE rn = 1 OR rn = total OR rn % GREATEST(1, total / 100) = 0
+			ORDER BY drive_id, date
+		`
+		posRows, posErr = r.db.QueryContext(ctx, posQuery, pq.Array(driveIDs), minStart.Add(-time.Minute))
+	} else {
+		posQuery := `
+			WITH numbered AS (
+				SELECT
+					drive_id,
+					date,
+					latitude,
+					longitude,
+					COALESCE(speed, 0) AS speed,
+					COALESCE(power, 0) AS power,
+					COALESCE(battery_level, 0) AS battery_level,
+					elevation,
+					ROW_NUMBER() OVER (PARTITION BY drive_id ORDER BY date) AS rn,
+					COUNT(*) OVER (PARTITION BY drive_id) AS total
+				FROM positions
+				WHERE drive_id = ANY($1)
+			)
+			SELECT
+				drive_id, date, latitude, longitude, speed, power, battery_level, elevation
+			FROM numbered
+			WHERE rn = 1 OR rn = total OR rn % GREATEST(1, total / 100) = 0
+			ORDER BY drive_id, date
+		`
+		posRows, posErr = r.db.QueryContext(ctx, posQuery, pq.Array(driveIDs))
+	}
+	if posErr != nil {
+		logger.Errorf("Failed to get batch positions: %v", posErr)
+		return nil, posErr
 	}
 	defer posRows.Close()
 
 	// 按 drive_id 组织轨迹点
-	trackMap := make(map[int64][]model.DrivePosition)
+	trackMap := make(map[int64][]model.DrivePosition, len(driveIDs))
 
 	for posRows.Next() {
-		var row struct {
-			DriveID      int64         `db:"drive_id"`
-			Date         sql.NullTime  `db:"date"`
-			Latitude     float64       `db:"latitude"`
-			Longitude    float64       `db:"longitude"`
-			Speed        int           `db:"speed"`
-			Power        int           `db:"power"`
-			BatteryLevel int           `db:"battery_level"`
-			Elevation    sql.NullInt64 `db:"elevation"`
-		}
+		var (
+			driveID      int64
+			date         sql.NullTime
+			lat, lon     float64
+			speed, power int
+			batteryLevel int
+			elevation    sql.NullInt64
+		)
 
-		if err := posRows.StructScan(&row); err != nil {
+		if err := posRows.Scan(&driveID, &date, &lat, &lon, &speed, &power, &batteryLevel, &elevation); err != nil {
 			continue
 		}
 
 		pos := model.DrivePosition{
-			Latitude:     row.Latitude,
-			Longitude:    row.Longitude,
-			Speed:        row.Speed,
-			Power:        row.Power,
-			BatteryLevel: row.BatteryLevel,
+			Latitude:     lat,
+			Longitude:    lon,
+			Speed:        speed,
+			Power:        power,
+			BatteryLevel: batteryLevel,
 		}
-
-		if row.Date.Valid {
-			pos.Date = row.Date.Time
+		if date.Valid {
+			pos.Date = date.Time
 		}
-		if row.Elevation.Valid {
-			elev := int(row.Elevation.Int64)
+		if elevation.Valid {
+			elev := int(elevation.Int64)
 			pos.Elevation = &elev
 		}
 
-		trackMap[row.DriveID] = append(trackMap[row.DriveID], pos)
+		trackMap[driveID] = append(trackMap[driveID], pos)
 	}
 
 	// 按照原始顺序构建结果
+	tracks = make([]model.DriveTrack, 0, len(trackMap))
 	for _, driveID := range driveIDs {
 		if positions, ok := trackMap[driveID]; ok && len(positions) > 0 {
 			tracks = append(tracks, model.DriveTrack{
@@ -686,95 +743,110 @@ func (r *driveRepository) GetStatsSummary(ctx context.Context, carID int16, star
 		argIdx++
 	}
 
-	// 查询总距离、驾驶次数、最大速度
-	statsQuery := fmt.Sprintf(`
-		SELECT 
-			COALESCE(SUM(distance), 0) as total_distance,
-			COALESCE(MAX(speed_max), 0) as max_speed,
-			COUNT(*) as drive_count
-		FROM drives
-		%s
-	`, whereClause)
+	var (
+		wg              sync.WaitGroup
+		totalDistance   float64
+		maxSpeed        int
+		driveCount      int
+		medianDistance  float64
+		periodDays      int
+		statsErr        error
+		firstRecordDate sql.NullTime
+		modelName       sql.NullString
+		marketingName   sql.NullString
+		carErr          error
+	)
 
-	var totalDistance float64
-	var maxSpeed int
-	var driveCount int
+	// 1. 合并总距离、最大速度、行程数、中位数和日期跨度为单次 drives 扫描
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		aggQuery := fmt.Sprintf(`
+			SELECT
+				COALESCE(SUM(distance), 0),
+				COALESCE(MAX(speed_max), 0),
+				COUNT(*),
+				COALESCE((percentile_cont(0.5) WITHIN GROUP (ORDER BY distance))::float8, 0),
+				GREATEST(COALESCE(EXTRACT(DAY FROM (MAX(start_date) - MIN(start_date)))::int + 1, 1), 1)
+			FROM drives
+			%s
+		`, whereClause)
+		if err := r.db.QueryRowContext(ctx, aggQuery, args...).Scan(
+			&totalDistance, &maxSpeed, &driveCount, &medianDistance, &periodDays,
+		); err != nil {
+			logger.Errorf("Failed to get drive stats summary for car %d: %v", carID, err)
+			statsErr = err
+		}
+	}()
 
-	row := r.db.QueryRowxContext(ctx, statsQuery, args...)
-	if err := row.Scan(&totalDistance, &maxSpeed, &driveCount); err != nil {
-		logger.Errorf("Failed to get drive stats summary for car %d: %v", carID, err)
-		return nil, err
+	// 2. 获取该车辆首次有记录的日期（仅在指定 endDate 时需要）
+	if endDate != nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = r.db.GetContext(ctx, &firstRecordDate, `SELECT MIN(start_date) FROM drives WHERE car_id = $1 AND end_date IS NOT NULL`, carID)
+		}()
 	}
 
-	// 查询中位距离
-	medianQuery := fmt.Sprintf(`
-		SELECT COALESCE((percentile_cont(0.5) WITHIN GROUP (ORDER BY distance))::numeric, 0) as median_distance
-		FROM drives
-		%s
-	`, whereClause)
+	// 3. 车型信息（用于计算每日能耗）
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		carErr = r.db.QueryRowContext(ctx, "SELECT model, marketing_name FROM cars WHERE id=$1", carID).Scan(&modelName, &marketingName)
+	}()
 
-	var medianDistance float64
-	if err := r.db.GetContext(ctx, &medianDistance, medianQuery, args...); err != nil {
-		logger.Errorf("Failed to get median distance for car %d: %v", carID, err)
-		medianDistance = 0
+	wg.Wait()
+	if statsErr != nil {
+		return nil, statsErr
+	}
+	if carErr != nil {
+		return nil, carErr
 	}
 
-	// 获取该车辆首次有记录的日期
-	var firstRecordDate time.Time
-	firstRecordQuery := `SELECT MIN(start_date) FROM drives WHERE car_id = $1 AND end_date IS NOT NULL`
-	if err := r.db.GetContext(ctx, &firstRecordDate, firstRecordQuery, carID); err != nil {
-		logger.Errorf("Failed to get first record date for car %d: %v", carID, err)
-		firstRecordDate = time.Time{}
-	}
-
-	// 计算统计天数 - 参考 Grafana 的计算方式
-	// 实际起始日期 = max(用户选择的开始日期, 首次有数据的日期)
-	// 这样如果用户选择近一年，但实际只有3个月的数据，就按3个月计算
+	// 计算统计天数
 	var daysInPeriod int
 	if endDate != nil {
-		actualStartDate := firstRecordDate
-		if startDate != nil && startDate.After(firstRecordDate) {
+		actualStartDate := firstRecordDate.Time
+		if startDate != nil && startDate.After(actualStartDate) {
 			actualStartDate = *startDate
 		}
-		// 计算实际起始日期到结束日期的天数
 		duration := endDate.Sub(actualStartDate)
 		daysInPeriod = int(duration.Hours()/24) + 1
 		if daysInPeriod < 1 {
 			daysInPeriod = 1
 		}
 	} else {
-		// 如果没有指定结束日期，计算第一条到最后一条记录的天数
-		daysQuery := fmt.Sprintf(`
-			SELECT GREATEST(
-				EXTRACT(DAY FROM (MAX(start_date) - MIN(start_date)))::int + 1,
-				1
-			) as days_in_period
-			FROM drives
-			%s
-		`, whereClause)
-		if err := r.db.GetContext(ctx, &daysInPeriod, daysQuery, args...); err != nil {
+		daysInPeriod = periodDays
+		if daysInPeriod < 1 {
 			daysInPeriod = 1
 		}
 	}
 
-	// 计算平均每日行驶距离
 	avgDailyDistance := 0.0
-	if daysInPeriod > 0 {
-		avgDailyDistance = totalDistance / float64(daysInPeriod)
-	}
-
-	// 计算外推里程 - 参考 Grafana 的计算方式
-	// 月度里程外推 = 总距离 / 实际天数 * (365/12)
-	// 年度里程外推 = 总距离 / 实际天数 * 365
 	extrapolatedMonthlyKm := 0.0
 	extrapolatedAnnualKm := 0.0
 	if daysInPeriod > 0 {
-		dailyAvg := totalDistance / float64(daysInPeriod)
-		extrapolatedMonthlyKm = dailyAvg * (365.0 / 12.0)
-		extrapolatedAnnualKm = dailyAvg * 365.0
+		avgDailyDistance = totalDistance / float64(daysInPeriod)
+		extrapolatedMonthlyKm = avgDailyDistance * (365.0 / 12.0)
+		extrapolatedAnnualKm = avgDailyDistance * 365.0
 	}
 
+	daily := []model.DailyDriveStat{}
+	dailyQuery := fmt.Sprintf(`
+		SELECT to_char(start_date + interval '8 hours', 'YYYY-MM-DD') AS date,
+			COUNT(*) AS count, COALESCE(SUM(distance),0) AS distance,
+			COALESCE(SUM(duration_min),0) AS duration,
+			CASE WHEN BOOL_AND(COALESCE(start_ideal_range_km >= end_ideal_range_km, false))
+				THEN SUM(start_ideal_range_km-end_ideal_range_km) * $%d::float8 / NULLIF(SUM(distance),0)
+			END AS efficiency
+		FROM drives %s GROUP BY 1 ORDER BY 1
+	`, argIdx, whereClause)
+	factor := getEfficiencyByModel(modelName.String, marketingName.String) * 1000
+	if err := r.db.SelectContext(ctx, &daily, dailyQuery, append(args, factor)...); err != nil {
+		return nil, err
+	}
 	return &model.DriveStatsSummary{
+		DailyStats:            daily,
 		TotalDistance:         totalDistance,
 		MedianDistance:        medianDistance,
 		AvgDailyDistance:      avgDailyDistance,
@@ -804,14 +876,14 @@ func (r *driveRepository) GetSpeedHistogram(ctx context.Context, carID int16, st
 		argIdx++
 	}
 
-	// 参考 Grafana 的 SQL 查询
+	// 参考 Grafana 的 SQL 查询；过滤 p.drive_id IS NOT NULL 跳过所有停车记录的大分区排序
 	query := fmt.Sprintf(`
 		WITH drivedata AS (
 			SELECT
 				ROUND(p.speed::numeric / 10, 0) * 10 AS speed_section,
 				EXTRACT(EPOCH FROM (LEAD(p.date) OVER (PARTITION BY p.drive_id ORDER BY p.date) - p.date)) AS seconds_elapsed
 			FROM positions p
-			WHERE p.car_id = $1 %s AND p.ideal_battery_range_km IS NOT NULL
+			WHERE p.car_id = $1 AND p.drive_id IS NOT NULL %s AND p.ideal_battery_range_km IS NOT NULL
 		)
 		SELECT 
 			speed_section AS speed,

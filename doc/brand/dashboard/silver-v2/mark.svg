@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 494 1132 342" role="img" aria-label="Silver fastback with a blue to mint energy curve">
+  <defs>
+    <linearGradient id="body" spreadMethod="reflect" gradientUnits="userSpaceOnUse" x1="579" y1="451" x2="649" y2="712">
+      <stop stop-color="#bac9dd"/>
+      <stop offset=".28" stop-color="#f8faff"/>
+      <stop offset=".58" stop-color="#c4d1e1"/>
+      <stop offset=".82" stop-color="#f9fbff"/>
+      <stop offset="1" stop-color="#c4cedd"/>
+    </linearGradient>
+    <linearGradient id="nose" gradientUnits="userSpaceOnUse" x1="139" y1="649" x2="108" y2="797">
+      <stop stop-color="#d7e2f0" stop-opacity="0"/>
+      <stop offset=".19" stop-color="#f7fbff" stop-opacity=".85"/>
+      <stop offset=".76" stop-color="#9caec5"/>
+      <stop offset="1" stop-color="#d2dce8"/>
+    </linearGradient>
+    <linearGradient id="flow" gradientUnits="userSpaceOnUse" x1="194" x2="1062" y1="0" y2="0">
+      <stop stop-color="#afbed2"/>
+      <stop offset=".105" stop-color="#fff"/>
+      <stop offset=".18" stop-color="#eef5fe"/>
+      <stop offset=".25" stop-color="#0089ff"/>
+      <stop offset=".49" stop-color="#00c9f6"/>
+      <stop offset=".69" stop-color="#1aeddf"/>
+      <stop offset=".758" stop-color="#33facb"/>
+      <stop offset=".816" stop-color="#dbf5f4"/>
+      <stop offset=".89" stop-color="#f9fbff"/>
+      <stop offset="1" stop-color="#a2b4cb"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ff394b"/>
+      <stop offset="1" stop-color="#ec001a"/>
+    </linearGradient>
+    <path id="profile" d="M68 721 C73 697 145 643 345 625 C365 623 522 503 715 503 C890 503 1008 571 1075 599 C1101 609 1154 615 1184 632 C1085 648 1028 626 796 645 C869 631 969 611 999 592 C909 553 823 531 723 531 C583 531 500 584 407 641 Q471 646 548 647 C412 675 294 661 231 682 C179 699 151 743 158 799 C99 797 60 793 68 781 C78 764 64 738 68 721Z"/>
+  </defs>
+  <use href="#profile" fill="url(#body)"/>
+  <use href="#profile" fill="url(#nose)"/>
+  <path fill="url(#tail)" d="M1095 650 Q1135 649 1181 643 L1166 672 Q1122 679 1095 650Z"/>
+  <path fill="#b9c7da" d="M1154 677 L1167 675 Q1170 726 1141 770 Q1159 723 1154 677Z"/>
+  <path fill="url(#flow)" d="M195 812 C179 668 348 652 402 741 C424 777 436 800 479 800 H625 C686 800 673 761 751 761 H796 C845 761 849 729 885 704 C959 655 1079 701 1060 812 C1041 710 927 684 866 757 C849 777 824 788 796 788 H751 C688 788 694 827 625 827 H479 C427 827 415 805 395 770 C343 685 221 707 195 812Z"/>
+</svg>

@@ -1,15 +1,44 @@
 package handler
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
 
+	"teslamate-cyberui/internal/cache"
 	"teslamate-cyberui/internal/logger"
+	"teslamate-cyberui/internal/model"
 	"teslamate-cyberui/internal/mqtt"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 )
+
+// GetDatabaseSize is read on demand, never as part of polling a vehicle.
+func (h *Handler) GetDatabaseSize(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+	c.Header("Cache-Control", "no-store")
+	size, err := h.repo.Stats.GetDatabaseSize(ctx)
+	if err != nil {
+		var pg *pq.Error
+		switch {
+		case errors.As(err, &pg) && pg.Code == "42501":
+			c.JSON(http.StatusForbidden, ErrorResponse(403, "Database size permission denied"))
+		case errors.Is(ctx.Err(), context.DeadlineExceeded), errors.Is(err, context.DeadlineExceeded):
+			c.JSON(http.StatusGatewayTimeout, ErrorResponse(504, "Database size query timed out"))
+		default:
+			c.JSON(http.StatusServiceUnavailable, ErrorResponse(503, "Database size unavailable"))
+		}
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(gin.H{
+		"sizeBytes": size, "measuredAt": time.Now().UTC(),
+	}))
+}
 
 // GetOverviewStats 获取概览统计
 func (h *Handler) GetOverviewStats(c *gin.Context) {
@@ -25,12 +54,21 @@ func (h *Handler) GetOverviewStats(c *gin.Context) {
 	}
 	carID := int16(carID64)
 
-	stats, err := h.repo.Stats.GetOverview(c.Request.Context(), carID)
+	cached, err := cache.GetOrLoad(c.Request.Context(), h.cache, fmt.Sprintf("overview:%d", carID), func(ctx context.Context) (*model.OverviewStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetOverview(ctx, carID)
+		if err != nil || v == nil {
+			return v, 0, err
+		}
+		return v, 5 * time.Second, nil
+	})
 	if err != nil {
 		logger.Errorf("Failed to get overview stats: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get overview stats"))
 		return
 	}
+
+	statsVal := *cached
+	stats := &statsVal
 
 	// 如果正在充电，尝试从 MQTT 缓存中获取最新的补充数据
 	if stats.IsCharging {
@@ -73,7 +111,10 @@ func (h *Handler) GetEfficiencyStats(c *gin.Context) {
 		days = 30
 	}
 
-	stats, err := h.repo.Stats.GetEfficiency(c.Request.Context(), carID, days)
+	stats, err := cache.GetOrLoad(c.Request.Context(), h.cache, fmt.Sprintf("stats:efficiency:%d:%d", carID, days), func(ctx context.Context) (*model.EfficiencyStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetEfficiency(ctx, carID, days)
+		return v, 30 * time.Second, err
+	})
 	if err != nil {
 		logger.Errorf("Failed to get efficiency stats: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get efficiency stats"))
@@ -97,7 +138,10 @@ func (h *Handler) GetBatteryStats(c *gin.Context) {
 	}
 	carID := int16(carID64)
 
-	stats, err := h.repo.Stats.GetBattery(c.Request.Context(), carID)
+	stats, err := cache.GetOrLoad(c.Request.Context(), h.cache, fmt.Sprintf("stats:battery:%d", carID), func(ctx context.Context) (*model.BatteryStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetBattery(ctx, carID)
+		return v, 60 * time.Second, err
+	})
 	if err != nil {
 		logger.Errorf("Failed to get battery stats: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get battery stats"))
@@ -128,7 +172,15 @@ func (h *Handler) GetSocHistory(c *gin.Context) {
 	hours, _ := strconv.Atoi(c.DefaultQuery("hours", "24"))
 	start, end = parseTimeRange(fromStr, toStr, hours)
 
-	data, err := h.repo.Stats.GetSocHistory(c.Request.Context(), carID, start, end)
+	ttl := 15 * time.Second
+	if time.Since(end) > 10*time.Minute {
+		ttl = 5 * time.Minute
+	}
+	key := fmt.Sprintf("stats:soc:%d:%d:%d", carID, start.Truncate(time.Minute).Unix(), end.Truncate(time.Minute).Unix())
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) ([]model.SocDataPoint, time.Duration, error) {
+		v, err := h.repo.Stats.GetSocHistory(ctx, carID, start, end)
+		return v, ttl, err
+	})
 	if err != nil {
 		logger.Errorf("Failed to get SOC history: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get SOC history"))
@@ -159,7 +211,15 @@ func (h *Handler) GetStatesTimeline(c *gin.Context) {
 	hours, _ := strconv.Atoi(c.DefaultQuery("hours", "24"))
 	start, end = parseTimeRange(fromStr, toStr, hours)
 
-	data, err := h.repo.Stats.GetStatesTimeline(c.Request.Context(), carID, start, end)
+	ttl := 15 * time.Second
+	if time.Since(end) > 10*time.Minute {
+		ttl = 5 * time.Minute
+	}
+	key := fmt.Sprintf("stats:timeline:%d:%d:%d", carID, start.Truncate(time.Minute).Unix(), end.Truncate(time.Minute).Unix())
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) ([]model.StateTimelineItem, time.Duration, error) {
+		v, err := h.repo.Stats.GetStatesTimeline(ctx, carID, start, end)
+		return v, ttl, err
+	})
 	if err != nil {
 		logger.Errorf("Failed to get states timeline: %v", err)
 		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get states timeline"))

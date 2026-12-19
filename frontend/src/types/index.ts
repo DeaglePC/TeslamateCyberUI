@@ -41,6 +41,10 @@ export interface CarStatus {
   since?: string;
   healthy: boolean;
   batteryLevel: number;
+  hasBattery?: boolean;
+  hasRange?: boolean;
+  rangeUnit?: 'mi' | 'km';
+  batteryTime?: string;
   usableBatteryLevel: number;
   idealRange: number;
   estRange: number;
@@ -79,6 +83,7 @@ export interface ChargeListItem {
 
 // 充电详情
 export interface ChargeDetail {
+  costSource?: 'session' | 'fence';
   id: number;
   startDate: string;
   endDate?: string;
@@ -100,6 +105,38 @@ export interface ChargeDetail {
   chargeType: 'AC' | 'DC';
 }
 
+export interface ChargeFenceInput {
+  name: string;
+  radius: number;
+  pricePerKwh: number | null;
+}
+
+export interface ChargePricing {
+  revision: string;
+  sourceLocation: string;
+  latitude: number | null;
+  longitude: number | null;
+  originalCost: number | null;
+  billableEnergy: number | null;
+  metered: boolean;
+  sessionCost: number | null;
+  active: boolean;
+  fence: (ChargeFenceInput & {
+    id: number;
+    latitude: number;
+    longitude: number;
+    distanceMeters: number;
+  }) | null;
+}
+
+export interface PricingChange {
+  revision: string;
+  fence?: ChargeFenceInput;
+  removeFence?: boolean;
+  sessionCost?: number;
+  clearSessionCost?: boolean;
+}
+
 // 充电统计数据点
 export interface ChargeDataPoint {
   date: string;
@@ -117,6 +154,8 @@ export interface ChargeStats {
 }
 
 export interface DailyChargeStat {
+  duration?: number;
+  pricedCount?: number;
   date: string;
   energyAdded: number;
   cost: number;
@@ -209,6 +248,7 @@ export interface DriveTrack {
 
 // 驾驶统计摘要
 export interface DriveStatsSummary {
+  dailyStats?: { date: string; count: number; distance: number; duration: number; efficiency?: number }[];
   totalDistance: number;           // 记录距离 (km)
   medianDistance: number;          // 中位距离 (km)
   avgDailyDistance: number;        // 平均每日行驶距离 (km)
@@ -295,5 +335,11 @@ export interface SocDataPoint {
 export interface StateTimelineItem {
   time: string;
   state: number; // 0=online, 1=driving, 2=charging, 3=offline, 4=asleep, 5=online, 6=updating
+}
+
+export interface DatabaseSize {
+  sizeBytes: number;
+  measuredAt: string;
+  mock?: boolean;
 }
 

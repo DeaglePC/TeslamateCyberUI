@@ -65,6 +65,7 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_API_BASE_URL=${VITE_API_BASE_URL:-}
+        - VITE_AMAP_SERVICE_HOST=${VITE_AMAP_SERVICE_HOST:-}
     image: teslamate-cyberui:latest
     container_name: teslamate-cyberui
     restart: unless-stopped
