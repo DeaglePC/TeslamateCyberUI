@@ -46,7 +46,10 @@ struct Glance: Codable {
     }
     var vehicleColor: String { paintHex ?? paint ?? (vehicleKey == "cybertruck" ? "#adafac" : "#8c9399") }
 
-    var english: Bool { language == "en" }
+    var english: Bool {
+        if let language { return language == "en" }
+        return Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
+    }
     func label(_ zh:String,_ en:String) -> String { english ? en : zh }
     var updated: Date? { at.map { Date(timeIntervalSince1970:$0 / 1000) } }
     var eta: Date? {

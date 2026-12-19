@@ -118,7 +118,7 @@ function PricingForm({
           'This record changed. Reload to check the new price.'
         )
       : failure === 403
-        ? copy('服务器没有保存 CyberUI 配置的权限。', 'The server cannot write CyberUI settings.')
+        ? copy('服务器没有保存电价设置的权限。', 'The server cannot save pricing settings.')
         : failure === 400
           ? copy('请检查围栏范围和金额。', 'Check the radius and amounts.')
           : copy(
@@ -335,8 +335,8 @@ function PricingForm({
       <div className="pricing-save">
         <small>
           {copy(
-            '设置保存在 CyberUI，TeslaMate 原始记录保持不变。',
-            'Saved in CyberUI. TeslaMate records stay unchanged.'
+            '电价设置单独保存，TeslaMate 原始记录保持不变。',
+            'Pricing is saved separately. TeslaMate records stay unchanged.'
           )}
         </small>
         <button

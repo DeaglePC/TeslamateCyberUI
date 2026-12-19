@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="194 206 856 856" fill="none">
+  <title>OdoArc</title>
+  <defs>
+    <linearGradient id="arc" x1="276" y1="751" x2="716" y2="157" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#087bff"/>
+      <stop offset=".28" stop-color="#47c8ff"/>
+      <stop offset=".56" stop-color="#adf9ff"/>
+      <stop offset=".78" stop-color="#54d7ff"/>
+      <stop offset="1" stop-color="#139bff"/>
+    </linearGradient>
+    <linearGradient id="bend" x1="410" y1="801" x2="930" y2="1035" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0030b9"/>
+      <stop offset=".28" stop-color="#0373ff"/>
+      <stop offset=".54" stop-color="#1b9bff"/>
+      <stop offset=".84" stop-color="#005aff"/>
+      <stop offset="1" stop-color="#0043ea"/>
+    </linearGradient>
+    <linearGradient id="tip" x1="924" y1="942" x2="1014" y2="502" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0088ff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#36c9ff"/>
+    </linearGradient>
+    <radialGradient id="fold" cx="373" cy="826" r="157" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#001051" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#001051" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="road" x1="298" y1="882" x2="828" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0c9eff"/>
+      <stop offset=".23" stop-color="#a5f8ff"/>
+      <stop offset=".61" stop-color="#4acaff"/>
+      <stop offset="1" stop-color="#36baff"/>
+    </linearGradient>
+    <linearGradient id="point" x1="920" y1="394" x2="981" y2="469" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#90ffce"/>
+      <stop offset="1" stop-color="#2bf3ae"/>
+    </linearGradient>
+    <path id="lower" d="M263 818C291 872 330 922 380 961C449 1015 534 1046 626 1046C845 1046 1026 867 1026 651C1026 594 1013 541 987 494C987 695 830 892 640 892C555 892 481 853 421 784L375 753Z"/>
+  </defs>
+  <path fill="url(#arc)" d="M919 360C845 270 742 222 626 222C401 222 218 405 218 632C218 699 235 764 263 818L340 778L359 698C352 673 348 648 348 622C348 463 480 334 643 334C726 334 802 365 859 424Q882 384 919 360Z"/>
+  <use xlink:href="#lower" fill="url(#bend)"/>
+  <use xlink:href="#lower" fill="url(#tip)"/>
+  <use xlink:href="#lower" fill="url(#fold)"/>
+  <path fill="url(#road)" d="M263 818C246 701 423 658 605 622C750 593 876 560 943 495C842 624 573 679 427 791C366 838 324 905 380 961C330 922 291 872 263 818Z"/>
+  <circle cx="953" cy="432" r="43" fill="url(#point)"/>
+</svg>

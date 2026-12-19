@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" role="img" aria-label="Red electric car with a segmented charge gauge">
+  <defs>
+    <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ff4b51"/>
+      <stop offset=".6" stop-color="#ef1629"/>
+      <stop offset="1" stop-color="#a00314"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#344253"/>
+      <stop offset="1" stop-color="#080c14"/>
+    </linearGradient>
+    <rect id="cell" width="8" height="9" rx="1.55"/>
+  </defs>
+  <path fill="url(#paint)" d="M22 67 34 44Q38 35 47 34Q80 29 113 34Q122 35 126 44L138 67Q148 70 153 79L151 114Q152 125 142 126Q80 130 18 126Q8 125 9 114L7 79Q12 70 22 67Z"/>
+  <path fill="url(#glass)" d="M30 66 41 45Q43 41 49 40Q80 36 111 40Q117 41 119 45L130 66Z"/>
+  <path fill="#ff4251" d="M25 66 10 63Q8 62 11 59Q14 57 20 57L22 62H26ZM135 66 150 63Q152 62 149 59Q146 57 140 57L138 62H134Z"/>
+  <path fill="#ff5762" d="M23 68Q80 63 137 68L126 70Q80 67 34 70Z"/>
+  <path fill="#0b111a" d="M7 79 40 89 49 95H111L120 89 153 79Q157 87 155 104L153 116Q152 122 146 124L133 120H27L14 124Q8 122 7 116L5 104Q3 87 7 79Z"/>
+  <path fill="#f2fbff" d="M11 84 18 87 22 91 40 94 45 98 23 97Q16 97 14 92ZM149 84 142 87 138 91 120 94 115 98 137 97Q144 97 146 92Z"/>
+  <g transform="translate(38.5 102) skewX(-12)" fill="#45f3ac">
+    <use href="#cell"/>
+    <use href="#cell" x="11"/>
+    <use href="#cell" x="22"/>
+    <use href="#cell" x="33"/>
+    <use href="#cell" x="44"/>
+    <use href="#cell" x="55"/>
+    <use href="#cell" x="66" fill="#414d59"/>
+    <use href="#cell" x="77" fill="#414d59"/>
+  </g>
+</svg>

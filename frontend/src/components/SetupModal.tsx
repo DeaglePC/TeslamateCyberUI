@@ -1,3 +1,4 @@
+import { verifiedFleet } from '@/services/launch';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, BookOpen, Link2, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { useSettingsStore } from '@/store/settings';
@@ -66,7 +67,7 @@ export function SecretField({
 }
 
 export function ServerForm({ initial, onComplete, editing = false }: ServerFormProps) {
-  const { baseUrl, apiKey, configureServer } = useSettingsStore();
+  const { baseUrl, apiKey, configureServer, language } = useSettingsStore();
   const copy = useCopy();
   const [address, setAddress] = useState(
     initial?.address ?? (editing ? baseUrl : import.meta.env.VITE_API_BASE_URL || '')
@@ -99,8 +100,8 @@ export function ServerForm({ initial, onComplete, editing = false }: ServerFormP
       'Connection failed. Check the network, server address and certificate.'
     ),
     wrongServer: copy(
-      '该地址未返回 CyberUI 认证结果，请检查后端地址。',
-      'Expected a CyberUI API response. Check the backend URL.'
+      '该地址未返回预期的认证结果，请检查后端地址。',
+      'The server returned an unexpected response. Check the backend URL.'
     ),
   };
   async function submit(event: FormEvent) {
@@ -111,19 +112,20 @@ export function ServerForm({ initial, onComplete, editing = false }: ServerFormP
     setProblem(undefined);
     setBusy(true);
     const key = retained ? apiKey : secret.trim();
-    const failure = await testConnection(address, key, controller.signal);
+    const result = await testConnection(address, key, controller.signal);
     if (controller.signal.aborted) return;
     setBusy(false);
-    if (failure) {
-      if (failure === 'auth') {
+    if (typeof result === 'string') {
+      if (result === 'auth') {
         setRequiredAt(url);
         setKeep(false);
       }
-      setProblem(failure);
+      setProblem(result);
       return;
     }
-    if (url !== baseUrl) notifyWatch({ connected: false });
+    if (url !== baseUrl) notifyWatch({ connected: false, language });
     configureServer(url, key);
+    if (result.cars) verifiedFleet(url, key, result.cars);
     onComplete();
   }
   if (confirm)
@@ -139,7 +141,6 @@ export function ServerForm({ initial, onComplete, editing = false }: ServerFormP
         <button
           className="action danger"
           onClick={() => {
-            notifyWatch({ connected: false });
             configureServer('', '');
             onComplete();
           }}
@@ -198,7 +199,7 @@ export function ServerForm({ initial, onComplete, editing = false }: ServerFormP
           {problem && id === 'serverURL' ? (
             <span role="alert">{messages[problem]}</span>
           ) : (
-            copy('填写 CyberUI 后端地址，无需加 /api/v1。', 'Enter the CyberUI backend URL without /api/v1.')
+            copy('填写后端地址，无需加 /api/v1。', 'Enter the backend URL without /api/v1.')
           )}
         </div>
       </div>

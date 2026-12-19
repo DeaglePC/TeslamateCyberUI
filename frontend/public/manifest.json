@@ -1,7 +1,8 @@
 {
-    "name": "TeslaMate CyberUI",
-    "short_name": "TeslaMate",
-    "description": "Vehicle status, drives and charging history for TeslaMate",
+    "name": "一程几度",
+    "short_name": "一程几度",
+    "lang": "zh-CN",
+    "description": "电车行程、能耗与充电看板",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#111213",
@@ -19,7 +20,7 @@
             "purpose": "any"
         },
         {
-            "src": "/cyber-512.png",
+            "src": "/maskable-icon-512x512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
@@ -30,49 +31,49 @@
             "src": "/screenshot-web.webp",
             "sizes": "2880x1860",
             "type": "image/webp",
-            "label": "CyberUI Dashboard",
+            "label": "车辆概览",
             "form_factor": "wide"
         },
         {
             "src": "/screenshot-home.webp",
             "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Home Dashboard",
+            "label": "车况首页",
             "form_factor": "narrow"
         },
         {
             "src": "/screenshot-setting.webp",
             "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Settings",
+            "label": "设置",
             "form_factor": "narrow"
         },
         {
             "src": "/screenshot-charge-list.webp",
             "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Charge List",
+            "label": "充电记录",
             "form_factor": "narrow"
         },
         {
             "src": "/screenshot-charge-detail.webp",
             "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Charge Detail",
+            "label": "充电详情",
             "form_factor": "narrow"
         },
         {
             "src": "/screenshot-drive-list.webp",
             "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Drive List",
+            "label": "驾驶记录",
             "form_factor": "narrow"
         },
         {
             "src": "/screenshot-drive-detail.webp",
             "sizes": "804x1748",
             "type": "image/webp",
-            "label": "Drive Detail",
+            "label": "驾驶详情",
             "form_factor": "narrow"
         }
     ]

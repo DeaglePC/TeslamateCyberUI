@@ -12,17 +12,34 @@ jar="$sdk/platforms/android-36/android.jar"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 dir=native/android
+case "${1:-}" in
+  "") ;;
+  --unsigned) ;;
+  *) echo "Usage: $0 [--unsigned]" >&2; exit 2 ;;
+esac
 mkdir -p "$dir/build" "$work/classes" "$work/assets/Web"
 cp -R frontend/build/native/. "$work/assets/Web/"
-sed 's|<head>|<head><script>window.cyberNative="android"</script>|' frontend/build/native/index.html > "$work/assets/Web/index.html"
+sed 's|<head>|<head><script>window.cyberNative="android";window.cyberLaunch=true</script>|' frontend/build/native/index.html > "$work/assets/Web/index.html"
 "$tools/aapt2" compile --dir "$dir/res" -o "$work/resources.zip"
-"$tools/aapt2" link --manifest "$dir/AndroidManifest.xml" -I "$jar" --auto-add-overlay \
+manifest="$dir/AndroidManifest.xml"
+if [ -n "${RELEASE_VERSION:-}" ]; then
+  : "${BUILD_NUMBER:?Missing build number}"
+  sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$BUILD_NUMBER\"/" \
+      -e "s/android:versionName=\"[0-9.]*\"/android:versionName=\"$RELEASE_VERSION\"/" \
+      "$manifest" > "$work/AndroidManifest.xml"
+  manifest="$work/AndroidManifest.xml"
+fi
+"$tools/aapt2" link --manifest "$manifest" -I "$jar" --auto-add-overlay \
   -A "$work/assets" -0 glb -0 webp -o "$work/base.apk" "$work/resources.zip"
-javac --release 11 -encoding UTF-8 -classpath "$jar" -d "$work/classes" "$dir/src/com/teslamate/cyberui/Dashboard.java"
+javac --release 11 -encoding UTF-8 -classpath "$jar" -d "$work/classes" "$dir/src/com/teslamate/cyberui/"*.java
 jar cf "$work/app.jar" -C "$work/classes" .
 "$tools/d8" --min-api 28 --lib "$jar" --output "$work" "$work/app.jar"
 (cd "$work"; zip -q -0 base.apk classes.dex)
 "$tools/zipalign" -f -p 4 "$work/base.apk" "$work/aligned.apk"
+if [ "${1:-}" = --unsigned ]; then
+  cp "$work/aligned.apk" "$dir/build/CyberUI-unsigned.apk"
+  exit 0
+fi
 key="$dir/build/debug.keystore"
 if [ ! -f "$key" ]; then
   keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey \

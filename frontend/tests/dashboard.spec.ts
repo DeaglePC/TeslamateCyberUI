@@ -148,6 +148,7 @@ async function install(page: Page, webGL = false, fleet?: Partial<Car>[]) {
     if (path.endsWith('/status'))
       return reply({
         ...data,
+        carId: Number(path.split('/')[1]),
         batteryLevel: path.startsWith('cars/1/') ? 72 : 16,
         idealRange: 360,
         locked: true,
@@ -186,6 +187,27 @@ test.afterEach(async ({ page }) => {
   expect(errors.get(page) || []).toEqual([]);
 });
 
+test('the app name and install metadata follow the selected language', async ({ page }) => {
+  await install(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  const checkName = async (name: string, lang: string) => {
+    await expect(page.locator('.welcome-brand .brand')).toHaveText(name);
+    await expect(page).toHaveTitle(name);
+    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', name);
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    const manifest = await page.request.get(href!);
+    expect(await manifest.json()).toMatchObject({ name, short_name: name, lang, start_url: '/' });
+  };
+  await checkName('一程几度', 'zh-CN');
+  await page.getByRole('button', { name: 'EN', exact: true }).tap();
+  await checkName('Watt a Drive', 'en');
+  await page.reload();
+  await checkName('Watt a Drive', 'en');
+  await page.getByRole('button', { name: '中文' }).tap();
+  await checkName('一程几度', 'zh-CN');
+});
+
 test('onboarding, authentication, editing and removing connections', async ({ page }) => {
   const { calls } = await install(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -220,6 +242,7 @@ test('onboarding, authentication, editing and removing connections', async ({ pa
   await page.getByRole('button', { name: '移除服务器' }).tap();
   await page.getByRole('button', { name: '确认移除' }).tap();
   await expect(page.locator('#serverURL')).toHaveValue('');
+  await expect(page).toHaveTitle('一程几度');
   await page.reload();
   await expect(page.locator('.onboarding')).toBeVisible();
 });
@@ -785,6 +808,73 @@ test('native tabs and watch payloads use the same selected car without secrets',
   expect(writes).toHaveLength(0);
 });
 
+test('Apple launch preview only keeps display data and clears across cars and connections', async ({ page }) => {
+  await checkLaunchPreview(page, false);
+});
+
+test('Android launch preview handles a late message port and clears across cars and connections', async ({ page }) => {
+  await checkLaunchPreview(page, true);
+});
+
+async function checkLaunchPreview(page: Page, android: boolean) {
+  await page.addInitScript((android) => {
+    const w = window as any;
+    w.previews = [];
+    if (android) {
+      w.cyberNative = 'android';
+      return;
+    }
+    w.webkit = {
+      messageHandlers: {
+        dashboardPreview: { postMessage: (payload: unknown) => w.previews.push(payload) },
+      },
+    };
+  }, android);
+  const events = () => page.evaluate(() => (window as any).previews);
+  const last = async () => (await events()).at(-1);
+  const { state } = await open(page);
+  if (android) {
+    await page.evaluate(() => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => (window as any).previews.push(JSON.parse(event.data));
+      window.dispatchEvent(new MessageEvent('message', {
+        data: 'dashboardPreview', ports: [channel.port2],
+      }));
+    });
+  }
+  await expect.poll(last).toMatchObject({
+    action: 'save', battery: 72, range: '360', metric: true, name: 'Model 3',
+  });
+  const first = await last();
+  expect(first.at).toBeGreaterThan(0);
+  expect(Object.keys(first).sort()).toEqual([
+    'action', 'at', 'battery', 'body', 'cabin', 'count', 'english', 'group', 'light',
+    'metric', 'name', 'odometer', 'outside', 'range', 'row',
+  ]);
+
+  await page.getByRole('button', { name: '车辆详情', exact: true }).tap();
+  const before = (await events()).length;
+  await page.locator('.vehicle-sheet select').selectOption('2');
+  await page.getByLabel('关闭', { exact: true }).tap();
+  await expect.poll(last).toMatchObject({ action: 'save', battery: 16, name: 'Second' });
+  const changed = (await events()).slice(before);
+  expect(changed[0]).toEqual({ action: 'clear' });
+  expect(changed.some((x: any) => x.battery === 72)).toBe(false);
+
+  state.disconnected = true;
+  await page.getByRole('button', { name: '刷新车况' }).tap();
+  await expect.poll(last).toEqual({ action: 'unavailable' });
+  state.disconnected = false;
+  await page.getByText('重试').first().tap();
+  await expect.poll(last).toMatchObject({ action: 'save', battery: 16 });
+  await nav(page, '设置');
+  await page.getByText('服务器地址', { exact: true }).tap();
+  await page.getByRole('button', { name: '移除服务器' }).tap();
+  await page.getByRole('button', { name: '确认移除' }).tap();
+  await expect.poll(last).toEqual({ action: 'clear' });
+  expect(JSON.stringify(await events())).not.toMatch(/MOCKVIN|server\.example|local-testing-only|apiKey|amapKey/);
+}
+
 test('iPhone sends a bounded crop to the Watch only by opt-in and clears it on removal', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as any;
@@ -886,6 +976,8 @@ test('touch navigation, large type, dark and light layouts, and compact widths',
   await page.getByText('较大', { exact: true }).tap();
   await page.getByText('English', { exact: true }).tap();
   await expect(page.getByText('Database size', { exact: true })).toBeVisible();
+  await expect(page.locator('.sidebar .brand')).toHaveText('Watt a Drive');
+  await expect(page).toHaveTitle('Settings · Watt a Drive');
   for (const [width, height] of [
     [1300, 800],
     [820, 1180],
@@ -906,6 +998,168 @@ test('touch navigation, large type, dark and light layouts, and compact widths',
   await check('320, English, enlarged, details');
 });
 
+async function savedConnection(page: Page, selectedCarId: number) {
+  await page.addInitScript(([baseUrl, apiKey, selectedCarId]) => {
+    localStorage.setItem('cyberui-settings', JSON.stringify({
+      state: { baseUrl, apiKey, selectedCarId, language: 'zh' }, version: 0,
+    }));
+  }, [api, key, selectedCarId]);
+}
+
+test('a verified connection can supply the first reading without another vehicle request', async ({ page }) => {
+  const { calls } = await install(page);
+  const car = JSON.parse(readFileSync(resolve(base, 'api_v1_cars.json'), 'utf8')).data[0];
+  const status = JSON.parse(readFileSync(resolve(base, 'api_v1_cars_id_status.json'), 'utf8')).data;
+  await page.route('**/api/v1/auth/test?includeStatus=first', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    expect(route.request().headers()['x-api-key']).toBe(key);
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { status: 'ok', cars: [{ ...car, initialStatus: { ...status, batteryLevel: 47 } }] },
+    });
+  });
+  await page.goto('/?backend=' + encodeURIComponent(api) + '&apikey=' + key);
+  await expect(page.locator('.hero .soc')).toHaveText('47%');
+  expect(calls.filter((c) => c.path === 'cars' || c.path.endsWith('/status'))).toEqual([]);
+  await page.getByRole('button', { name: '刷新车况' }).tap();
+  await expect(page.locator('.hero .soc')).toHaveText('72%');
+});
+
+for (const platform of ['android', 'ios', 'ipad', 'mac']) {
+  test(platform + ' consumes a matching native launch once, then refreshes normally', async ({ page }) => {
+    const { calls } = await install(page);
+    await savedConnection(page, 1);
+    const cars = JSON.parse(readFileSync(resolve(base, 'api_v1_cars.json'), 'utf8')).data;
+    const status = JSON.parse(readFileSync(resolve(base, 'api_v1_cars_id_status.json'), 'utf8')).data;
+    await page.addInitScript(({ platform, cars, status }) => {
+      const w = window as any;
+      w.cyberNative = platform;
+      w.launchActions = [];
+      const handle = (request: any) => {
+        w.launchActions.push(request.action);
+        if (request.action === 'take' && request.selectedCarId === 1)
+          return { cars, status: { ...status, batteryLevel: 67 } };
+        return null;
+      };
+      if (platform === 'android') {
+        w.cyberLaunch = true;
+        addEventListener('load', () => setTimeout(() => {
+          const pipe = new MessageChannel();
+          pipe.port1.onmessage = ({ data }) => {
+            const result = handle(JSON.parse(data));
+            if (result) pipe.port1.postMessage(JSON.stringify(result));
+          };
+          window.dispatchEvent(new MessageEvent('message', { data: 'dashboardPreview', ports: [pipe.port2] }));
+        }, 50));
+      } else {
+        w.webkit = { messageHandlers: {
+          launchFleet: { postMessage: async (request: unknown) => handle(request) },
+          dashboardPreview: { postMessage: handle },
+        } };
+      }
+    }, { platform, cars, status });
+    await page.goto('/');
+    await expect(page.locator('.hero .soc')).toHaveText('67%');
+    await expect.poll(() => page.evaluate(() => (window as any).launchActions)).toContain('remember');
+    expect(calls.filter((c) => c.path === 'cars' || c.path.endsWith('/status'))).toEqual([]);
+    await page.getByRole('button', { name: '刷新车况' }).tap();
+    await expect(page.locator('.hero .soc')).toHaveText('72%');
+    expect(calls.filter((c) => c.path.endsWith('/status'))).toHaveLength(1);
+  });
+}
+
+test('a mismatched native vehicle is discarded with its fleet', async ({ page }) => {
+  const { calls } = await install(page);
+  await savedConnection(page, 1);
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.cyberNative = 'ios';
+    w.webkit = { messageHandlers: {
+      launchFleet: { postMessage: async () => ({
+        cars: [{ id: 2, name: 'Wrong fleet' }],
+        status: { carId: 1, batteryLevel: 67 },
+      }) },
+    } };
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero .soc')).toHaveText('72%');
+  expect(calls.filter((c) => c.path === 'cars')).toHaveLength(1);
+  expect(calls.filter((c) => c.path.endsWith('/status')).map((c) => c.path)).toEqual(['cars/1/status']);
+});
+
+test('a missing Android port falls back to the standard API', async ({ page }) => {
+  const { calls } = await install(page);
+  await savedConnection(page, 1);
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.cyberNative = 'android';
+    w.cyberLaunch = true;
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero .soc')).toHaveText('72%');
+  expect(calls.filter((c) => c.path === 'cars' || c.path.endsWith('/status'))).toHaveLength(2);
+});
+
+test('browser starts reading before the application module and consumes each request once', async ({ page }) => {
+  const { calls } = await install(page);
+  await savedConnection(page, 1);
+  let finish!: () => void;
+  const held = new Promise<void>((resolve) => { finish = resolve; });
+  await page.route('**/assets/index-*.js', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect.poll(() => calls.filter((c) => c.path === 'cars' || c.path.endsWith('/status')).length).toBe(2);
+    expect(await page.locator('.hero').count()).toBe(0);
+  } finally { finish(); }
+  await expect(page.locator('.hero .soc')).toHaveText('72%');
+  expect(calls.filter((c) => c.path === 'cars' || c.path.endsWith('/status'))).toHaveLength(2);
+});
+
+for (const selected of [2, 99]) {
+  test(`cold launch starts status in parallel and validates saved car ${selected}`, async ({ page }) => {
+    const { calls } = await install(page);
+    await savedConnection(page, selected);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/api/v1/cars', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    const path = `cars/${selected}/status`;
+    const early = page.waitForResponse(api + '/api/v1/' + path, { timeout: 5000 });
+    try {
+      await page.goto('/');
+      await early;
+      await expect(page.locator('.home-grid.loading')).toBeVisible();
+      await expect(page.locator('.hero')).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(page.locator('.hero .soc')).toHaveText(selected === 2 ? '16%' : '72%');
+    expect(calls.filter((c) => c.path.endsWith('/status')).map((c) => c.path)).toEqual(
+      selected === 2 ? [path] : [path, 'cars/1/status']
+    );
+  });
+}
+
+test('the first vehicle can include status once and still refresh normally', async ({ page }) => {
+  const first = JSON.parse(readFileSync(resolve(base, 'api_v1_cars.json'), 'utf8')).data[0];
+  const status = JSON.parse(readFileSync(resolve(base, 'api_v1_cars_id_status.json'), 'utf8')).data;
+  const fleet = [{ ...first, initialStatus: { ...status, batteryLevel: 61 } }];
+  const { calls } = await install(page, false, fleet);
+  const list = page.waitForRequest(api + '/api/v1/cars?includeStatus=first');
+  await page.goto('/?backend=' + encodeURIComponent(api) + '&apikey=' + key);
+  await list;
+  await expect(page.locator('.hero .soc')).toHaveText('61%');
+  expect(calls.some((c) => c.path.endsWith('/status'))).toBe(false);
+  await page.getByRole('button', { name: '刷新车况' }).tap();
+  await expect(page.locator('.hero .soc')).toHaveText('72%');
+  expect(calls.filter((c) => c.path.endsWith('/status'))).toHaveLength(1);
+});
+
 test('missing vehicles stay distinct from an unconfigured or unreachable server', async ({ page }) => {
   const { state } = await install(page);
   state.empty = true;
@@ -919,9 +1173,15 @@ test('missing vehicles stay distinct from an unconfigured or unreachable server'
 test('the welcome car and the built-in demo share the Quicksilver finish', async ({ page }) => {
   const demo = JSON.parse(readFileSync(resolve(base, 'api_v1_cars.json'), 'utf8')).data;
   await install(page, true, demo);
-  await page.goto('/');
+  const requests: string[] = [];
+  page.on('request', (req) => {
+    if (/\/studio-|\.glb/.test(req.url())) requests.push(req.url());
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
   const welcome = page.locator('.welcome-vehicle');
   await expect(welcome.locator('.car')).toHaveAttribute('data-paint', 'silver');
+  expect(requests).toEqual([]);
+  await welcome.tap();
   await expect(welcome.locator('canvas')).toHaveAttribute('data-paint', 'silver', { timeout: 18000 });
   await page.locator('#serverURL').fill(api);
   await page.locator('#serverKey').fill(key);
@@ -1463,7 +1723,9 @@ test('single charging station, midnight, fence price, zero payment and restore',
   await page.locator('.clear-price').tap();
   await page.getByRole('switch').tap();
   await expect(save).toBeDisabled();
-  await page.locator('.remove-fence input').check();
+  const confirmation = page.locator('.remove-fence input');
+  await confirmation.tap();
+  await expect(confirmation).toBeChecked();
   await save.tap();
   await expect(page.locator('.charge-place')).toContainText('星河中心');
   await expect(page.locator('.charge-info')).toContainText('未设置');

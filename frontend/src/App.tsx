@@ -1,3 +1,4 @@
+import { beginLaunch, verifiedFleet } from '@/services/launch';
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useState, Suspense, lazy } from 'react';
 import { useSettingsStore } from '@/store/settings';
@@ -5,17 +6,18 @@ import { getThemeColors } from '@/utils/theme';
 import { extractDominantColor } from '@/utils/colorExtractor';
 import { getUrlParams, clearUrlParams } from '@/utils/urlParams';
 import { serverAddress, testConnection } from '@/services/connection';
-import { notifyWatch, platform } from '@/dashboard/bridge';
+import { clearDashboardPreview, notifyWatch, platform } from '@/dashboard/bridge';
 import Layout from '@/components/Layout';
 import Setup, { type Candidate } from '@/components/SetupModal';
 import { Notice } from '@/dashboard/UI';
-import { useCopy } from '@/dashboard/format';
+import { appName, useCopy } from '@/dashboard/format';
 import Home from '@/pages/Home';
 
 const Records = lazy(() => import('@/pages/Records'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const Router = window.cyberNative ? HashRouter : BrowserRouter;
 const link = getUrlParams();
+beginLaunch(useSettingsStore.getState());
 if (link.backend || link.apikey) clearUrlParams();
 
 function App() {
@@ -42,10 +44,14 @@ function App() {
     const address = link.backend,
       key = link.apikey || '';
     const controller = new AbortController();
-    void testConnection(address, key, controller.signal).then((problem) => {
+    void testConnection(address, key, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      if (problem) setCandidate({ address, key, problem });
-      else configureServer(serverAddress(address), key);
+      if (typeof result === 'string') setCandidate({ address, key, problem: result });
+      else {
+        const url = serverAddress(address);
+        configureServer(url, key);
+        if (result.cars) verifiedFleet(url, key, result.cars);
+      }
       setVerifying(false);
     });
     return () => controller.abort();
@@ -53,8 +59,14 @@ function App() {
 
   useEffect(() => {
     if (baseUrl && !verifying && !candidate) void fetchRemoteSettings();
-    if (!baseUrl && !verifying) notifyWatch({ connected: false });
   }, [baseUrl, apiKey, verifying, candidate, fetchRemoteSettings]);
+
+  useEffect(() => {
+    if (!baseUrl && !verifying) {
+      clearDashboardPreview();
+      notifyWatch({ connected: false, language: store.language });
+    }
+  }, [baseUrl, verifying, store.language]);
 
   useEffect(() => {
     let current = true;
@@ -101,6 +113,15 @@ function App() {
   }, [theme, largeText, cardOpacity, cardBlur, store.language, autoThemeFromBg, autoThemePrimaryColor]);
 
   const connecting = !baseUrl || Boolean(candidate) || verifying;
+  useLayoutEffect(() => {
+    const name = appName(store.language);
+    if (connecting) document.title = name;
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', name);
+    const manifest = store.language === 'zh' ? '/manifest.json' : '/manifest-en.json';
+    const link = document.querySelector('link[rel="manifest"]');
+    if (link && link.getAttribute('href') !== manifest) link.setAttribute('href', manifest);
+  }, [store.language, connecting]);
+
   useEffect(() => {
     if (connecting)
       window.webkit?.messageHandlers?.cyberTabs?.postMessage({

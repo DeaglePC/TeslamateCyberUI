@@ -3,7 +3,8 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/cyber-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/cyber-192.png" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/cyber.svg" />
   <link rel="apple-touch-icon" href="/cyber-512.png" />
   <!-- viewport-fit=cover 让内容延伸到安全区域 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -13,9 +14,39 @@
   <!-- iOS 状态栏样式 -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="一程几度" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
-  <title>TeslaMate CyberUI</title>
+  <title>一程几度</title>
+  <!-- Start the browser's first reads while the JS and CSS bundles load.
+       Native shells already have a request in flight. Never probe a previous
+       connection when opening a setup link. -->
+  <script>
+    (() => {
+      if (window.cyberNative || new URLSearchParams(location.search).has('backend')) return;
+      try {
+        const { baseUrl, apiKey = '', selectedCarId: id = null } =
+          JSON.parse(localStorage.getItem('cyberui-settings')).state;
+        const url = new URL(baseUrl);
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash ||
+            (id !== null && !(Number.isSafeInteger(id) && id > 0))) return;
+        const controller = new AbortController();
+        const deadline = setTimeout(() => controller.abort(), 10000);
+        const get = path => fetch(baseUrl + '/api/v1/' + path, {
+          headers: apiKey ? { 'X-API-Key': apiKey } : {},
+          redirect: 'error', cache: 'no-store', signal: controller.signal
+        }).catch(() => null);
+        const list = get(id ? 'cars' : 'cars?includeStatus=first');
+        const status = id ? get('cars/' + id + '/status') : undefined;
+        window.takeEarlyCars = current => {
+          if (current.baseUrl === baseUrl && current.apiKey === apiKey && current.selectedCarId === id)
+            return { list, status };
+          clearTimeout(deadline);
+          controller.abort();
+        };
+      } catch { /* Unavailable storage or unconfigured server. */ }
+    })();
+  </script>
   <!-- UMAMI_SCRIPT_PLACEHOLDER -->
 </head>
 

@@ -1,9 +1,9 @@
+import type { ListedCar } from './launch';
 import axios from 'axios';
 import type {
   ApiResponse,
   DatabaseSize,
   ListResponse,
-  Car,
   CarStatus,
   ChargeListItem,
   ChargeDetail,
@@ -84,9 +84,14 @@ api.interceptors.response.use(
 );
 
 // 车辆 API
+
+
 export const carApi = {
-  getAll: async (signal?:AbortSignal): Promise<Car[]> => {
-    const res = await api.get<ApiResponse<Car[]>>('/cars',{signal});
+  getAll: async (signal?: AbortSignal, includeFirstStatus = false): Promise<ListedCar[]> => {
+    const res = await api.get<ApiResponse<ListedCar[]>>('/cars', {
+      signal,
+      params: includeFirstStatus ? { includeStatus: 'first' } : undefined,
+    });
     return res.data.data || [];
   },
 

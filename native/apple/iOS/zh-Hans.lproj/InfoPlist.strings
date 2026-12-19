@@ -1,0 +1,4 @@
+"CFBundleName" = "一程几度";
+"CFBundleDisplayName" = "一程几度";
+"NSLocalNetworkUsageDescription" = "连接你填写的局域网服务器，读取 TeslaMate 车辆数据。";
+"NSPhotoLibraryUsageDescription" = "选择一张照片作为看板背景。";

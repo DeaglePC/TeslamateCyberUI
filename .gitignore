@@ -58,7 +58,15 @@ frontend/test-results/
 frontend/playwright-report/
 xcuserdata/
 *.xcuserstate
+/native/apple/Signing.local.xcconfig
 *.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.xcarchive/
+*.ipa
 *.tsbuildinfo
 tsconfig.tsbuildinfo
 

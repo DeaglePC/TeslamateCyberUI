@@ -4,13 +4,15 @@ options:
     iOS: "18.0"
     watchOS: "11.0"
   xcodeVersion: "26.0"
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
-    APP_BASE_ID: com.teslamate.cyberui
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-    CURRENT_PROJECT_VERSION: 2
+    CURRENT_PROJECT_VERSION: 3
     MARKETING_VERSION: "2.0"
 targets:
   CyberUI:

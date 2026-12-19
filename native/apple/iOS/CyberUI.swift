@@ -16,13 +16,56 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
+    private let launch = LaunchFleet()
+    private weak var preview: PreviewBoard?
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = DashboardTabs()
+        launch.start(show: { [weak self] value in
+            guard let self, let root = self.window?.rootViewController else { return }
+            let board = PreviewBoard(value)
+            if let tabs = root as? DashboardTabs {
+                guard tabs.selectedIndex == 0 else { return }
+                tabs.showPreview(board)
+            } else {
+                self.preview?.removeFromSuperview()
+                board.frame = root.view.bounds
+                board.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                root.view.addSubview(board)
+                self.preview = board
+            }
+        }, invalidate: { [weak self] in
+            self?.preview?.removeFromSuperview()
+            (self?.window?.rootViewController as? DashboardTabs)?.hidePreview()
+        })
+        if let cached = DashboardPreview.read() {
+            let holder = UIViewController()
+            holder.overrideUserInterfaceStyle = cached.light ? .light : .dark
+            let board = PreviewBoard(cached)
+            board.frame = holder.view.bounds
+            board.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            holder.view.addSubview(board)
+            preview = board
+            window.rootViewController = holder
+            // Wait for the first display update before initializing tabs and WebKit.
+            let firstFrame = CADisplayLink(target: self, selector: #selector(beginAfterDisplay(_:)))
+            firstFrame.add(to: .main, forMode: .common)
+        } else {
+            window.rootViewController = DashboardTabs(launch: launch)
+        }
         self.window = window
         window.makeKeyAndVisible()
+    }
+
+    @objc private func beginAfterDisplay(_ link: CADisplayLink) {
+        link.invalidate()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window else { return }
+            let tabs = DashboardTabs(launch: self.launch)
+            if let preview { tabs.showPreview(preview) }
+            window.rootViewController = tabs
+        }
     }
 }
 
@@ -33,14 +76,25 @@ private final class TabRelay: NSObject, WKScriptMessageHandler {
         guard message.frameInfo.isMainFrame, WebAssets.local(message.frameInfo.request.url),
               let info = message.body as? [String: Any] else { return }
         if message.name == "vehicleSnapshot" { PhoneLink.shared.publish(info) }
+        else if message.name == "dashboardPreview" { owner?.previewEvent(info) }
         else { owner?.sync(info) }
     }
 }
 
 @MainActor
 private final class DashboardTabs: UITabBarController, UITabBarControllerDelegate, WKNavigationDelegate, WKDownloadDelegate {
+    private let launch: LaunchFleet
+
+    init(launch: LaunchFleet) {
+        self.launch = launch
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
     private let keys = ["home","drive","charge","settings"]
     private var web: WKWebView!
+    private weak var preview: PreviewBoard?
     private var wantsSolid = false
     private var isSolid: Bool?
     private var cardColor: UIColor = .systemBackground
@@ -49,6 +103,20 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
     private var tabIsHidden = false
     private var originalTranslucency = true
 
+    func hidePreview() {
+        preview?.removeFromSuperview()
+        preview = nil
+    }
+
+    func showPreview(_ board: PreviewBoard) {
+        hidePreview()
+        board.frame = view.bounds
+        board.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        preview = board
+        overrideUserInterfaceStyle = board.overrideUserInterfaceStyle
+        view.addSubview(board)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         let relay = TabRelay()
@@ -56,20 +124,10 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
         let platform = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "ios"
         let config = WebAssets.configuration(platform:platform)
         config.userContentController.add(relay,name:"cyberTabs")
+        config.userContentController.add(relay,name:"dashboardPreview")
+        config.userContentController.addScriptMessageHandler(launch, contentWorld: .page, name: "launchFleet")
         if platform == "ios" {
             config.userContentController.add(relay,name:"vehicleSnapshot")
-            PhoneLink.shared.activate { [weak self] in
-                self?.web?.evaluateJavaScript("window.cyberRefresh?.()")
-            }
-            PhoneLink.shared.openPricing = { [weak self] id, reply in
-                guard let web = self?.web, web.window?.windowScene?.activationState == .foregroundActive else {
-                    reply(false)
-                    return
-                }
-                web.evaluateJavaScript("window.cyberOpenChargePricing?.(\(id))") { result, _ in
-                    reply(result as? Bool == true)
-                }
-            }
         }
         web = WKWebView(frame:.zero, configuration:config)
         web.navigationDelegate = self
@@ -77,6 +135,7 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
         web.scrollView.bounces = false
         web.translatesAutoresizingMaskIntoConstraints = false
         web.isOpaque = false
+        web.load(URLRequest(url:WebAssets.entry))
         let items = [("车况","car.fill"), ("驾驶","steeringwheel"), ("充电","bolt.fill"), ("设置","gearshape.fill")]
         viewControllers = items.enumerated().map { index, item in
             let vc = UIViewController()
@@ -102,7 +161,42 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
         }
         updateMaterial()
         attachWebView()
-        web.load(URLRequest(url:WebAssets.entry))
+        if platform == "ios" {
+            PhoneLink.shared.activate { [weak self] in
+                self?.web?.evaluateJavaScript("window.cyberRefresh?.()")
+            }
+            PhoneLink.shared.openPricing = { [weak self] id, reply in
+                guard let web = self?.web, web.window?.windowScene?.activationState == .foregroundActive else {
+                    reply(false)
+                    return
+                }
+                web.evaluateJavaScript("window.cyberOpenChargePricing?.(\(id))") { result, _ in
+                    reply(result as? Bool == true)
+                }
+            }
+        }
+    }
+
+    func previewEvent(_ fields: [String: Any]) {
+        switch fields["action"] as? String {
+        case "clear":
+            launch.clear()
+            hidePreview()
+        case "unavailable":
+            preview?.unavailable()
+        case "save":
+            DashboardPreview.save(fields)
+            guard let preview else { return }
+            self.preview = nil
+            UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.15) {
+                preview.alpha = 0
+            } completion: { _ in preview.removeFromSuperview() }
+        default: break
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        preview?.unavailable()
     }
 
     @objc private func updateMaterial() {
@@ -153,6 +247,7 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
     }
     func sync(_ info: [String:Any]) {
         let hidden = info["show"] as? Bool != true
+        if info["active"] as? String != "home" { preview?.removeFromSuperview() }
         if hidden != tabIsHidden {
             tabIsHidden = hidden
             setTabBarHidden(hidden, animated:!UIAccessibility.isReduceMotionEnabled)
@@ -203,7 +298,8 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
     }
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
                   suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
-        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("CyberUI-" + UUID().uuidString + ".png")
+        let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Watt a Drive"
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent(appName + "-" + UUID().uuidString + ".png")
         exports[ObjectIdentifier(download)] = destination
         completionHandler(destination)
     }

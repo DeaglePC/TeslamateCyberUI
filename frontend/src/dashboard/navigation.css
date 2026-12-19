@@ -85,6 +85,13 @@
 .sidebar .brand {
   font-size: 20px;
 }
+.sidebar:not(.fold):lang(en) > .between {
+  padding-left: 0;
+}
+.sidebar:not(.fold):lang(en) .brand {
+  gap: 6px;
+  font-size: 16px;
+}
 .sidebar .icon-btn {
   color: var(--muted);
 }

@@ -27,6 +27,9 @@ func TestDashboardPostgres(t *testing.T) {
 	db.SetMaxIdleConns(1)
 	_, err = db.ExecContext(ctx, `
     SET search_path TO pg_temp,pg_catalog;
+    CREATE TEMP TABLE ui_settings(key text PRIMARY KEY, value text NOT NULL);
+    INSERT INTO ui_settings VALUES ('theme','dark'), ('backgroundImage',repeat('x',1000000)),
+      ('backgroundOriginalImage',repeat('y',3000000)), ('backgroundImageHash','hash');
     CREATE TEMP TABLE cars (id int, eid bigint, vid bigint, vin text, model text, efficiency float, inserted_at timestamp, updated_at timestamp, name text, trim_badging text, exterior_color text, spoiler_type text, wheel_type text, display_priority int, marketing_name text);
     INSERT INTO cars VALUES(1,1,1,NULL,'3',.13,now(),now(),'Dashboard','RWD',NULL,NULL,NULL,1,'SR+');
     CREATE TEMP TABLE settings(id int, preferred_range text,unit_of_length text);
@@ -44,7 +47,8 @@ func TestDashboardPostgres(t *testing.T) {
       charge_energy_added float,cost float,address_id int,geofence_id int,position_id int);
     INSERT INTO charging_processes VALUES (1,1,'2026-01-01 17:00',20,5.5,null,null,1,1),
       (2,1,'2026-01-01 19:00',10,4.2,0,null,1,1);
-    CREATE TEMP TABLE charges(charging_process_id int,date timestamp,battery_level int,ideal_battery_range_km float);
+    CREATE TEMP TABLE charges(charging_process_id int,date timestamp,battery_level int,ideal_battery_range_km float,
+      rated_battery_range_km float);
     INSERT INTO charges VALUES(1,'2026-01-01 17:15',47,235),(2,'2026-01-01 19:09',53,265);
     CREATE TEMP TABLE drives(car_id int,start_date timestamp,end_date timestamp,duration_min int,distance float,
       start_ideal_range_km float,end_ideal_range_km float,speed_max int);
@@ -54,6 +58,15 @@ func TestDashboardPostgres(t *testing.T) {
     `)
 	if err != nil {
 		t.Fatal(err)
+	}
+	settings := NewUISettingRepository(db)
+	prefs, err := settings.GetAll("backgroundImage", "backgroundOriginalImage", "backgroundImageHash")
+	if err != nil || len(prefs) != 1 || prefs[0].Key != "theme" || prefs[0].Value != "dark" {
+		t.Fatalf("unexpected startup preferences: %d records, %v", len(prefs), err)
+	}
+	original, err := settings.Get("backgroundOriginalImage")
+	if err != nil || len(original.Value) != 3000000 {
+		t.Fatalf("original wallpaper unavailable: %v", err)
 	}
 	status, err := NewCarRepository(db).GetStatus(ctx, 1)
 	if err != nil {

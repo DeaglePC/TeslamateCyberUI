@@ -91,6 +91,10 @@ export function Vehicle({
   const copy = useCopy();
   const host = useRef<HTMLSpanElement>(null);
   const [ready, setReady] = useState(false);
+  const [previewRequested, setPreviewRequested] = useState(false);
+  const canPreview = !car && !!window.WebGL2RenderingContext;
+  const showScene = active && (!!car || previewRequested);
+  const dashboard = !!onOpen;
   const instance = useRef<Studio>();
   const drag = useRef<{ id: number; x: number; y: number; yaw: number }>();
   const consumed = useRef(false);
@@ -141,7 +145,7 @@ export function Vehicle({
   }, [paint]);
 
   useLayoutEffect(() => {
-    if (!active || !body || !window.WebGL2RenderingContext || !host.current) return;
+    if (!showScene || !body || !window.WebGL2RenderingContext || !host.current) return;
     const target = host.current;
     let disposed = false;
     const observer = new ResizeObserver(draw);
@@ -179,9 +183,25 @@ export function Vehicle({
         window.addEventListener('online', mount, { once: true });
       }
     };
-    void mount();
+    // Give the dashboard and lightweight poster a paint before starting Three.
+    // Explicit requests (inspector or welcome preview) and warm scenes skip the wait.
+    let startFrame: number | undefined;
+    let startIdle: number | undefined;
+    if (dashboard && !loading) {
+      startFrame = requestAnimationFrame(() => {
+        if (window.requestIdleCallback) {
+          startIdle = window.requestIdleCallback(() => void mount(), { timeout: 1000 });
+        } else {
+          startFrame = requestAnimationFrame(() => void mount());
+        }
+      });
+    } else {
+      void mount();
+    }
     return () => {
       disposed = true;
+      if (startFrame !== undefined) cancelAnimationFrame(startFrame);
+      if (startIdle !== undefined) window.cancelIdleCallback(startIdle);
       stopReturn();
       window.removeEventListener('online', mount);
       cancelAnimationFrame(frame.current);
@@ -195,7 +215,7 @@ export function Vehicle({
       drag.current = undefined;
       setReady(false);
     };
-  }, [active, body]);
+  }, [showScene, body, dashboard]);
   useEffect(() => {
     onAvailability?.(ready);
   }, [ready, onAvailability]);
@@ -264,10 +284,11 @@ export function Vehicle({
         (car ? carName(car) : 'Model 3') +
         (ready
           ? copy('，横拖或用左右键旋转', ', drag horizontally or use left and right arrows to rotate')
-          : '') +
+          : canPreview && !previewRequested ? copy('，点按加载 3D 预览', ', load 3D preview') : '') +
         (onOpen ? copy('，点按查看详情', ', open details') : '')
       }
       onClick={(e) => {
+        if (canPreview) setPreviewRequested(true);
         if (!consumed.current || !e.detail) onOpen?.();
         consumed.current = false;
       }}
@@ -280,7 +301,7 @@ export function Vehicle({
     >
       <VehiclePoster car={car} paint={paint} />
       <span className="scene-host" ref={host} />
-      {ready && (
+      {(ready || (canPreview && !previewRequested)) && (
         <span className="orbit-indicator">
           <Rotate3D size={17} />
           360°

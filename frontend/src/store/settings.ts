@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { settingsApi, backgroundApi } from '@/services/api';
 import { getCachedBackground, setCachedBackground, clearCachedBackground } from '@/utils/bgCache';
 import { isPreset } from '@/utils/theme';
+import { clearDashboardPreview } from '@/dashboard/bridge';
 
 export type ThemeType = 'cyber' | 'tesla' | 'dark' | 'light' | 'tech' | 'aurora';
 export type UnitType = 'metric' | 'imperial';
@@ -86,6 +87,7 @@ export const useSettingsStore = create<SettingsState>()(
       setSolidNavigation: (solidNavigation) => set({ solidNavigation }),
       configureServer: (baseUrl, apiKey) => {
         const changed = baseUrl !== get().baseUrl;
+        if (changed || apiKey !== get().apiKey || !baseUrl) clearDashboardPreview();
         set({
           baseUrl,
           apiKey,
@@ -143,7 +145,10 @@ export const useSettingsStore = create<SettingsState>()(
         set({ language });
         settingsApi.update('language', language).catch(() => {});
       },
-      setSelectedCarId: (id) => set({ selectedCarId: id }),
+      setSelectedCarId: (id) => {
+        if (get().selectedCarId !== id) clearDashboardPreview();
+        set({ selectedCarId: id });
+      },
       setAutoThemePrimaryColor: (color) => {
         set({ autoThemePrimaryColor: color });
       },

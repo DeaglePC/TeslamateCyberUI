@@ -3,11 +3,12 @@
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-<key>CFBundleName</key><string>CyberUI</string>
-<key>CFBundleDisplayName</key><string>CyberUI</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleName</key><string>Watt a Drive</string>
+<key>CFBundleDisplayName</key><string>Watt a Drive</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>2</string>
-<key>CFBundleShortVersionString</key><string>2.0</string>
+<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>UIApplicationSceneManifest</key><dict>
 <key>UIApplicationSupportsMultipleScenes</key><false/>
 <key>UISceneConfigurations</key><dict/>
@@ -16,8 +17,8 @@
 <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
 <key>UISupportedInterfaceOrientations~ipad</key>
 <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-<key>NSLocalNetworkUsageDescription</key><string>连接你填写的局域网 CyberUI 服务器，读取 TeslaMate 车辆数据。</string>
+<key>NSLocalNetworkUsageDescription</key><string>Connect to the server you specify on your local network to read TeslaMate vehicle data.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-<key>NSPhotoLibraryUsageDescription</key><string>选择你想作为背景的图片。</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Choose a photo to use as your dashboard background.</string>
 <key>UILaunchScreen</key><dict/>
 </dict></plist>

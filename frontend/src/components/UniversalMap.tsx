@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useMemo, useState, type MutableRefObject } from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, useMap, Tooltip, CircleMarker, Circle } from 'react-leaflet';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useSettingsStore } from '@/store/settings';
 import { isOutOfChina, wgsToGcj } from '@/utils/geo';
 import { getThemeColors } from '@/utils/theme';

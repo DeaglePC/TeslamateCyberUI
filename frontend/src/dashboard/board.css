@@ -1007,6 +1007,11 @@
     padding: 2px 4px 16px;
     gap: 7px;
   }
+  /* WebView 113 can repaint the status row behind the battery bar. Keep
+     it on its own layer without clipping the status button's tap area. */
+  [data-platform='android'] .hero-heading {
+    transform: translateZ(0);
+  }
   [data-platform='android'] .vehicle-home {
     height: clamp(115px, 35cqw, 189px);
   }

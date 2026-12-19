@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { ImageCropper } from '@/components/ImageCropper';
 import { Sheet } from '@/dashboard/UI';
-import { carName, formatted, lengthUnit, range, useCopy, valid } from '@/dashboard/format';
+import { appName, carName, formatted, lengthUnit, range, useCopy, valid } from '@/dashboard/format';
 import { useVehicle } from '@/dashboard/VehicleData';
 import { useMedia } from '@/dashboard/media';
 import { defaultEffects, useSettingsStore, type AppearanceChange } from '@/store/settings';
@@ -26,7 +26,7 @@ const presets = Object.keys(themeConfigs) as Preset[];
 
 function WallpaperPreview({ effects }: { effects: Effects }) {
   const { car, primary, paint, charging } = useVehicle();
-  const { backgroundImage, unit } = useSettingsStore();
+  const { backgroundImage, unit, language } = useSettingsStore();
   const soc = primary?.hasBattery === false ? null : primary?.batteryLevel;
   const remaining = primary && range(primary, unit);
   const levelColor = charging ? 'var(--charge)' : valid(soc) && soc <= 20 ? 'var(--warn)' : 'var(--drive)';
@@ -44,7 +44,7 @@ function WallpaperPreview({ effects }: { effects: Effects }) {
       {backgroundImage && <img className="wallpaper-photo" alt="" src={backgroundImage} />}
       <div className="wallpaper-card">
         <div className="wallpaper-reading">
-          <strong>{car ? carName(car) : 'CyberUI'}</strong>
+          <strong>{car ? carName(car) : appName(language)}</strong>
           <div className="num">
             {valid(soc) ? soc : '—'}
             <span className="unit">%</span>

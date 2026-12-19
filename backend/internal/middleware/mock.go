@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"embed"
+	"encoding/json"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -101,6 +102,22 @@ func MockData(enableMock bool) gin.HandlerFunc {
 
 		logger.Infof("Serving mock data for %s from %s", c.Request.URL.Path, mockFilePath)
 
+		if c.Query("includeStatus") == "first" && (fileName == "api_v1_auth_test.json" || fileName == "api_v1_cars.json") {
+			var fleet struct{ Data []gin.H }
+			var status struct{ Data gin.H }
+			list, _ := mockDataFS.ReadFile("mock_data/api_v1_cars.json")
+			reading, _ := mockDataFS.ReadFile("mock_data/api_v1_cars_id_status.json")
+			if json.Unmarshal(list, &fleet) == nil && json.Unmarshal(reading, &status) == nil && len(fleet.Data) > 0 {
+				fleet.Data[0]["initialStatus"] = status.Data
+				var payload any = fleet.Data
+				if fileName == "api_v1_auth_test.json" {
+					payload = gin.H{"status": "ok", "cars": fleet.Data}
+				}
+				c.Header("Cache-Control", "no-store")
+				c.AbortWithStatusJSON(http.StatusOK, gin.H{"code": 0, "data": payload})
+				return
+			}
+		}
 		// 返回Mock JSON数据
 		c.Data(http.StatusOK, "application/json; charset=utf-8", data)
 		// 终止后续的处理函数

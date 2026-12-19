@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   BatteryCharging,
@@ -36,7 +36,35 @@ import {
   valid,
 } from '@/dashboard/format';
 import { MapCard, validLocation } from '@/components/MapCard';
-import { SocHistoryChart } from '@/components/SocHistoryChart';
+const SocHistoryChart = lazy(() =>
+  import('@/components/SocHistoryChart').then((module) => ({ default: module.SocHistoryChart }))
+);
+
+// Keep the grid positions, but start the map engine and the history requests
+// only after the first frame containing a real vehicle reading.
+function SecondaryPanels({ carId, ...map }: {
+  carId: number;
+  marker: { latitude: number; longitude: number };
+  address?: string;
+  timestamp?: string;
+}) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setReady(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const chart = <div className="panel skeleton timeline" aria-hidden />;
+  return ready ? (
+    <>
+      <MapCard home {...map} />
+      <Suspense fallback={chart}><SocHistoryChart carId={carId} /></Suspense>
+    </>
+  ) : (
+    <><div className="panel skeleton location" aria-hidden />{chart}</>
+  );
+}
 
 function CarBoard({ onCharge }: { onCharge: () => void }) {
   const {
@@ -276,13 +304,13 @@ export default function Home() {
       ) : null}
       <div className="home-grid">
         <CarBoard onCharge={openCharge} />
-        <MapCard
-          home
+        <SecondaryPanels
+          key={car.id}
+          carId={car.id}
           marker={marker}
           address={status.geofence || summary?.lastAddress}
           timestamp={summary?.lastLocationTime}
         />
-        <SocHistoryChart carId={car.id} />
         <section className="panel recent">
           <div className="between section-heading">
             <h2>{copy('最近活动', 'Recent activity')}</h2>

@@ -623,7 +623,7 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 	if !minStart.IsZero() {
 		posQuery := `
 			WITH numbered AS (
-				SELECT 
+				SELECT
 					drive_id,
 					date,
 					latitude,
@@ -647,7 +647,7 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 	} else {
 		posQuery := `
 			WITH numbered AS (
-				SELECT 
+				SELECT
 					drive_id,
 					date,
 					latitude,
@@ -661,7 +661,7 @@ func (r *driveRepository) GetAllDrivesPositions(ctx context.Context, carID int16
 				FROM positions
 				WHERE drive_id = ANY($1)
 			)
-			SELECT 
+			SELECT
 				drive_id, date, latitude, longitude, speed, power, battery_level, elevation
 			FROM numbered
 			WHERE rn = 1 OR rn = total OR rn % GREATEST(1, total / 100) = 0

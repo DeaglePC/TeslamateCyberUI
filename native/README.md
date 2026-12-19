@@ -1,4 +1,6 @@
-# CyberUI 客户端
+# 一程几度 · Watt a Drive
+
+应用图标下的名称随系统语言显示。简体中文为「一程几度」，英文为 Watt a Drive。应用内切换语言会同步更新看板名称和网页标题。工程、包标识和服务器配置仍沿用 CyberUI。
 
 Web、Android、macOS、iPhone 和 iPad 使用 `frontend/src` 的同一份应用。Apple Watch 使用 SwiftUI 和 WatchConnectivity，显示已配对 iPhone 最近发来的快照。正式客户端从服务器读取数据，`doc/dashboard-design` 仍是独立的离线设计参考。
 
@@ -11,11 +13,11 @@ Web、Android、macOS、iPhone 和 iPad 使用 `frontend/src` 的同一份应用
 - 「设置 → 地图服务」可使用默认的 OpenStreetMap 数据，或填入高德 Web 端 JS API Key。按[高德官方说明](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)部署安全代理后，在构建时配置 `VITE_AMAP_SERVICE_HOST`。此处只填代理 URL，不要把安全密钥放入客户端。高德服务不可用或超出适用范围时会使用默认地图。默认地图使用 [OpenFreeMap](https://openfreemap.org/quick_start/) 和 OpenMapTiles，矢量渲染不可用时切换到 [OpenStreetMap 标准瓦片](https://operations.osmfoundation.org/policies/tiles/)。显示地图需要联网。
 - 服务器地址和服务器密钥沿用现有的本机存储。高德 Web Key 和地图偏好沿用后端 UI 设置同步，同一后台的其他客户端也可读取。手表只接收车况摘要、位置、最近一次行程和充电摘要以及配置状态，不接收密钥、VIN 或服务器地址。
 - 「设置 → 数据存储」读取 `GET /api/v1/stats/database-size`。数据来自当前数据库的 [pg_database_size](https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-DBSIZE)，按十进制显示。较早的服务端可能不提供该接口。仅在打开设置、手动刷新或手表请求更新时查询。
-- Apple Watch 首次使用请先在配对的 iPhone 上打开 CyberUI。表端用表冠或上下滑动查看车况、行程和充电。点车型查看车模与连接信息，点地点查看地图。iPhone 不在前台或暂时无法通信时，手表可能显示较早的快照。
+- Apple Watch 首次使用请先在配对的 iPhone 上打开「一程几度」。表端用表冠或上下滑动查看车况、行程和充电。点车型查看车模与连接信息，点地点查看地图。iPhone 不在前台或暂时无法通信时，手表可能显示较早的快照。
 
 ## 充电地点和费用
 
-打开充电详情，点「围栏与电价」。可以只填本次实付，也可以启用地理围栏，按本次充电坐标设置名称、半径和每度电单价。手表的最近充电详情提供同名按钮，配对的 iPhone 需在前台打开 CyberUI。手机校验最近充电的编号和开始时间后才打开编辑页，所有修改都在手机上确认。手表无法连接时可直接在手机上进入充电详情。
+打开充电详情，点「围栏与电价」。可以只填本次实付，也可以启用地理围栏，按本次充电坐标设置名称、半径和每度电单价。手表的最近充电详情提供同名按钮，配对的 iPhone 需在前台打开「一程几度」。手机校验最近充电的编号和开始时间后才打开编辑页，所有修改都在手机上确认。手表无法连接时可直接在手机上进入充电详情。
 
 服务器端的费用优先级、权限及删除规则见[充电围栏和计费](../doc/charge-pricing.md)。
 
@@ -36,6 +38,8 @@ Web 产物位于 `frontend/dist`。将其部署到站点根目录，非文件路
 
 ## 原生打包前的公共步骤
 
+使用版本标签自动打包时，请先阅读[发布与签名指南](./RELEASING.md)。
+
 ```sh
 cd frontend
 npm ci
@@ -47,7 +51,7 @@ cd ..
 
 ### macOS
 
-在安装 macOS 14 或更新 SDK 的 Mac 上运行 `native/macOS/build.sh`。默认输出为 `native/macOS/build/CyberUI.app`。也可以传入新的输出目录。应用按本机架构编译，使用本地签名。正式分发需要自己的 Developer ID 和公证。
+在安装 macOS 14 或更新 SDK 的 Mac 上运行 `native/macOS/build.sh`。默认输出为 `native/macOS/build/Watt a Drive.app`。也可以传入新的输出目录。应用按本机架构编译，使用本地签名。正式分发需要自己的 Developer ID 和公证。
 
 ### Android
 
@@ -55,9 +59,32 @@ cd ..
 
 ### iOS、iPadOS 与 Apple Watch
 
-用 Xcode 26 打开 [CyberUI.xcodeproj](./apple/CyberUI.xcodeproj)，选择 CyberUI scheme 和开发团队。工程面向 iOS/iPadOS 18+ 和 watchOS 11+。如需修改应用标识，在工程层设置 `APP_BASE_ID`，保留 Watch 的 `.watchkitapp` 后缀。iPhone 沿用 UIKit 标签栏，支持 [系统 Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass) 的环境采用系统外观，较早系统或降低透明度时使用实色。平板宽屏使用顶部导航。工程已包含 Watch 目标与嵌入步骤。
+用 Xcode 26 或更新版本打开 [CyberUI.xcodeproj](./apple/CyberUI.xcodeproj)，选择 CyberUI scheme。工程面向 iOS/iPadOS 18+ 和 watchOS 11+，已包含 Watch 目标与嵌入步骤。运行模拟器无需配置开发团队。
+
+真机调试时，在 Xcode 的 Settings → Apple Accounts 登录。然后在 `native/apple/` 下新建 `Signing.local.xcconfig`，把下面的示例值替换成自己的团队 ID 和唯一应用标识。
+
+```xcconfig
+DEVELOPMENT_TEAM = ABCDE12345
+APP_BASE_ID = com.example.myapp
+```
+
+[Signing.xcconfig](./apple/Signing.xcconfig) 会在 Debug 和 Release 中读取这个本地文件。手机和手表共用一个团队，手表标识自动追加 `.watchkitapp`。Git 忽略本地配置。首次调试时连接并解锁设备，在 Xcode 里选择真机，由 Xcode 自动管理签名和描述文件。
+
+iPhone 沿用 UIKit 标签栏，支持 [系统 Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass) 的环境采用系统外观，较早系统或降低透明度时使用实色。平板宽屏使用顶部导航。
 
 Xcode 工程已提交在源码中。修改 [project.yml](./apple/project.yml) 后可在 `native/apple` 目录用 XcodeGen 2.49.1 运行 `xcodegen generate`。
+
+### 首次连接和冷启动
+
+首次输入服务器地址时，客户端请求 `GET /api/v1/auth/test?includeStatus=first`。通过密钥验证后，新后端可以在同一次响应中提供车辆列表和首车状态。旧后端只返回验证结果时，客户端继续调用原来的车辆接口。更换服务器必须先验证新地址，验证失败不会保存新密钥。
+
+Android、iPhone、iPad 和 macOS 在成功读取车况后，会在应用私有缓存目录保留一份最长使用 24 小时的启动摘要。摘要只包含车辆显示名称、车图样式、电量、续航、里程、温度、显示偏好和同步时间，不包含 API Key、VIN、位置、行程或锁车状态。系统可能提前清理缓存。
+
+为在网页加载前读取最新车况，原生端另存一份启动配置。服务器地址、密钥、所选车辆 ID 和显示偏好在 Apple 设备上存入钥匙串，在 Android 上使用 Android Keystore 的密钥加密后写入不参与备份的目录。内置页面继续使用原有的本地连接设置。切换车辆、更换服务器或密钥、移除连接、拒绝访问或车辆已不存在时，旧启动配置与摘要都会清除。升级后的第一次成功读取会建立启动配置。
+
+原生端同时请求车辆列表和所选车辆状态，核对车辆归属后显示读数。内置主页面仅可领取一次与当前连接和车辆匹配的响应。原生请求失败或安全存储不可用时，页面通过常规接口继续加载。暂时断网时仍可查看带同步时间的摘要，点「查看连接」检查连接。Android 在等待新读数时会给原生首帧优先权，最多等待 380 毫秒就开始加载 WebView。
+
+网页与 PWA 在解析入口页面时使用已有配置发起请求。地图、历史图表和首次 3D 渲染排在主要车况读数之后。Apple Watch 的独立启动摘要仅保存电量、续航、语言、单位和时间，最长保留 24 小时。手表通过 WatchConnectivity 接收配对手机的更新，启动摘要不会回传或作为新车况使用。
 
 ## 车模与测试
 
@@ -91,4 +118,4 @@ go test -race ./...
 go vet ./...
 ```
 
-如需使用本机 Chrome，设置 `CHROME_CHANNEL=chrome`。浏览器测试用隔离数据覆盖设置、驾驶与充电、地图回退、3D 交互和布局。可选的 `CYBERUI_TEST_PG_DSN` 指向专用 PostgreSQL 测试库，启用临时表集成检查。macOS 可用 `CYBERUI_TEST_URL` 和 `CYBERUI_TEST_KEY` 指向回环地址的测试后端，运行 `CyberUI.app/Contents/MacOS/CyberUI --verify-ui`，使用临时数据存储检查连接、车模、曲线和数据库大小。
+如需使用本机 Chrome，设置 `CHROME_CHANNEL=chrome`。浏览器测试用隔离数据覆盖设置、驾驶与充电、地图回退、3D 交互和布局。可选的 `CYBERUI_TEST_PG_DSN` 指向专用 PostgreSQL 测试库，启用临时表集成检查。macOS 可用 `CYBERUI_TEST_URL` 和 `CYBERUI_TEST_KEY` 指向回环地址的测试后端，运行 `"Watt a Drive.app/Contents/MacOS/CyberUI" --verify-ui`，使用临时数据存储检查连接、车模、曲线和数据库大小。

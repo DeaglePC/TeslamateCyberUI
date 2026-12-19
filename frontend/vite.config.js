@@ -84,13 +84,31 @@ export default defineConfig(function (_a) {
             !mode.startsWith('native') &&
                 VitePWA({
                     registerType: 'autoUpdate',
+                    injectRegister: 'script-defer',
                     includeAssets: ['logo.png'],
                     manifest: false,
                     workbox: {
+                        // Explicit script-defer registration needs the auto-update flags here.
+                        skipWaiting: true,
+                        clientsClaim: true,
                         importScripts: ['/vehicle-cache-upgrade.js'],
                         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'vehicle/*.txt'],
+                        // Keep the interface available offline without downloading optional
+                        // renderers during setup. Cache their content-hashed files on use.
+                        globIgnores: ['assets/{studio,echarts-vendor,VectorTiles}-*.{js,css}'],
                         navigateFallbackDenylist: [/^\/api\//],
                         runtimeCaching: [
+                            {
+                                urlPattern: function (_a) {
+                                    var sameOrigin = _a.sameOrigin, url = _a.url;
+                                    return sameOrigin && /^\/assets\/(studio|echarts-vendor|VectorTiles)-[\w-]+\.(js|css)$/.test(url.pathname);
+                                },
+                                handler: 'CacheFirst',
+                                options: {
+                                    cacheName: 'cyberui-renderers-v1',
+                                    expiration: { maxEntries: 12, maxAgeSeconds: 2592000 },
+                                },
+                            },
                             {
                                 urlPattern: function (_a) {
                                     var sameOrigin = _a.sameOrigin, url = _a.url;

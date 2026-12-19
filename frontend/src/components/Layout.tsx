@@ -30,7 +30,7 @@ import { Brand } from '@/dashboard/UI';
 import { platform, routes, type Tab } from '@/dashboard/bridge';
 import { useMedia } from '@/dashboard/media';
 import { VehicleProvider, useVehicle } from '@/dashboard/VehicleData';
-import { carName, useCopy } from '@/dashboard/format';
+import { appName, carName, useCopy } from '@/dashboard/format';
 import { VehiclePoster } from '@/vehicle/Vehicle';
 import { VehicleSheet } from '@/dashboard/VehicleSheet';
 import { sharedDates, useDates } from '@/dashboard/dateRange';
@@ -119,7 +119,7 @@ function Frame() {
   useLayoutEffect(() => {
     const colors = getThemeColors(theme, wallpaperColor);
     if (records) datesRef.current = sharedDates(search);
-    document.title = title + ' · CyberUI';
+    document.title = title + ' · ' + appName(language);
     document.documentElement.dataset.material = material;
     const sync = () =>
       window.webkit?.messageHandlers?.cyberTabs?.postMessage({

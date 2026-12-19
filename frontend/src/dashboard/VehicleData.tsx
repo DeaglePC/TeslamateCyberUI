@@ -1,13 +1,15 @@
+import { rememberLaunch, takeLaunch } from '@/services/launch';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isAxiosError } from 'axios';
 import { carApi, chargeApi, driveApi, statsApi } from '@/services/api';
 import type { ChargeListItem, DriveListItem } from '@/types';
 import { useSettingsStore } from '@/store/settings';
 import { useResource, invalidateResourceCache } from './useResource';
-import { notifyWatch } from './bridge';
+import { clearDashboardPreview, dashboardPreviewBridge, notifyWatch } from './bridge';
 import { useWatchAppearance } from './useWatchAppearance';
-import { range, carName, lengthUnit } from './format';
+import { range, carName, distance, formatted, lengthUnit, temperature, valid } from './format';
 import { factoryPaint, vehicleBody } from '@/vehicle/model';
-import { paints } from '@/vehicle/paint';
+import { paints, posterFrame } from '@/vehicle/paint';
 
 export type Trip = (DriveListItem & { kind: 'drive' }) | (ChargeListItem & { kind: 'charge' });
 export function combineActivity(drives: DriveListItem[], charges: ChargeListItem[]): Trip[] {
@@ -18,20 +20,40 @@ export function combineActivity(drives: DriveListItem[], charges: ChargeListItem
 }
 
 function useFleet() {
-  const { selectedCarId, setSelectedCarId, apiKey, unit, language, amapKey, mapType } = useSettingsStore();
+  const { baseUrl, selectedCarId, setSelectedCarId, apiKey, unit, language, amapKey, mapType, theme } = useSettingsStore();
   const { themeAccent, wallpaper } = useWatchAppearance();
   // A credential change triggers a fresh read even if the URL was unchanged.
   const [revision, setRevision] = useState(0);
   const [inspecting, inspect] = useState(false);
-  const cars = useResource('cars', (signal) => carApi.getAll(signal), 30000, true);
+  const cars = useResource('cars', async (signal, prime) => {
+    const early = takeLaunch('list', { baseUrl, apiKey, selectedCarId });
+    const list = (early && await early) ?? await carApi.getAll(signal, selectedCarId == null);
+    const first = list[0];
+    // Older servers return just the list. The normal status request then runs.
+    if (selectedCarId == null && first?.initialStatus && first.initialStatus.carId === first.id) {
+      prime(`status-${first.id}`, first.initialStatus);
+    }
+    return list;
+  }, 30000, true);
   const car = cars.data?.find((c) => c.id === selectedCarId) || cars.data?.[0];
   const id = car?.id;
-  const status = useResource(
-    id ? `status-${id}` : null,
-    (signal) => carApi.getStatus(id!, signal),
+  // Start both requests together on cold launches. Only expose a status
+  // (or its error) after the list confirms the selection for this server.
+  const statusId = id ?? (cars.pending ? selectedCarId : null);
+  const requestedStatus = useResource(
+    statusId ? `status-${statusId}` : null,
+    async (signal) => {
+      const early = takeLaunch('status', { baseUrl, apiKey, selectedCarId: statusId });
+      const reading = early && await early;
+      if (reading && reading.carId === statusId) return reading;
+      return carApi.getStatus(statusId!, signal);
+    },
     30000,
     true
   );
+  const status = car
+    ? requestedStatus
+    : { ...requestedStatus, data: undefined, error: undefined, updatedAt: undefined };
   const overview = useResource(
     id ? `summary-${id}` : null,
     (signal) => statsApi.getOverview(id!, signal),
@@ -103,6 +125,44 @@ function useFleet() {
       refresh();
     }
   }, [apiKey, credential, refresh]);
+  useEffect(() => {
+    const preview = dashboardPreviewBridge();
+    if (!preview) return;
+    const denied = [cars.error, status.error].some(
+      (error) => isAxiosError(error) && [401, 403, 404].includes(error.response?.status ?? 0)
+    );
+    if (denied || (cars.data && !car) || (primary && primary.carId !== car?.id)) {
+      clearDashboardPreview();
+      return;
+    }
+    if (cars.error || status.error) {
+      preview.postMessage({ action: 'unavailable' });
+      return;
+    }
+    if (!car || car.id !== selectedCarId || !primary || !status.updatedAt) return;
+    // Only the fields shown on the launch screen. Never persist the response,
+    // route, location, lock state, credentials, or a vehicle identifier.
+    const odometer = primary.odometer || summary?.currentOdometer;
+    const name = car.name || carName(car);
+    const display = {
+      english: language === 'en', light: theme === 'light', metric: unit === 'metric',
+      body: body ?? undefined, ...posterFrame(paint),
+    };
+    rememberLaunch({ baseUrl, apiKey: apiKey || '', selectedCarId, ...display });
+    preview.postMessage({
+      action: 'save',
+      at: status.updatedAt,
+      name: name === car.vin ? 'Tesla' : name.slice(0, 80),
+      ...display,
+      battery: primary.hasBattery !== false && valid(primary.batteryLevel) &&
+        primary.batteryLevel >= 0 && primary.batteryLevel <= 100 ? primary.batteryLevel : null,
+      range: formatted(range(primary, unit)),
+      odometer: formatted(valid(odometer) ? distance(odometer, unit) : undefined),
+      cabin: temperature(summary?.insideTemp ?? primary.insideTemp, unit),
+      outside: temperature(summary?.outsideTemp ?? primary.outsideTemp, unit),
+    });
+  }, [baseUrl, apiKey, cars.data, cars.error, car, selectedCarId, primary, summary, status.updatedAt, status.error,
+      language, theme, unit, body, paint]);
   useEffect(() => {
     if (!window.webkit?.messageHandlers?.vehicleSnapshot) return;
     if (!car || !primary) {

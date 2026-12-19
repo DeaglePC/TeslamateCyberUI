@@ -1,0 +1,6 @@
+OpenAI ImageGen
+Edit target: user-supplied flow.png design
+Output: plain.png
+
+Use case: precise-object-edit. Edit target: the attached square car logo. Make exactly ONE local change. Erase the entire electric blue, cyan and mint green connecting line from the bottom center of the car, including all of the colored transitions at the inside ends of the wheel arches. Replace that connecting stroke with the existing plain deep navy-black background. Leave the space between the two wheel arches entirely open, empty, dark and unmarked. The two wheel arches should now be two DISTINCT, SEPARATE pearl-silver crescent arches, each with two gracefully tapered downward-pointing tips and empty dark negative space underneath. Complete just the inner tip of each silver arch to mirror its outer tip naturally. There must be absolutely NO bottom line, no connection, no sill, no underline, no graph, no colored accents except the existing red taillight, no actual tires or rims.
+Preserve every other detail of the uploaded image exactly as it is: same square framing, scale, position, left-facing Tesla silhouette, existing silver metallic roof, hood and window cutouts, vivid red taillight on the right and slim rear bumper, existing deep midnight near-black background and precise minimal graphic finish. No other modifications. No new objects or text.

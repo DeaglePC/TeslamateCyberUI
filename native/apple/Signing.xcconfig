@@ -1,0 +1,5 @@
+// Both app targets derive their bundle identifiers from this value.
+APP_BASE_ID = com.teslamate.cyberui
+
+// Use a local team and, if needed, a different base ID without editing the project.
+#include? "Signing.local.xcconfig"

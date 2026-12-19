@@ -1,0 +1,4 @@
+"CFBundleName" = "Watt a Drive";
+"CFBundleDisplayName" = "Watt a Drive";
+"NSLocalNetworkUsageDescription" = "Connect to the server you specify on your local network to read TeslaMate vehicle data.";
+"NSPhotoLibraryUsageDescription" = "Choose a photo to use as your dashboard background.";

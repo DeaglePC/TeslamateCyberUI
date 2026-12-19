@@ -5,12 +5,9 @@
 
 # Stage 1: Build the Go application
 # 如果拉取失败，可以替换为: registry.cn-hangzhou.aliyuncs.com/library/golang:1.24-alpine
-FROM golang:1.24-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS builder
 
 WORKDIR /app
-
-# Install build dependencies
-RUN apk add --no-cache git gcc musl-dev
 
 # Copy dependency files first for better layer caching
 COPY go.mod go.sum ./
@@ -19,9 +16,10 @@ RUN go mod download
 # Copy source code
 COPY . .
 
-# Build the application with optimizations
-RUN CGO_ENABLED=1 GOOS=linux go build \
-    -a -installsuffix cgo \
+# Cross-compile on the build host for both release architectures.
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
     -ldflags="-w -s" \
     -o server ./cmd/server
 

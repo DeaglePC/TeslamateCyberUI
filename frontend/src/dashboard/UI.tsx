@@ -3,16 +3,14 @@ import { createPortal } from 'react-dom';
 import { AlertCircle, ChevronRight, RefreshCw, X, type LucideIcon } from 'lucide-react';
 import { formatDuration } from '@/utils/format';
 import { useSettingsStore } from '@/store/settings';
-import { blank, useCopy, valid } from './format';
+import { appName, blank, useCopy, valid } from './format';
 
 export function Brand() {
+  const name = useSettingsStore((s) => appName(s.language));
   return (
     <span className="brand">
-      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden>
-        <path fill="currentColor" d="M6 7.4Q7.9 4 12.7 4H31l-2.8 5H13l-7 14h13l-2.6 5H5.5q-6 0-4-5.5Z" />
-        <path d="M11 13h15l-2.6 5H8.4Z" fill="currentColor" opacity=".7" />
-      </svg>
-      CyberUI
+      <img src="/cyber.svg" width="36" height="36" alt="" />
+      {name}
     </span>
   );
 }

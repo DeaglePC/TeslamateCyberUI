@@ -580,14 +580,16 @@ button img {
 .brand {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   gap: 8px;
   font-size: 21px;
   font-weight: 620;
   letter-spacing: -0.04em;
   line-height: 1;
 }
-.brand svg {
-  color: var(--accent);
+.brand img {
+  flex: none;
+  border-radius: 23%;
 }
 :root.large-text
   :is(

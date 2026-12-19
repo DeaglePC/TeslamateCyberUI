@@ -1,3 +1,4 @@
+import type { ListedCar } from './launch';
 export type ConnectionProblem = 'missing' | 'invalid' | 'auth' | 'timeout' | 'server' | 'wrongServer';
 
 export function serverAddress(input: string): string {
@@ -18,7 +19,7 @@ export async function testConnection(
   input: string,
   apiKey: string,
   signal: AbortSignal
-): Promise<ConnectionProblem | undefined> {
+): Promise<ConnectionProblem | { cars?: ListedCar[] }> {
   const url = serverAddress(input);
   if (!url) return input.trim() ? 'invalid' : 'missing';
   const controller = new AbortController();
@@ -27,7 +28,7 @@ export async function testConnection(
   signal.addEventListener('abort', cancel, { once: true });
   const timer = window.setTimeout(cancel, 10000);
   try {
-    const res = await fetch(url + '/api/v1/auth/test', {
+    const res = await fetch(url + '/api/v1/auth/test?includeStatus=first', {
       headers: apiKey.trim() ? { 'X-API-Key': apiKey.trim() } : {},
       signal: controller.signal,
       redirect: 'error',
@@ -39,6 +40,8 @@ export async function testConnection(
     const result = await res.json().catch(() => null);
     if (result?.status !== 'ok' && !(result?.code === 0 && result.data?.status === 'ok'))
       return 'wrongServer';
+    const cars = result.status === 'ok' ? result.cars : result.data.cars;
+    return Array.isArray(cars) ? { cars } : {};
   } catch {
     return controller.signal.aborted ? 'timeout' : 'server';
   } finally {

@@ -34,9 +34,6 @@
   width: 100%;
   align-self: start;
 }
-.welcome-vehicle .orbit-indicator {
-  display: none;
-}
 .welcome-copy {
   grid-area: intro;
   margin: 26px 0 18px;
@@ -459,9 +456,9 @@
   .welcome-brand .brand {
     font-size: 19px;
   }
-  .welcome-brand .brand svg {
-    width: 24px;
-    height: 24px;
+  .welcome-brand .brand img {
+    width: 32px;
+    height: 32px;
   }
   .setup-fields {
     padding: 0;

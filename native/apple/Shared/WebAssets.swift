@@ -2,8 +2,7 @@ import Foundation
 import WebKit
 import UniformTypeIdentifiers
 
-/// The shell serves only its signed web bundle. All vehicle traffic is sent
-/// directly by the same API client as the browser edition.
+/// The local URL scheme serves only the signed web bundle.
 final class WebAssets: NSObject, WKURLSchemeHandler {
     static let entry = URL(string: "cyberui://app/index.html")!
     private let root: URL

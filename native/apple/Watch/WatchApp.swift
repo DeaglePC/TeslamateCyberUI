@@ -1,8 +1,55 @@
 import SwiftUI
 import WatchConnectivity
 
+// WCSession supplies the complete glance asynchronously. Until it activates,
+// only show the last battery and range, explicitly marked as saved readings.
+private struct WristReading: Codable {
+    let at: Double
+    let battery, range: Double?
+    let unit, language: String?
+    private static let file = URL.cachesDirectory.appendingPathComponent("launch-reading.json")
+
+    private var valid: Bool {
+        let age = Date().timeIntervalSince1970 - at / 1000
+        return (0..<86400).contains(age) && (battery.map { (0...100).contains($0) } ?? true)
+    }
+
+    static func load() -> Glance {
+        guard let data = try? Data(contentsOf: file), data.count < 1024,
+              let saved = try? JSONDecoder().decode(Self.self, from: data), saved.valid else {
+            try? FileManager.default.removeItem(at: file)
+            return Glance(connected: false)
+        }
+        var glance = Glance(connected: true)
+        glance.at = saved.at
+        glance.battery = saved.battery
+        glance.range = saved.range
+        glance.language = saved.language
+        glance.unit = saved.unit
+        glance.stale = true
+        return glance
+    }
+
+    static func save(_ value: Glance) {
+        guard value.connected, value.empty != true, let at = value.at else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        let saved = Self(at: at, battery: value.battery, range: value.range,
+                         unit: value.unit == "mi" ? "mi" : "km", language: value.english ? "en" : "zh")
+        guard saved.valid, let data = try? JSONEncoder().encode(saved) else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        if (try? Data(contentsOf: file)) != data {
+            try? data.write(to: file, options: [.atomic, .completeFileProtection])
+        }
+    }
+}
+
 final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
-    @Published var glance = Glance(connected:false)
+    @Published var glance = WristReading.load()
+    private let writer = DispatchQueue(label: "watch.reading", qos: .utility)
     @Published var needsPhone = false
     private let session = WCSession.default
 
@@ -18,6 +65,7 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
         DispatchQueue.main.async {
             self.glance = value
             self.needsPhone = false
+            self.writer.async { WristReading.save(value) }
         }
     }
     func refresh() {

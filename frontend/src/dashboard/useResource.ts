@@ -19,6 +19,10 @@ const MAX_CACHE_ENTRIES = 250;
 const FRESH_MS = 12000;
 const resourceCache = new Map<string, CacheEntry>();
 
+function scopedKey(baseUrl: string, apiKey: string, name: string) {
+  return `${baseUrl}|${apiKey}|${name}`;
+}
+
 function readCache<T>(cacheKey: string): { data: T; fetchedAt: number } | undefined {
   const hit = resourceCache.get(cacheKey);
   if (!hit) return undefined;
@@ -51,15 +55,16 @@ export function invalidateResourceCache(match?: string) {
 // so switching tabs or revisiting records paints instantly with zero skeleton flash.
 // Unmounted and superseded requests cannot commit results.
 export function useResource<T>(
-  key: string | null,
-  fetcher: (signal: AbortSignal) => Promise<T>,
+  name: string | null,
+  fetcher: (signal: AbortSignal, prime: (name: string, data: unknown) => void) => Promise<T>,
   interval = 0,
   recover = false,
   cacheable = true
 ) {
   const baseUrl = useSettingsStore((s) => s.baseUrl);
   const apiKey = useSettingsStore((s) => s.apiKey);
-  const cacheKey = key && cacheable ? `${baseUrl}|${apiKey}|${key}` : null;
+  const cacheKey = name && cacheable ? scopedKey(baseUrl, apiKey, name) : null;
+  const key = cacheKey ?? name;
   const latest = useRef(fetcher);
   latest.current = fetcher;
   const [value, setValue] = useState<Resource<T> | undefined>(() => {
@@ -100,11 +105,16 @@ export function useResource<T>(
           : { key, pending: true };
       });
       try {
-        const data = await latest.current(signal);
+        // A response may include another resource. Give it the same lifetime
+        // and credential scope as a direct request, including cancellation.
+        const data = await latest.current(signal, (name, data) => {
+          if (!signal.aborted && cacheKey) writeCache(scopedKey(baseUrl, apiKey, name), data, Date.now());
+        });
+        if (signal.aborted) return;
         attempts = 0;
         const now = Date.now();
         if (cacheKey) writeCache(cacheKey, data, now);
-        if (!signal.aborted) setValue({ key, data, pending: false, fetchedAt: now });
+        setValue({ key, data, pending: false, fetchedAt: now });
       } catch (error) {
         // A freshly reopened PWA may have no "online" event after a failed
         // request. Back off on transport errors, never retry rejected keys.
@@ -138,7 +148,7 @@ export function useResource<T>(
       controller.abort();
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [key, cacheKey, revision, interval, recover]);
+  }, [key, cacheKey, baseUrl, apiKey, revision, interval, recover]);
 
   const cachedSync = key && cacheKey ? readCache<T>(cacheKey) : undefined;
   const active =
