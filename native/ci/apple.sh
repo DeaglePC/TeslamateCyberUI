@@ -11,8 +11,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
+require_settings() {
+  local name
+  for name in "$@"; do
+    if [[ -z "${!name:-}" ]]; then
+      echo "::error::Missing signing setting $name" >&2
+      exit 1
+    fi
+  done
+}
+
 api_key() {
-  : "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${ASC_KEY_BASE64:?}"
+  require_settings ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_BASE64
   printf %s "$ASC_KEY_BASE64" | base64 -D > "$work/AuthKey.p8"
   unset ASC_KEY_BASE64
 }
@@ -24,7 +34,7 @@ package_ios() {
     ditto -c -k --keepParent "$archive" "$out/Watt-a-Drive-unsigned.xcarchive.zip"
     return
   fi
-  : "${APPLE_TEAM_ID:?}" "${IOS_BUNDLE_ID:?}"
+  require_settings APPLE_TEAM_ID IOS_BUNDLE_ID
   api_key
   local plist="$work/ExportOptions.plist"
   plutil -create xml1 "$plist"
@@ -55,7 +65,7 @@ package_mac() {
   archs=$(xcrun lipo -archs "$app/Contents/MacOS/CyberUI")
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
   if [[ -n "${MACOS_P12_BASE64:-}${MACOS_P12_PASSWORD:-}" ]]; then
-    : "${MACOS_P12_BASE64:?}" "${MACOS_P12_PASSWORD:?}"
+    require_settings MACOS_P12_BASE64 MACOS_P12_PASSWORD
     local password identity
     password=$(openssl rand -hex 24)
     printf %s "$MACOS_P12_BASE64" | base64 -D > "$work/developer-id.p12"
