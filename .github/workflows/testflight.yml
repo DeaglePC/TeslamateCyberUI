@@ -1,0 +1,112 @@
+name: Upload to TestFlight
+
+on:
+  workflow_call:
+    secrets:
+      ASC_KEY_BASE64:
+        required: true
+      ASC_KEY_ID:
+        required: true
+      ASC_ISSUER_ID:
+        required: true
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Build native apps run ID
+        required: true
+        type: string
+      release_tag:
+        description: Version tag of the signed artifact (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      ipa_sha256:
+        description: Expected SHA-256 of the IPA for this manual upload
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  upload:
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: macos-26
+    timeout-minutes: 40
+    concurrency:
+      group: testflight-${{ inputs.run_id || github.run_id }}
+      cancel-in-progress: false
+    env:
+      SOURCE_RUN: ${{ inputs.run_id || github.run_id }}
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: native/ci
+
+      - name: Check release source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPA_SHA256: ${{ inputs.ipa_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ && "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid source run or release tag"; exit 1; }
+          number=$GITHUB_RUN_NUMBER
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$IPA_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::The IPA SHA-256 is required for manual uploads"; exit 1; }
+            # Never accept artifacts from pull requests, forks or arbitrary workflows.
+            number=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+              jq -er --arg repo "$GITHUB_REPOSITORY" --arg tag "$RELEASE_TAG" '
+                select(.head_repository.full_name == $repo and
+                       .path == ".github/workflows/native-packages.yml" and
+                       .conclusion == "success" and
+                       ((.event == "push" and .head_branch == $tag) or
+                        (.event == "workflow_dispatch" and (.head_branch == "main" or .head_branch == $tag)))) |
+                .run_number')
+          fi
+          [[ "$number" =~ ^[0-9]+$ ]] || { echo "::error::Invalid source run number"; exit 1; }
+          echo "BUILD_NUMBER=$((3 + number))" >> "$GITHUB_ENV"
+          version=${RELEASE_TAG#v}
+          echo "RELEASE_VERSION=${version%.0}" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: Watt-a-Drive-ios-${{ env.RELEASE_TAG }}
+          path: ${{ runner.temp }}/ios-artifact
+          digest-mismatch: error
+      - name: Verify the signed iOS and Watch apps
+        env:
+          IPA_SHA256: ${{ inputs.ipa_sha256 }}
+        run: |
+          set -euo pipefail
+          ipa="$RUNNER_TEMP/ios-artifact/Watt-a-Drive.ipa"
+          [[ -s "$ipa" && ! -L "$ipa" ]] || { echo "::error::Expected a signed IPA"; exit 1; }
+          sha=$(shasum -a 256 "$ipa" | awk '{print $1}')
+          [[ -z "$IPA_SHA256" || "$IPA_SHA256" == "$sha" ]] || { echo "::error::IPA SHA-256 mismatch"; exit 1; }
+          ditto -x -k "$ipa" "$RUNNER_TEMP/inspect"
+          app="$RUNNER_TEMP/inspect/Payload/CyberUI.app"
+          for target in "$app" "$app/Watch/CyberUIWatch.app"; do
+            bundle=$IOS_BUNDLE_ID
+            if [[ "$target" != "$app" ]]; then bundle="$bundle.watchkitapp"; fi
+            codesign --verify --deep --strict "$target"
+            signature=$(codesign -dvv "$target" 2>&1)
+            grep -Fxq "TeamIdentifier=$APPLE_TEAM_ID" <<< "$signature"
+            grep -q '^Authority=Apple Distribution:' <<< "$signature"
+            [[ "$(plutil -extract CFBundleIdentifier raw "$target/Info.plist")" == "$bundle" ]] || { echo "::error::Unexpected bundle identifier"; exit 1; }
+            [[ "$(plutil -extract CFBundleVersion raw "$target/Info.plist")" == "$BUILD_NUMBER" ]] || { echo "::error::Unexpected build number"; exit 1; }
+            [[ "$(plutil -extract CFBundleShortVersionString raw "$target/Info.plist")" == "$RELEASE_VERSION" ]] || { echo "::error::Unexpected release version"; exit 1; }
+          done
+          echo "Verified $RELEASE_VERSION ($BUILD_NUMBER), IPA SHA-256 $sha"
+      - name: Upload once and check Apple processing
+        env:
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node native/ci/testflight.mjs "$RUNNER_TEMP/ios-artifact/Watt-a-Drive.ipa"
