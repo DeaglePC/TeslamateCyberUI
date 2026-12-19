@@ -6,6 +6,12 @@ work=$(mktemp -d "$RUNNER_TEMP/sign.XXXXXX")
 out="$RUNNER_TEMP/packages"
 keychain="$work/signing.keychain-db"
 cleanup() {
+  if [[ -f "$work/installed" ]]; then
+    while IFS= read -r file; do rm -f "$file"; done < "$work/installed"
+  fi
+  if [[ -s "$work/search-list" ]]; then
+    security list-keychains -d user -s "${search_list[@]}" || true
+  fi
   if [[ -f "$keychain" ]]; then security delete-keychain "$keychain" || true; fi
   rm -rf "$work"
 }
@@ -27,26 +33,77 @@ api_key() {
   unset ASC_KEY_BASE64
 }
 
+# Both Xcode export and codesign need the identity on the user search list.
+import_identity() {
+  local prefix="$1" kind="$2" password path
+  local data="${prefix}_P12_BASE64" pass="${prefix}_P12_PASSWORD"
+  require_settings "$data" "$pass"
+  printf %s "${!data}" | base64 -D > "$work/signing.p12"
+  unset "$data"
+  security list-keychains -d user | sed -E 's/^[[:space:]]*"//;s/"$//' > "$work/original"
+  search_list=()
+  while IFS= read -r path; do
+    [[ -z "$path" ]] || search_list+=("$path")
+  done < "$work/original"
+  [[ -n "${search_list[0]:-}" ]] || { echo "Empty keychain search list"; exit 1; }
+  mv "$work/original" "$work/search-list"
+  password=$(openssl rand -hex 24)
+  security create-keychain -p "$password" "$keychain"
+  security set-keychain-settings -lut 3600 "$keychain"
+  security unlock-keychain -p "$password" "$keychain"
+  security list-keychains -d user -s "$keychain" "${search_list[@]}"
+  security import "$work/signing.p12" -k "$keychain" -P "${!pass}" -T /usr/bin/codesign
+  unset "$pass"
+  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+  identity=$(security find-identity -v -p codesigning "$keychain" | awk -v kind="\"$kind:" 'index($0, kind) {print $2}')
+  [[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || { echo "Expected one valid $kind identity"; exit 1; }
+}
+
+# Each target needs a matching App Store profile. Never replace a local profile.
+install_profile() {
+  local var="$1" bundle="$2" uuid file app_id
+  local dir="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+  printf %s "${!var}" | base64 -D > "$work/$var.mobileprovision"
+  security cms -D -i "$work/$var.mobileprovision" -o "$work/$var.plist"
+  uuid=$(plutil -extract UUID raw "$work/$var.plist")
+  app_id=$(plutil -extract Entitlements.application-identifier raw "$work/$var.plist")
+  [[ "$uuid" =~ ^[[:xdigit:]-]{36}$ && "$app_id" == "$APPLE_TEAM_ID.$bundle" ]] || {
+    echo "Invalid $var for $bundle" >&2; exit 1
+  }
+  mkdir -p "$dir"
+  file="$dir/$uuid.mobileprovision"
+  if [[ -e "$file" ]]; then
+    cmp -s "$work/$var.mobileprovision" "$file" || { echo "Profile UUID conflict" >&2; exit 1; }
+  else
+    printf '%s\n' "$file" >> "$work/installed"
+    cp "$work/$var.mobileprovision" "$file"
+  fi
+  /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$bundle string $uuid" "$work/ExportOptions.plist"
+}
+
 package_ios() {
   local archive="$RUNNER_TEMP/CyberUI.xcarchive"
-  if [[ -z "${ASC_KEY_BASE64:-}${ASC_KEY_ID:-}${ASC_ISSUER_ID:-}" ]]; then
-    echo "::notice::No App Store Connect key. Archiving the unsigned iOS and Watch build."
+  if [[ -z "${IOS_P12_BASE64:-}${IOS_P12_PASSWORD:-}${IOS_PROFILE_BASE64:-}${WATCH_PROFILE_BASE64:-}" ]]; then
+    echo "::notice::No distribution signing material. Archiving the unsigned iOS and Watch build."
     ditto -c -k --keepParent "$archive" "$out/Watt-a-Drive-unsigned.xcarchive.zip"
     return
   fi
-  require_settings APPLE_TEAM_ID IOS_BUNDLE_ID
-  api_key
+  require_settings APPLE_TEAM_ID IOS_BUNDLE_ID IOS_PROFILE_BASE64 WATCH_PROFILE_BASE64
+  import_identity IOS "Apple Distribution"
   local plist="$work/ExportOptions.plist"
   plutil -create xml1 "$plist"
   plutil -insert method -string app-store-connect "$plist"
   plutil -insert destination -string export "$plist"
-  plutil -insert signingStyle -string automatic "$plist"
+  plutil -insert signingStyle -string manual "$plist"
+  plutil -insert signingCertificate -string "$identity" "$plist"
   plutil -insert teamID -string "$APPLE_TEAM_ID" "$plist"
   plutil -insert manageAppVersionAndBuildNumber -bool NO "$plist"
+  plutil -insert provisioningProfiles -dictionary "$plist"
+  install_profile IOS_PROFILE_BASE64 "$IOS_BUNDLE_ID"
+  install_profile WATCH_PROFILE_BASE64 "$IOS_BUNDLE_ID.watchkitapp"
+  unset IOS_PROFILE_BASE64 WATCH_PROFILE_BASE64
   xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \
-    -exportOptionsPlist "$plist" -allowProvisioningUpdates \
-    -authenticationKeyPath "$work/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" \
-    -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+    -exportOptionsPlist "$plist"
   local ipa="$out/Watt-a-Drive.ipa"
   cp "$work"/export/*.ipa "$ipa"
   ditto -x -k "$ipa" "$work/expanded"
@@ -65,19 +122,8 @@ package_mac() {
   archs=$(xcrun lipo -archs "$app/Contents/MacOS/CyberUI")
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
   if [[ -n "${MACOS_P12_BASE64:-}${MACOS_P12_PASSWORD:-}" ]]; then
-    require_settings MACOS_P12_BASE64 MACOS_P12_PASSWORD
-    local password identity
-    password=$(openssl rand -hex 24)
-    printf %s "$MACOS_P12_BASE64" | base64 -D > "$work/developer-id.p12"
-    unset MACOS_P12_BASE64
-    security create-keychain -p "$password" "$keychain"
-    security unlock-keychain -p "$password" "$keychain"
-    security import "$work/developer-id.p12" -k "$keychain" -P "$MACOS_P12_PASSWORD" -T /usr/bin/codesign
-    unset MACOS_P12_PASSWORD
-    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
-    identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application:/{print $2}')
-    [[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || { echo "Expected one Developer ID Application identity"; exit 1; }
-    codesign --force --sign "$identity" --keychain "$keychain" --options runtime --timestamp "$app"
+    import_identity MACOS "Developer ID Application"
+    codesign --force --sign "$identity" --options runtime --timestamp "$app"
     label=developer-id
   else
     echo "::notice::No Developer ID certificate. This macOS build uses an ad hoc signature."
