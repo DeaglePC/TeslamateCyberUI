@@ -849,6 +849,24 @@ test('Windows uses bundled routes, one early fleet read and a display-only previ
   expect(JSON.stringify(await previews())).not.toMatch(/MOCKVIN|server\.example|local-testing-only|apiKey|amapKey/);
 });
 
+test('a disabled graphics context falls back to raster tiles and can leave the dashboard', async ({ page }) => {
+  await install(page, true);
+  await savedConnection(page, 1);
+  await page.addInitScript(() => {
+    // WebView2 may expose WebGL2 even if the driver blocks context creation.
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, canvas, args) {
+        return args[0] === 'webgl2' || args[0] === 'webgl' ? null : Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('.osm-raster .leaflet-tile-loaded').first()).toBeAttached();
+  await expect(page.locator('.leaflet-gl-layer')).toHaveCount(0);
+  await nav(page, '设置');
+  await expect(page.locator('.storage-size')).toContainText('2.48');
+});
+
 async function checkLaunchPreview(page: Page, android: boolean) {
   await page.addInitScript((android) => {
     const w = window as any;

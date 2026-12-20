@@ -31,17 +31,21 @@ export function VectorTiles({ light, fallback }: { light: boolean; fallback: () 
         if (!loaded && (!scene.getStyle() || ('sourceId' in e && e.sourceId === 'openmaptiles'))) fallback();
       });
     } catch {
+      // Leaflet registers the layer before MapLibre creates the WebGL context.
+      // If that fails, the plugin's normal onRemove would dereference a missing
+      // scene and leave the broken layer registered when switching pages.
+      if (layer && map.hasLayer(layer) && !layer.getMaplibreMap()) {
+        layer.onRemove = function () {
+          this.getContainer()?.remove();
+          return this;
+        };
+        map.removeLayer(layer);
+      }
       fallback();
     }
     return () => {
       clearTimeout(timeout);
-      if (layer && map.hasLayer(layer)) {
-        try {
-          map.removeLayer(layer);
-        } catch {
-          /* WebGL context was never created. */
-        }
-      }
+      if (layer && map.hasLayer(layer)) map.removeLayer(layer);
     };
   }, [map, light, fallback]);
   return null;
