@@ -59,6 +59,8 @@ frontend/playwright-report/
 xcuserdata/
 *.xcuserstate
 /native/apple/Signing.local.xcconfig
+/native/windows/obj/
+*.pfx
 *.keystore
 *.jks
 *.p12

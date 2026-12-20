@@ -18,12 +18,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
   <title>Watt a Drive</title>
-  <!-- Start the browser's first reads while the JS and CSS bundles load.
-       Native shells already have a request in flight. Never probe a previous
+  <!-- Start the first reads in browsers and WebView2 while the bundles load.
+       Apple and Android already have a request in flight. Never probe a previous
        connection when opening a setup link. -->
   <script>
     (() => {
-      if (window.cyberNative || new URLSearchParams(location.search).has('backend')) return;
+      if ((window.cyberNative && window.cyberNative !== 'windows') ||
+          new URLSearchParams(location.search).has('backend')) return;
       try {
         const { baseUrl, apiKey = '', selectedCarId: id = null } =
           JSON.parse(localStorage.getItem('cyberui-settings')).state;

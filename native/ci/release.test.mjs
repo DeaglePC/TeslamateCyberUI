@@ -15,18 +15,32 @@ function staging(t, names) {
 const apk = 'Watt-a-Drive.apk'
 const ipa = 'Watt-a-Drive.ipa'
 const mac = 'Watt-a-Drive-macOS-notarized.zip'
+const windows = ['x64', 'arm64'].map(arch => 'Watt-a-Drive-Windows-' + arch + '-Setup.exe')
+const unsigned = windows.map(name => name.replace('.exe', '-unsigned.exe'))
 const tag = 'v2.0.2'
 
-test('only signed packages and their checksum file reach the release', t => {
-  const dir = staging(t, [apk, ipa, mac, 'Watt-a-Drive-dSYMs.zip', 'other.zip'])
-  const sums = releaseFiles(dir)
-  assert.deepEqual([...sums.keys()], [apk, ipa, mac, 'SHA256SUMS'])
-  assert.equal(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'),
-    [apk, ipa, mac].map(name => sums.get(name) + '  ' + name + '\n').join(''))
+test('include both Windows installers in SHA256SUMS and exclude unrelated files', t => {
+  for (const installers of [windows, unsigned]) {
+    const packages = [apk, ipa, mac, ...installers]
+    const dir = staging(t, [...packages, 'Watt-a-Drive-dSYMs.zip', 'other.zip', 'unins000.exe'])
+    const sums = releaseFiles(dir)
+    assert.deepEqual([...sums.keys()], [...packages, 'SHA256SUMS'])
+    assert.equal(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'),
+      packages.map(name => sums.get(name) + '  ' + name + '\n').join(''))
+  }
+})
+
+test('missing, ambiguous or inconsistently signed Windows packages stop publication', t => {
+  for (const installers of [[windows[0]], [unsigned[1]], [...windows, unsigned[0]], [windows[0], unsigned[1]]]) {
+    assert.throws(() => releaseFiles(staging(t, [apk, ipa, mac, ...installers])), /Windows/)
+  }
+  const dir = staging(t, [apk, ipa, mac, ...windows])
+  writeFileSync(join(dir, windows[1]), '')
+  assert.throws(() => releaseFiles(dir), /Invalid release file/)
 })
 
 test('missing, ad hoc, empty or linked packages stop publication', t => {
-  const dir = staging(t, [apk, 'Watt-a-Drive-unsigned.xcarchive.zip', 'Watt-a-Drive-macOS-adhoc.zip'])
+  const dir = staging(t, [apk, ...windows, 'Watt-a-Drive-unsigned.xcarchive.zip', 'Watt-a-Drive-macOS-adhoc.zip'])
   assert.throws(() => releaseFiles(dir), /macOS/)
   writeFileSync(join(dir, mac), 'mac')
   assert.throws(() => releaseFiles(dir), /Watt-a-Drive.ipa/)

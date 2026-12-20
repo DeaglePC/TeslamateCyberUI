@@ -59,8 +59,8 @@ function Frame() {
   const detail = records && /^\/(charges|drives)\/\d+/.test(pathname);
   const narrow = useMedia('(max-width: 749px)');
   const smallDesktop = useMedia('(max-width: 1023px)');
-  const tablet =
-    !narrow && (os === 'ipad' || os === 'ios' || (smallDesktop && (os === 'desktop' || os === 'mac')));
+  const desktop = os === 'desktop' || os === 'mac' || os === 'windows';
+  const tablet = !narrow && (os === 'ipad' || os === 'ios' || (smallDesktop && desktop));
   const android = os === 'android';
   const accessible = useMedia(
     '(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)'
