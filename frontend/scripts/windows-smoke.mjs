@@ -35,7 +35,9 @@ try {
     const path = new URL(request.url()).pathname.slice('/api/v1/'.length);
     const reply = json => route.fulfill({ headers, json });
     if (path === 'auth/test') return reply({ status: 'ok' });
-    if (path === 'background-image/hash') return reply({ code: 0, data: { hash: '' } });
+    if (path === 'background-image' || path === 'background-image/hash') {
+      return reply({ code: 0, data: { hash: '', image: '', originalImage: '' } });
+    }
     if (path === 'stats/database-size') return reply({ code: 0, data: { sizeBytes: 2480000000 } });
     return reply(fixture(path.replace(/\/\d+/g, '/id').replaceAll('/', '_')));
   });
@@ -44,7 +46,7 @@ try {
   await page.locator('#serverURL').fill(backend);
   await page.locator('#serverKey').fill('incorrect');
   await page.locator('.cfg-form .primary').click();
-  await expect(page.getByRole('alert')).toContainText('API Key');
+  await expect(page.getByRole('alert')).toContainText(/API key/i);
   await page.locator('#serverKey').fill(key);
   await page.locator('.cfg-form .primary').click();
   await expect(page.locator('.hero .soc')).toHaveText('28%', { timeout: 15000 });

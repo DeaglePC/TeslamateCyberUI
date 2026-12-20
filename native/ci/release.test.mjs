@@ -51,8 +51,8 @@ test('missing, ad hoc, empty or linked packages stop publication', t => {
   assert.throws(() => releaseFiles(dir), /Invalid release file/)
 })
 
-test('a new tag publishes once, retries only add missing assets, and conflicts stop the job', () => {
-  const sums = new Map([[apk, '123'], [ipa, '456']])
+test('a new tag publishes once, retries only add missing assets, and conflicts stop the job', t => {
+  const sums = releaseFiles(staging(t, [apk, ipa, mac, ...unsigned]))
   const writes = []
   let release
   const gh = (command, action, ref, ...args) => {
@@ -62,10 +62,13 @@ test('a new tag publishes once, retries only add missing assets, and conflicts s
     writes.push(action)
     if (action === 'create') {
       assert.ok(args.includes('--verify-tag'))
-      assert.deepEqual(args.slice(-2), [apk, ipa])
+      assert.deepEqual(args.slice(-sums.size), [...sums.keys()])
+      const notes = args[args.indexOf('--notes') + 1]
+      assert.match(notes, /Windows installers are unsigned/)
+      assert.match(notes, /Get-FileHash/)
       release = { name: 'Watt a Drive ' + tag, assets: [], url: 'link' }
     } else if (action === 'upload') {
-      assert.deepEqual(args, [ipa])
+      assert.deepEqual(args, [unsigned[1]])
     } else if (action === 'edit') {
       release.isDraft = false
       return
@@ -78,7 +81,7 @@ test('a new tag publishes once, retries only add missing assets, and conflicts s
   assert.equal(publish(gh, tag, 'commit', sums), 'link')
   assert.deepEqual(writes, ['create'])
   release.isDraft = true
-  release.assets.pop()
+  release.assets = release.assets.filter(file => file.name !== unsigned[1])
   assert.equal(publish(gh, tag, 'commit', sums), 'link')
   release.assets[0].digest = 'sha256:other'
   assert.throws(() => publish(gh, tag, 'commit', sums), /Conflicting/)
