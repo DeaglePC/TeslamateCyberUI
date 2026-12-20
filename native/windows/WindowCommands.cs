@@ -31,7 +31,8 @@ internal static class WindowCommands
             var item = Actions[i];
             AppendMenu(menu, 0, FirstCommand + (i << 4), (chinese ? item.Zh : item.En) + "\t" + item.Key);
         }
-        HwndSource.FromHwnd(hwnd).AddHook((nint _, int message, nint wParam, nint _, ref bool handled) =>
+        var source = HwndSource.FromHwnd(hwnd);
+        HwndSourceHook hook = (nint _, int message, nint wParam, nint _, ref bool handled) =>
         {
             if (message == SystemCommand)
             {
@@ -43,7 +44,10 @@ internal static class WindowCommands
                 }
             }
             return 0;
-        });
+        };
+        source.AddHook(hook);
+        // Keep the delegate alive for as long as the window. HwndSource may hold it weakly.
+        window.Closed += (_, _) => { if (!source.IsDisposed) source.RemoveHook(hook); };
     }
 
     internal static void SetTitleBar(Window window, bool light)

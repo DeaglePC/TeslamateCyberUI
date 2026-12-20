@@ -70,13 +70,14 @@ internal sealed class MainWindow : Window
             {
                 if (IsDashboard(e.Uri)) return;
                 e.Cancel = true;
-                if (e.IsUserInitiated && !e.IsRedirected) OpenLink(e.Uri);
+                if (e.IsUserInitiated && !e.IsRedirected && IsDashboard(core.Source)) OpenLink(e.Uri);
             };
             core.NewWindowRequested += (_, e) =>
             {
                 e.Handled = true;
                 if (e.IsUserInitiated && IsDashboard(core.Source)) OpenLink(e.Uri);
             };
+            core.LaunchingExternalUriScheme += (_, e) => e.Cancel = true;
             core.DownloadStarting += SaveImage;
             core.WebMessageReceived += ReceiveMessage;
             core.NavigationCompleted += (_, e) =>

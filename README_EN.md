@@ -21,7 +21,7 @@
   </a>
 </p>
 
-<p align="center">Use your TeslaMate data to check vehicle status, review trips and track charging costs on the web, macOS, Android, iPhone, iPad and Apple Watch.</p>
+<p align="center">Use your TeslaMate data to check vehicle status, review trips and track charging costs on the web, Windows, macOS, Android, iPhone, iPad and Apple Watch.</p>
 
 <p align="center">
   <a href="https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/">Live demo</a> ·
@@ -35,6 +35,10 @@
 ![Watt a Drive desktop overview showing a Model 3 charging, its location, seven days of battery history and recent activity](./screenshots/en/web.webp)
 
 The [demo site](https://tsl.deaglepc.cn/) uses a [sample backend](https://tsldemo.deaglepc.cn). You can explore it without connecting your car. Changes are temporary and charge pricing is read-only.
+
+**Windows installation**
+
+Download the `x64` installer for Intel or AMD PCs, or `arm64` for Windows on Arm, from [GitHub Releases](https://github.com/DeaglePC/TeslamateCyberUI/releases). The installer includes .NET and downloads WebView2 if needed. An `unsigned` filename indicates that the installer lacks a publisher signature. Compare its SHA-256 with `SHA256SUMS` before running it. See the [Windows guide](./native/README.md#windows).
 
 ## Features
 
@@ -259,7 +263,7 @@ The dashboard requests updates at the intervals below while it is visible. Retur
 
 - **The frontend** uses an in-memory stale-while-revalidate (SWR) cache to show the last result immediately. Lists, details and stats load on demand. The client normally reuses a matching result for 12 seconds, then refreshes older data in the background when you revisit the view. Changing views or filters cancels obsolete requests.
 - **Android, iPhone, iPad, and macOS** can display a vehicle summary less than 24 hours old with its sync time. The native app fetches the fleet and selected vehicle status in parallel. With a saved connection it can show fresh readings before the full dashboard loads, even after the summary expires. Changing the vehicle, server, or API key, or removing the connection, clears the previous launch data.
-- **Web and PWA** start vehicle requests while the scripts load. When connecting a server for the first time, the authentication response can include the first vehicle’s status. Older servers continue to work with separate requests. Maps and history charts load after the vehicle readings appear.
+- **Web, PWA and Windows** start vehicle requests while the scripts load. Windows can show the previous battery level, range and sync time for up to 24 hours while WebView2 starts. When connecting a server for the first time, the authentication response can include the first vehicle’s status. Older servers continue to work with separate requests. Maps and history charts load after the vehicle readings appear.
 - **Apple Watch** can display the previous battery level and range while it syncs with the paired iPhone. The watch never receives the server API key.
 - **The backend** uses `singleflight` to combine duplicate concurrent queries and sets a time to live (TTL) for each cached result. It caches vehicle status for 3 seconds and the overview for 5 seconds, then applies available MQTT readings before responding. Saving pricing changes clears the relevant charging and overview caches.
 - **SQL queries** retrieve the latest readings by vehicle and time. The backend fetches overview data in parallel. Trip and charge lists select a page before joining related data. Battery history drops redundant readings while retaining changes and the endpoints of flat sections.
@@ -326,7 +330,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-The web build goes to `frontend/dist`. See the [native build guide](./native/README.md) for Android, macOS, iPhone, iPad and Apple Watch. See the [release guide](./native/RELEASING.md) for tag builds and signing credentials.
+The web build goes to `frontend/dist`. See the [native build guide](./native/README.md) for Windows, Android, macOS, iPhone, iPad and Apple Watch. See the [release guide](./native/RELEASING.md) for tag builds and signing credentials.
 
 ### Project Structure
 
@@ -340,7 +344,7 @@ TeslamateCyberUI/
 │   ├── src/vehicle/       Model selection and 3D rendering
 │   ├── public/vehicle/    Models, posters and licenses
 │   └── tests/             Playwright tests
-├── native/                macOS, Android, iOS, iPadOS, watchOS
+├── native/                Windows, macOS, Android, iOS, iPadOS, watchOS
 ├── skill/                 tesla-stats
 ├── docker-compose.yml
 └── docker-compose.build.yml
