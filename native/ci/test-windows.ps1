@@ -24,17 +24,32 @@ if ($setup.ExitCode -ne 0) {
 $exe = Join-Path $install 'Watt a Drive.exe'
 $app = $null
 try {
-    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-    $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'test-profile'
+    # The hosted runner is elevated. WebView2 150+ ignores debugger environment
+    # variables on elevated hosts, so launch only the installed app as a basic user.
+    $launcher = Join-Path $env:RUNNER_TEMP 'test-watt.cmd'
     $diagnostics = Join-Path $env:RUNNER_TEMP 'dashboard-errors.log'
-    $app = Start-Process -PassThru -FilePath $exe -RedirectStandardError $diagnostics
+    @"
+@echo off
+whoami /groups | findstr S-1-16- > "$diagnostics"
+set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222"
+set "WEBVIEW2_USER_DATA_FOLDER=$env:RUNNER_TEMP\test-profile"
+"$exe" 2>> "$diagnostics"
+"@ | Set-Content -LiteralPath $launcher -Encoding ascii
+    runas.exe /trustlevel:0x20000 "cmd.exe /d /c $launcher"
+    if ($LASTEXITCODE) { throw 'Could not launch the installed application as a standard user' }
+    for ($i = 0; $i -lt 80 -and !$app; $i++) {
+        Start-Sleep -Milliseconds 250
+        $app = Get-Process 'Watt a Drive' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe
+    }
+    Get-Content $diagnostics -ErrorAction SilentlyContinue
+    if (!$app) { throw 'The installed Windows application did not start' }
     node "$PSScriptRoot/../../frontend/scripts/windows-smoke.mjs"
     if ($LASTEXITCODE) {
         $app.Refresh()
         Write-Host "Process exited: $($app.HasExited), title: $($app.MainWindowTitle)"
         Get-Content $diagnostics -Tail 30
-        Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, FileVersion
-        Get-ChildItem -LiteralPath $env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue | Select-Object Name
+        Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, FileVersion | Out-Host
+        Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/test-profile" -ErrorAction SilentlyContinue | Format-Table Name | Out-Host
         throw 'Windows dashboard smoke test failed'
     }
 } finally {
