@@ -820,6 +820,53 @@ test('Android launch preview handles a late message port and clears across cars 
   await checkLaunchPreview(page, true);
 });
 
+test('Windows uses bundled routes, one early fleet read and a display-only preview', async ({ page }) => {
+  const { calls } = await install(page);
+  await savedConnection(page, 1);
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.cyberNative = 'windows';
+    w.previews = [];
+    w.cyberPreview = { postMessage: (value: unknown) => w.previews.push(value) };
+  });
+  await page.setViewportSize({ width: 1250, height: 820 });
+  await page.goto('/');
+  await expect(page.locator('.hero .soc')).toHaveText('72%');
+  const previews = () => page.evaluate(() => (window as any).previews);
+  await expect.poll(async () => (await previews()).at(-1)).toMatchObject({ action: 'save', battery: 72 });
+  expect(calls.filter(c => c.path === 'cars')).toHaveLength(1);
+  expect(calls.filter(c => c.path.endsWith('/status'))).toHaveLength(1);
+  await expect(page.locator('nav.rail-tabs')).toBeVisible();
+  await page.setViewportSize({ width: 850, height: 650 });
+  await expect(page.locator('nav.top-tabs')).toBeVisible();
+  await page.evaluate(() => (window as any).cyberNavigate('settings'));
+  await expect(page).toHaveURL(/#\/settings$/);
+  await page.getByText('服务器地址', { exact: true }).tap();
+  await expect(page.getByText('使用当前站点')).toHaveCount(0);
+  await page.getByRole('button', { name: '移除服务器' }).tap();
+  await page.getByRole('button', { name: '确认移除' }).tap();
+  await expect.poll(async () => (await previews()).at(-1)).toEqual({ action: 'clear' });
+  expect(JSON.stringify(await previews())).not.toMatch(/MOCKVIN|server\.example|local-testing-only|apiKey|amapKey/);
+});
+
+test('a disabled graphics context falls back to raster tiles and can leave the dashboard', async ({ page }) => {
+  await install(page, true);
+  await savedConnection(page, 1);
+  await page.addInitScript(() => {
+    // WebView2 may expose WebGL2 even if the driver blocks context creation.
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, canvas, args) {
+        return args[0] === 'webgl2' || args[0] === 'webgl' ? null : Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('.osm-raster .leaflet-tile-loaded').first()).toBeAttached();
+  await expect(page.locator('.leaflet-gl-layer')).toHaveCount(0);
+  await nav(page, '设置');
+  await expect(page.locator('.storage-size')).toContainText('2.48');
+});
+
 async function checkLaunchPreview(page: Page, android: boolean) {
   await page.addInitScript((android) => {
     const w = window as any;

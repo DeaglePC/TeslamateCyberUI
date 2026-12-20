@@ -21,7 +21,7 @@
   </a>
 </p>
 
-<p align="center">用 TeslaMate 的数据查看车况、回顾行程、核对充电费用。支持 Web、macOS、Android、iPhone、iPad 和 Apple Watch。</p>
+<p align="center">用 TeslaMate 的数据查看车况、回顾行程、核对充电费用。支持 Web、Windows、macOS、Android、iPhone、iPad 和 Apple Watch。</p>
 
 <p align="center">
   <a href="https://tsl.deaglepc.cn/?backend=https://tsldemo.deaglepc.cn/">在线体验</a> ·
@@ -35,6 +35,8 @@
 ![Watt a Drive 桌面端车况概览，展示 Model 3 充电进度、位置、七天电量曲线和最近活动](./screenshots/web.webp)
 
 [演示站](https://tsl.deaglepc.cn/)使用[模拟数据后端](https://tsldemo.deaglepc.cn)，无需连接自己的车辆。演示模式不保存修改，充电计费设置只读。
+
+**Windows 安装**　从[版本发布页](https://github.com/DeaglePC/TeslamateCyberUI/releases)下载对应的 `.exe`。Intel 和 AMD 电脑选 `x64`，Windows on Arm 电脑选 `arm64`。安装包自带 .NET，缺少 WebView2 时需要联网安装。文件名带 `unsigned` 表示未签名，请先核对 `SHA256SUMS`。详见 [Windows 说明](./native/README.md#windows)。
 
 ## 功能特性
 
@@ -261,7 +263,7 @@ docker compose -f docker-compose.build.yml up -d --build
 
 - **前端**采用先显示缓存、再后台更新的策略（SWR）。记录列表、详情和统计按需加载，通常可在 12 秒内直接复用同一请求的结果，过期后在后台更新。切换页面或筛选条件会取消已无用的请求。
 - **Android、iPhone、iPad 和 macOS** 先显示最近 24 小时内保存的车况摘要和上次同步时间，启动时并行读取车辆列表与所选车辆的状态。即使摘要已经过期，只要本机保留了有效的连接配置，原生界面就能在完整页面加载前显示最新读数。更换车辆、服务器或密钥，或移除连接时会清除旧的启动数据。
-- **网页和 PWA** 在加载前端脚本时就开始请求已配置车辆的数据。新连接可在验证成功的响应中收到首车状态，旧服务器仍支持分步读取。地图和历史图表在车况显示后再加载。
+- **网页、PWA 和 Windows** 在加载前端脚本时就开始请求已配置车辆的数据。Windows 还会在 WebView2 启动时显示最近 24 小时内保存的电量、续航和同步时间。新连接可在验证成功的响应中收到首车状态，旧服务器仍支持分步读取。地图和历史图表在车况显示后再加载。
 - **Apple Watch** 启动时可先显示保存的电量和续航，再通过配对的 iPhone 更新。手表不保存服务器密钥。
 - **后端**通过 `singleflight` 合并同时到达的相同查询，并为不同结果设置缓存有效期（TTL）。车辆状态和概览分别缓存 3 秒和 5 秒，返回前再合并可用的 MQTT 读数。保存电价后会清除相关的充电和概览缓存。
 - **SQL 查询**优先按车辆和时间获取最新状态。后端并行读取概览数据，行程和充电列表先分页再关联详情。电量历史会精简连续不变的采样点，保留变化点和区间端点。
@@ -328,7 +330,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Web 产物位于 `frontend/dist`。打包 Android、macOS、iPhone、iPad 或 Apple Watch 客户端前，请阅读[原生客户端构建说明](./native/README.md)。标签打包和各平台签名见[发布指南](./native/RELEASING.md)。
+Web 产物位于 `frontend/dist`。打包 Windows、Android、macOS、iPhone、iPad 或 Apple Watch 客户端前，请阅读[原生客户端构建说明](./native/README.md)。标签打包和各平台签名见[发布指南](./native/RELEASING.md)。
 
 ### 项目结构
 
@@ -342,7 +344,7 @@ TeslamateCyberUI/
 │   ├── src/vehicle/       车型匹配与 3D 渲染
 │   ├── public/vehicle/    车模、静态渲染图和许可
 │   └── tests/             Playwright 测试
-├── native/                macOS, Android, iOS, iPadOS, watchOS
+├── native/                Windows, macOS, Android, iOS, iPadOS, watchOS
 ├── skill/                 tesla-stats
 ├── docker-compose.yml
 └── docker-compose.build.yml

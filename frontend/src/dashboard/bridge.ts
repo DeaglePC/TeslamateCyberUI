@@ -1,5 +1,5 @@
 import { attachLaunchPort, forgetLaunch, type LaunchHandler } from '@/services/launch';
-export type Platform = 'desktop' | 'android' | 'ios' | 'ipad' | 'mac';
+export type Platform = 'desktop' | 'android' | 'ios' | 'ipad' | 'mac' | 'windows';
 export type Tab = 'home' | 'drive' | 'charge' | 'settings';
 export const routes: Record<Tab, string> = {
   home: '/',
@@ -31,7 +31,8 @@ type PreviewEvent =
 
 declare global {
   interface Window {
-    cyberNative?: 'ios' | 'ipad' | 'mac' | 'android';
+    cyberNative?: Exclude<Platform, 'desktop'>;
+    cyberPreview?: Bridge<PreviewEvent>;
     cyberNavigate?: (page: Tab) => void;
     cyberRefresh?: () => void;
     cyberOpenChargePricing?: (id: number) => boolean;
@@ -90,6 +91,7 @@ const androidPreview = typeof window !== 'undefined' && window.cyberNative === '
   : undefined;
 
 export function dashboardPreviewBridge() {
+  if (window.cyberNative === 'windows') return window.cyberPreview;
   return androidPreview ?? window.webkit?.messageHandlers?.dashboardPreview;
 }
 

@@ -2,16 +2,16 @@
 
 各平台的应用名统一为 Watt a Drive。切换语言会更新界面文案和网页标题中的页面名称。工程、包标识和服务器配置仍沿用 CyberUI。
 
-在 [GitHub Releases](https://github.com/DeaglePC/TeslamateCyberUI/releases/latest) 下载 Android APK 或 macOS 通用版 ZIP。iPhone、iPad 和 Apple Watch 通过 TestFlight 安装。发布页的 IPA 使用 App Store 分发签名，无法直接点开安装。
+在 [GitHub Releases](https://github.com/DeaglePC/TeslamateCyberUI/releases/latest) 下载 Windows EXE、Android APK 或 macOS 通用版 ZIP。iPhone、iPad 和 Apple Watch 通过 TestFlight 安装。发布页的 IPA 使用 App Store 分发签名，无法直接点开安装。
 
-Web、Android、macOS、iPhone 和 iPad 使用 `frontend/src` 的同一份应用。Apple Watch 使用 SwiftUI 和 WatchConnectivity，显示已配对 iPhone 最近发来的快照。正式客户端从服务器读取数据，`doc/dashboard-design` 仍是独立的离线设计参考。
+Web、Windows、Android、macOS、iPhone 和 iPad 使用 `frontend/src` 的同一份应用。Apple Watch 使用 SwiftUI 和 WatchConnectivity，显示已配对 iPhone 最近发来的快照。正式客户端从服务器读取数据，`doc/dashboard-design` 仍是独立的离线设计参考。
 
 ## 首次连接
 
 - 浏览器打开前端网站。如果通过自带 Nginx 访问，选择「使用当前站点」即可使用同域的 `/api/v1` 反向代理。
 - 手机、平板和桌面客户端填写设备可以访问的 CyberUI 后端地址，也可使用带 `/api/` 代理的前端站点地址。只填站点和可选的部署子路径。手机上的 `localhost` 指手机自身。
 - 开启 `CYBERUI_API_KEY` 时填写服务器密钥。客户端向 `GET /api/v1/auth/test` 发送 `X-API-Key`，通过后才保存。请优先使用可信 HTTPS 地址。HTTP 适用于受信任的开发局域网，浏览器混合内容策略或系统网络策略可能限制访问。
-- 如果服务端使用 `CYBERUI_CORS_ORIGINS` 白名单，在保留 Web 站点来源的同时，按需加入苹果应用的 `cyberui://app` 和 Android 的 `http://appassets.androidplatform.net`，以逗号隔开。
+- 如果服务端使用 `CYBERUI_CORS_ORIGINS` 白名单，在保留 Web 站点来源的同时，按需加入 Windows 的 `https://watt-a-drive.example`、苹果应用的 `cyberui://app` 和 Android 的 `http://appassets.androidplatform.net`，以逗号隔开。Windows 的虚拟域名只映射到安装包里的 Web 目录。连接页应填写自己的服务器地址，推荐使用 HTTPS。WebView2 可能拦截混合内容或要求确认本地网络访问。
 - 「设置 → 地图服务」可使用默认的 OpenStreetMap 数据，或填入高德 Web 端 JS API Key。按[高德官方说明](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)部署安全代理后，在构建时配置 `VITE_AMAP_SERVICE_HOST`。此处只填代理 URL，不要把安全密钥放入客户端。高德服务不可用或超出适用范围时会使用默认地图。默认地图使用 [OpenFreeMap](https://openfreemap.org/quick_start/) 和 OpenMapTiles，矢量渲染不可用时切换到 [OpenStreetMap 标准瓦片](https://operations.osmfoundation.org/policies/tiles/)。显示地图需要联网。
 - 服务器地址和服务器密钥沿用现有的本机存储。高德 Web Key 和地图偏好沿用后端 UI 设置同步，同一后台的其他客户端也可读取。手表只接收车况摘要、位置、最近一次行程和充电摘要以及配置状态，不接收密钥、VIN 或服务器地址。
 - 「设置 → 数据存储」读取 `GET /api/v1/stats/database-size`。数据来自当前数据库的 [pg_database_size](https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-DBSIZE)，按十进制显示。较早的服务端可能不提供该接口。仅在打开设置、手动刷新或手表请求更新时查询。
@@ -50,6 +50,23 @@ cd ..
 ```
 
 该命令生成 `frontend/build/native`，供各安装包内嵌。它使用哈希路由，不注册 Web service worker。更新前端后需要重新执行。提供的 Xcode 源码包中已包含该目录。
+
+### Windows
+
+Windows 客户端用 C#、.NET 10、WPF 和 [WebView2](https://learn.microsoft.com/zh-cn/microsoft-edge/webview2/) 加载内置页面。安装器要求 Windows 10 内部版本 19041 或更新版本，推荐使用 Windows 11。Intel / AMD 电脑选 `x64`，Windows on Arm 电脑选 `arm64`。安装包自带 .NET，按当前用户安装并创建开始菜单快捷方式。若缺少 WebView2，安装器会运行微软的联网引导程序。离线安装前请先安装微软的 [Evergreen 独立运行时](https://developer.microsoft.com/microsoft-edge/webview2/#download)。
+
+按 `Alt+Space` 打开窗口菜单。`Ctrl+1` 到 `Ctrl+4` 依次进入车况、驾驶、充电和设置，`Ctrl+R` 或 `F5` 刷新车况。外部 HTTPS 链接在默认浏览器打开。保存行程图片时可选择本地 PNG 文件路径。
+
+WebView2 将本机设置和连接信息保存在 `%LOCALAPPDATA%\Watt a Drive\WebView2`。启动摘要 `launch.json` 仅保存最近 24 小时内的车辆名称、电量、续航、同步时间和显示偏好。切车、更换连接或认证失效会清除摘要。卸载应用会保留用户数据。在共享电脑上请先在设置里移除服务器，若要同时清除本机设置，退出应用后删除 `%LOCALAPPDATA%\Watt a Drive`。
+
+本地打包前，先执行上方的前端构建步骤。安装 .NET 10 SDK、PowerShell 7.4+ 和 [Inno Setup 6.3+](https://jrsoftware.org/isinfo.php)，在仓库根目录运行以下命令。将 `x64` 改成 `arm64` 即可交叉编译。第一步可在 macOS 或 Linux 交叉编译，生成安装器需使用 Windows。
+
+```powershell
+pwsh -File native/windows/build.ps1 -Architecture x64 -Version 2.0.3
+pwsh -File native/windows/package.ps1 -Architecture x64
+```
+
+发布目录为 `native/windows/build/win-x64` 或 `win-arm64`，请保留主程序旁的 DLL 和 Web 目录。安装器输出到 `native/windows/build/packages`。未配置签名时文件名以 `-unsigned.exe` 结尾。测试构建及正式发布见[发布指南](./RELEASING.md)。
 
 ### macOS
 
