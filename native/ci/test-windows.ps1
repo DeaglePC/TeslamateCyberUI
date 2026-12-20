@@ -26,11 +26,15 @@ $app = $null
 try {
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
     $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'test-profile'
-    $app = Start-Process -PassThru -FilePath $exe
+    $diagnostics = Join-Path $env:RUNNER_TEMP 'dashboard-errors.log'
+    $app = Start-Process -PassThru -FilePath $exe -RedirectStandardError $diagnostics
     node "$PSScriptRoot/../../frontend/scripts/windows-smoke.mjs"
     if ($LASTEXITCODE) {
         $app.Refresh()
         Write-Host "Process exited: $($app.HasExited), title: $($app.MainWindowTitle)"
+        Get-Content $diagnostics -Tail 30
+        Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, FileVersion
+        Get-ChildItem -LiteralPath $env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue | Select-Object Name
         throw 'Windows dashboard smoke test failed'
     }
 } finally {

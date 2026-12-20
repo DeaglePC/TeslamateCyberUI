@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -21,7 +20,7 @@ internal sealed class MainWindow : Window
     private static readonly string DataRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Watt a Drive");
     private static readonly bool Chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
-    private readonly WebView2 web = new() { Visibility = Visibility.Hidden, AllowExternalDrop = false };
+    private readonly WebView2 web = new() { AllowExternalDrop = false };
     private readonly LaunchPreview preview = new(Path.Combine(DataRoot, "launch.json"));
 
     [STAThread]
@@ -35,7 +34,7 @@ internal sealed class MainWindow : Window
         Height = Math.Min(820, SystemParameters.WorkArea.Height);
         MinWidth = 790;
         MinHeight = 544;
-        Content = new Grid { Children = { preview, web } };
+        Content = preview;
         SourceInitialized += (_, _) =>
         {
             WindowCommands.Install(this, Chinese, RunCommand);
@@ -53,7 +52,11 @@ internal sealed class MainWindow : Window
             if (!File.Exists(Path.Combine(WebRoot, "index.html")))
                 throw new FileNotFoundException(Chinese ? "请重新安装应用以恢复界面文件。" : "Reinstall the app to restore the dashboard files.");
 
+            Directory.CreateDirectory(DataRoot);
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(DataRoot, "WebView2"));
+            if (!IsLoaded) return;
+            // WebView2 can defer controller initialization while its HWND is hidden.
+            Content = web;
             await web.EnsureCoreWebView2Async(environment);
             var core = web.CoreWebView2;
             core.SetVirtualHostNameToFolderMapping(Host, WebRoot, CoreWebView2HostResourceAccessKind.Deny);
@@ -78,14 +81,12 @@ internal sealed class MainWindow : Window
             core.WebMessageReceived += ReceiveMessage;
             core.NavigationCompleted += (_, e) =>
             {
-                if (e.IsSuccess && IsDashboard(core.Source))
-                {
-                    preview.Visibility = Visibility.Collapsed;
-                    web.Visibility = Visibility.Visible;
-                    web.Focus();
-                }
+                if (e.IsSuccess && IsDashboard(core.Source)) web.Focus();
                 else if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
-                    Fail(e.WebErrorStatus.ToString());
+                {
+                    var error = e.WebErrorStatus.ToString();
+                    Dispatcher.InvokeAsync(() => Fail(error));
+                }
             };
 
             // Only the packaged main document gets a bridge. No server address or key crosses it.
@@ -113,6 +114,7 @@ internal sealed class MainWindow : Window
         }
         catch (WebView2RuntimeNotFoundException)
         {
+            Console.Error.WriteLine("WebView2 Runtime not found");
             var prompt = Chinese ? "需要 Microsoft Edge WebView2 运行时。打开微软官方下载页？"
                                  : "Microsoft Edge WebView2 Runtime is required. Open the Microsoft download page?";
             if (MessageBox.Show(this, prompt, Title, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
@@ -124,6 +126,7 @@ internal sealed class MainWindow : Window
 
     private void Fail(string message)
     {
+        Console.Error.WriteLine(message);
         if (!IsLoaded) return;
         MessageBox.Show(this, (Chinese ? "无法加载应用。\n" : "Could not load the app.\n") + message,
             Title, MessageBoxButton.OK, MessageBoxImage.Error);
