@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useMemo, useState, type MutableRefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type MutableRefObject } from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, useMap, Tooltip, CircleMarker, Circle } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -111,9 +111,16 @@ function BoundsFitter({
         }
     }, [positions, marker, heatmapData, map, fenceRadius]);
 
-    useEffect(() => {
-        const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
-        observer.observe(map.getContainer());
+    useLayoutEffect(() => {
+        // Disconnect before DOM removal. A final zero-size resize otherwise queues a
+        // MapLibre animation frame that runs after Leaflet has removed the layer.
+        const container = map.getContainer();
+        const observer = new ResizeObserver(() => {
+            if (container.isConnected && container.clientWidth && container.clientHeight) {
+                map.invalidateSize({ pan: false });
+            }
+        });
+        observer.observe(container);
         return () => observer.disconnect();
     }, [map]);
 

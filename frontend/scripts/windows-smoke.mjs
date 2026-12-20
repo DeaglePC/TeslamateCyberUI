@@ -27,7 +27,16 @@ try {
   await expect.poll(() => !!dashboard(), { timeout: 20000 }).toBe(true);
   const page = dashboard();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => errors.push(e.stack || e.message));
+  // Exercise the map lifecycle without depending on a public tile server.
+  await page.route('https://tiles.openfreemap.org/**', route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    json: { version: 8, sources: {}, layers: [] },
+  }));
+  await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({
+    contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAFAgH/YNfmzgAAAABJRU5ErkJggg==', 'base64'),
+  }));
   await page.route(backend + '/api/v1/**', route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
@@ -56,6 +65,7 @@ try {
   expect(saved).not.toMatch(/fixture\.example|local-smoke-test|MOCKVIN|apiKey/);
   await page.reload();
   await expect(page.locator('.hero .soc')).toHaveText('28%');
+  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15000 });
   await page.keyboard.press('Control+4');
   await expect(page).toHaveURL(/\/index\.html#\/settings$/);
   await expect(page.locator('.storage-size')).toContainText('2.48');
