@@ -9,6 +9,8 @@
 
 推送新版本标签时，发布任务从本次运行下载五个安装包，核对标签对应的提交，创建 Release 并生成更新说明。仅发布任务使用 GitHub 自动提供的 `GITHUB_TOKEN` 的 `contents: write` 权限。手动构建、补签和补传 TestFlight 都不会改动 Release。
 
+Release 说明顶部会自动生成中英文安装表，按平台和设备列出安装方式。Windows x64、Windows ARM64、macOS 和 Android 的下载链接指向当前标签下实际上传的文件，文件名会随签名和公证状态变化。iPhone、iPad 和 Apple Watch 引导用户通过 TestFlight 安装。网页和 Docker 用户可以查看对应版本的部署指南。表格下方提供 `SHA256SUMS` 链接，随后保留 GitHub 生成的更新记录。
+
 | 发布文件 | 用途 |
 | --- | --- |
 | `Watt-a-Drive.apk` | Android 签名安装包 |

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { publish, releaseFiles } from './release.mjs'
+import { publish, releaseFiles, releaseNotes } from './release.mjs'
 
 function staging(t, names) {
   const dir = mkdtempSync(join(tmpdir(), 'release-'))
@@ -17,6 +17,7 @@ const ipa = 'Watt-a-Drive.ipa'
 const mac = 'Watt-a-Drive-macOS-notarized.zip'
 const windows = ['x64', 'arm64'].map(arch => 'Watt-a-Drive-Windows-' + arch + '-Setup.exe')
 const unsigned = windows.map(name => name.replace('.exe', '-unsigned.exe'))
+const repoUrl = 'https://github.com/example/dashboard'
 const tag = 'v2.0.2'
 
 test('include both Windows installers in SHA256SUMS and exclude unrelated files', t => {
@@ -27,6 +28,32 @@ test('include both Windows installers in SHA256SUMS and exclude unrelated files'
     assert.deepEqual([...sums.keys()], [...packages, 'SHA256SUMS'])
     assert.equal(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'),
       packages.map(name => sums.get(name) + '  ' + name + '\n').join(''))
+  }
+})
+
+test('the install table links each device to the exact files and guides for this tag', t => {
+  for (const installers of [windows, unsigned]) {
+    for (const zip of [mac, mac.replace('notarized', 'developer-id')]) {
+      const sums = releaseFiles(staging(t, [apk, ipa, zip, ...installers]))
+      const notes = releaseNotes(repoUrl, tag, sums)
+      const rows = notes.split('\n').filter(line => line.startsWith('|'))
+      assert.equal(rows[1], '| --- | --- | --- |')
+      for (const row of rows) assert.equal(row.split('|').length, 5)
+      const link = name => `[${name}](${repoUrl}/releases/download/${tag}/${name})`
+      for (const [platform, name] of [
+        ['Windows x64', installers[0]], ['Windows ARM64', installers[1]], ['macOS', zip], ['Android', apk],
+      ]) {
+        const row = rows.find(line => line.startsWith('| ' + platform))
+        assert.ok(row?.includes(link(name)), `Missing ${name} for ${platform}`)
+      }
+      assert.ok(rows.some(line => /iPhone.*iPad.*TestFlight/.test(line)))
+      assert.ok(rows.some(line => /Apple Watch.*TestFlight.*paired iPhone/.test(line)))
+      assert.ok(rows.some(line => line.includes('Web / PWA')))
+      assert.ok(rows.some(line => line.includes('Docker') && line.includes(`${repoUrl}/blob/${tag}/README.md#快速开始`)))
+      assert.ok(notes.includes(link('SHA256SUMS')))
+      assert.equal(notes.includes('Windows installers are unsigned'), installers === unsigned)
+      assert.doesNotMatch(notes, /\/download\/[^\s)]+\.ipa|\/releases\/latest/)
+    }
   }
 })
 
@@ -62,8 +89,10 @@ test('a new tag publishes once, retries only add missing assets, and conflicts s
     writes.push(action)
     if (action === 'create') {
       assert.ok(args.includes('--verify-tag'))
+      assert.ok(args.includes('--generate-notes'))
       assert.deepEqual(args.slice(-sums.size), [...sums.keys()])
       const notes = args[args.indexOf('--notes') + 1]
+      assert.equal(notes, releaseNotes(repoUrl, tag, sums))
       assert.match(notes, /Windows installers are unsigned/)
       assert.match(notes, /Get-FileHash/)
       release = { name: 'Watt a Drive ' + tag, assets: [], url: 'link' }
@@ -77,16 +106,16 @@ test('a new tag publishes once, retries only add missing assets, and conflicts s
       release.assets.push({ name, digest: 'sha256:' + sums.get(name), state: 'uploaded' })
     }
   }
-  assert.equal(publish(gh, tag, 'commit', sums), 'link')
-  assert.equal(publish(gh, tag, 'commit', sums), 'link')
+  assert.equal(publish(gh, tag, 'commit', sums, repoUrl), 'link')
+  assert.equal(publish(gh, tag, 'commit', sums, repoUrl), 'link')
   assert.deepEqual(writes, ['create'])
   release.isDraft = true
   release.assets = release.assets.filter(file => file.name !== unsigned[1])
-  assert.equal(publish(gh, tag, 'commit', sums), 'link')
+  assert.equal(publish(gh, tag, 'commit', sums, repoUrl), 'link')
   release.assets[0].digest = 'sha256:other'
-  assert.throws(() => publish(gh, tag, 'commit', sums), /Conflicting/)
-  assert.throws(() => publish(gh, tag, 'moved', sums), /no longer points/)
-  assert.throws(() => publish(gh, 'main', 'commit', sums), /Invalid release tag/)
+  assert.throws(() => publish(gh, tag, 'commit', sums, repoUrl), /Conflicting/)
+  assert.throws(() => publish(gh, tag, 'moved', sums, repoUrl), /no longer points/)
+  assert.throws(() => publish(gh, 'main', 'commit', sums, repoUrl), /Invalid release tag/)
   assert.deepEqual(writes, ['create', 'upload', 'edit'])
 })
 
@@ -96,5 +125,5 @@ test('an API outage is never interpreted as an absent release', () => {
     if (path.includes('/commits/')) return 'commit'
     throw Error('API unavailable')
   }
-  assert.throws(() => publish(gh, tag, 'commit', new Map()), /API unavailable/)
+  assert.throws(() => publish(gh, tag, 'commit', new Map(), repoUrl), /API unavailable/)
 })
