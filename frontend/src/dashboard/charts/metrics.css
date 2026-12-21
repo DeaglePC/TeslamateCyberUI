@@ -1,0 +1,568 @@
+/* CyberUI v3 Analytics & Telemetry Charts */
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: var(--gap);
+  align-items: stretch;
+}
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(var(--pad) - 2px) var(--pad) var(--pad);
+  min-width: 0;
+  container-type: inline-size;
+}
+.metric-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.metric-head-copy {
+  min-width: 0;
+}
+.metric-head h2,
+.metric-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 0;
+}
+.metric-head small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric-kpi-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.metric-kpi {
+  font-size: clamp(24px, 4cqw, 30px);
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.metric-kpi .unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 3px;
+}
+.metric-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.metric-meta b {
+  color: var(--ink2);
+  font-weight: 560;
+}
+.metric-segments {
+  display: grid;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  gap: 2.5px;
+  height: 7px;
+}
+.metric-segments i {
+  display: block;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+  position: relative;
+}
+.metric-segments i.full {
+  background: var(--charge);
+}
+.metric-segments i.part::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: var(--part, 50%);
+  background: var(--charge);
+}
+
+/* Shared SVG canvas inside metric cards */
+.viz-box {
+  position: relative;
+  width: 100%;
+  min-height: 168px;
+  flex: 1;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: crosshair;
+}
+.viz-box.tall {
+  min-height: 224px;
+}
+.viz-box.compact {
+  min-height: 146px;
+}
+.viz-box > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.viz-axis {
+  font: 11px var(--font);
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.viz-grid {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+  fill: none;
+}
+.viz-zero {
+  stroke: var(--stroke);
+  fill: none;
+}
+.viz-tip {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 196px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: var(--tip);
+  color: var(--tipText);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.viz-tip b {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+.viz-tip span {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* CategoryBar & Tracker (Tremor-inspired) */
+.cat-bar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  width: 100%;
+}
+.cat-bar button,
+.cat-bar span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 4px;
+  padding: 0;
+  transition: opacity 0.14s ease, filter 0.14s ease;
+}
+.cat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cat-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.cat-legend-item b {
+  color: var(--ink2);
+  font-weight: 560;
+}
+.cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.tracker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 18px;
+}
+.tracker-head b {
+  color: var(--ink2);
+  font-weight: 520;
+  text-align: right;
+}
+.tracker-strip {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 2.5px;
+  height: 26px;
+}
+.tracker-cell {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  padding: 0;
+  background: var(--track);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.tracker-cell[data-status='healthy'] {
+  background: var(--charge);
+  opacity: 0.78;
+}
+.tracker-cell[data-status='awake'] {
+  background: var(--drive);
+  opacity: 0.72;
+}
+.tracker-cell[data-status='drain'] {
+  background: var(--time);
+  opacity: 0.96;
+}
+.tracker-cell[data-active='true'],
+.tracker-cell:hover {
+  transform: scaleY(1.16);
+  opacity: 1;
+}
+
+.drain-list {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.drain-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  min-width: 0;
+}
+.drain-item-place {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink2);
+}
+.drain-item-val {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--time);
+  font-weight: 560;
+}
+.drain-item-val small {
+  color: var(--muted);
+  font-weight: 420;
+  margin-left: 6px;
+}
+
+/* AC/DC Mix & Energy Loss Flow */
+.mix-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mix-tile {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.mix-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mix-tile strong {
+  font-size: 18px;
+  font-weight: 580;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.mix-tile strong small {
+  font-size: 12px;
+  font-weight: 450;
+  margin-left: 3px;
+}
+.flow-box {
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+.flow-bar {
+  display: flex;
+  height: 9px;
+  gap: 2px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--track);
+}
+.flow-bar .flow-added {
+  background: var(--charge);
+  border-radius: 4px 0 0 4px;
+}
+.flow-bar .flow-loss {
+  background: var(--time);
+  border-radius: 0 4px 4px 0;
+}
+.flow-labels {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.flow-labels b {
+  color: var(--ink2);
+}
+
+/* 7x24 Habit Punchcard Heatmap */
+.habit-grid {
+  display: grid;
+  grid-template-columns: 22px repeat(24, minmax(0, 1fr));
+  gap: 2.5px;
+  align-items: center;
+}
+.habit-day {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.habit-cell {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  border-radius: 3px;
+  padding: 0;
+  background: var(--soft);
+  transition: transform 0.1s ease, outline-color 0.1s ease;
+}
+.habit-cell:hover,
+.habit-cell[data-active='true'] {
+  transform: scale(1.22);
+  outline: 1.5px solid var(--ink);
+  z-index: 2;
+}
+.habit-hours {
+  display: grid;
+  grid-template-columns: 22px repeat(6, minmax(0, 1fr));
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+/* 4-Wheel Top-Down TPMS Card */
+.tpms-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(74px, 98px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.tpms-col {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.tpms-wheel {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.tpms-wheel.alert {
+  border-color: color-mix(in srgb, var(--warn) 48%, transparent);
+  background: var(--alert);
+}
+.tpms-wheel-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.tpms-wheel strong {
+  font-size: 18px;
+  font-weight: 580;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.tpms-wheel strong small {
+  font-size: 11px;
+  font-weight: 450;
+  margin-left: 2px;
+}
+.tpms-delta {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tpms-delta.up {
+  color: var(--charge);
+}
+.tpms-delta.warn {
+  color: var(--warn);
+}
+.tpms-car-svg {
+  width: 100%;
+  max-width: 92px;
+  margin-inline: auto;
+  display: block;
+  color: var(--stroke);
+}
+
+/* Map speed/power color legend */
+.map-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  color: var(--ink2);
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-variant-numeric: tabular-nums;
+}
+.map-legend-bar {
+  width: 48px;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #34d399 0%, #4da6ff 50%, #939fff 80%, #f5ba59 100%);
+}
+
+/* Telemetry dual-track card */
+.telemetry-tracks {
+  display: grid;
+  gap: 10px;
+}
+.telemetry-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.telemetry-subhead b {
+  color: var(--ink2);
+  font-weight: 560;
+}
+
+/* Analytics 2-col layout inside Records Stats */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: stretch;
+}
+
+/* DriveStats v3 summary grid */
+.drive-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.drive-summary-tile {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.drive-summary-tile small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.drive-summary-tile strong {
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 580;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
+  .insights-grid,
+  .analytics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 749px) {
+  .drive-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tpms-layout {
+    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tpms-wheel {
+    padding: 8px 9px;
+  }
+  .tpms-wheel strong {
+    font-size: 15px;
+  }
+  .habit-grid {
+    gap: 1.5px;
+  }
+  .habit-day {
+    font-size: 9px;
+  }
+  .tracker-strip {
+    gap: 2px;
+  }
+}
+@media (max-width: 380px) {
+  .mix-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

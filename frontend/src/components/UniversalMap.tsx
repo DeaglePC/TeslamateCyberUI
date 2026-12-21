@@ -70,6 +70,44 @@ export interface UniversalMapProps {
     className?: string;
 }
 
+// Speed-band palette aligned with CyberUI v3 tokens (mint -> blue -> periwinkle -> amber)
+function speedBandColor(speedKmh: number): string {
+    if (speedKmh < 30) return '#34d399';
+    if (speedKmh < 70) return '#4da6ff';
+    if (speedKmh < 105) return '#939fff';
+    return '#f5ba59';
+}
+
+interface ColoredSegment<T> {
+    color: string;
+    points: T[];
+}
+
+function buildSpeedSegments<T>(
+    positions: DrivePosition[],
+    project: (p: DrivePosition) => T,
+    fallbackColor: string
+): ColoredSegment<T>[] {
+    if (positions.length < 2) return [];
+    const hasSpeed = positions.some((p) => Number.isFinite(p.speed) && p.speed > 0);
+    if (!hasSpeed) return [{ color: fallbackColor, points: positions.map(project) }];
+
+    const segments: ColoredSegment<T>[] = [];
+    for (let i = 0; i < positions.length - 1; i++) {
+        const avgSpeed = ((positions[i].speed || 0) + (positions[i + 1].speed || 0)) / 2;
+        const color = speedBandColor(avgSpeed);
+        const a = project(positions[i]);
+        const b = project(positions[i + 1]);
+        const prev = segments[segments.length - 1];
+        if (prev && prev.color === color) {
+            prev.points.push(b);
+        } else {
+            segments.push({ color, points: [a, b] });
+        }
+    }
+    return segments;
+}
+
 // Generate colors for multiple tracks
 function getTrackColor(index: number, totalTracks: number, baseColor: string): string {
     // For single track, use the base color
@@ -249,6 +287,10 @@ export function UniversalMap({ cursor, interactive=true, scrollWheel=true, contr
 
     // Data prep
     const leafletPathPositions = useMemo(()=>stablePositions.map(p => [p.latitude, p.longitude] as [number, number]),[stablePositions]);
+    const leafletSpeedSegments = useMemo(
+        () => buildSpeedSegments(stablePositions, (p) => [p.latitude, p.longitude] as [number, number], colors.primary),
+        [stablePositions, colors.primary]
+    );
     const leafletMarkerPosition = useMemo(()=>stableMarker ? [stableMarker.latitude, stableMarker.longitude] as [number, number] : undefined,[stableMarker]);
     const leafletHeatmapPositions = useMemo(()=>stableHeatmapData.map(p => [p.latitude,p.longitude] as [number,number]),[stableHeatmapData]);
 
@@ -335,13 +377,23 @@ export function UniversalMap({ cursor, interactive=true, scrollWheel=true, contr
                         return [gLon, gLat];
                     });
 
-                    const polyline = new AMap.Polyline({
-                        path,
-                        strokeColor: colors.primary,
+                    const speedSegments = buildSpeedSegments(
+                        stablePositions,
+                        (p) => {
+                            const [gLat, gLon] = wgsToGcj(p.latitude, p.longitude);
+                            return [gLon, gLat];
+                        },
+                        colors.primary
+                    );
+                    const polylines = speedSegments.map((seg) => new AMap.Polyline({
+                        path: seg.points,
+                        strokeColor: seg.color,
                         strokeWeight: 4,
-                        strokeOpacity: 0.8,
-                    });
-                    map.add(polyline);
+                        strokeOpacity: 0.9,
+                        lineJoin: 'round',
+                        lineCap: 'round',
+                    }));
+                    if (polylines.length) map.add(polylines);
 
                     // Use explicit start/end markers if provided, otherwise use path endpoints
                     const startPos = startMarker
@@ -539,10 +591,13 @@ export function UniversalMap({ cursor, interactive=true, scrollWheel=true, contr
                 {cursor && isPathMode && <CircleMarker center={[cursor.latitude,cursor.longitude]} radius={6} pathOptions={{color:'#fff',weight:2,fillColor:colors.primary,fillOpacity:1}}/>}
                 {isPathMode && (
                     <>
-                        <Polyline
-                            positions={leafletPathPositions}
-                            pathOptions={{ color: colors.primary, weight: 4, opacity: 0.8 }}
-                        />
+                        {leafletSpeedSegments.map((seg, idx) => (
+                            <Polyline
+                                key={idx}
+                                positions={seg.points}
+                                pathOptions={{ color: seg.color, weight: 4.2, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }}
+                            />
+                        ))}
                         {leafletStartMarker && (
                             <Marker position={leafletStartMarker} icon={startIcon} keyboard={interactive} interactive={interactive} title={language==='zh'?'起点':'Start'}>
                                 <Tooltip>{language==='zh'?'起点':'Start'}</Tooltip>

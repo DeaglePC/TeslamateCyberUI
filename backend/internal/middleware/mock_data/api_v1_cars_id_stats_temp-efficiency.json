@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "bins": [
+      { "tempBin": -5, "count": 9, "totalDistance": 148.4, "medianEfficiency": 176.2, "p25Efficiency": 161.5, "p75Efficiency": 193.8, "avgEfficiency": 178.4 },
+      { "tempBin": 0, "count": 18, "totalDistance": 312.6, "medianEfficiency": 164.5, "p25Efficiency": 151.0, "p75Efficiency": 181.2, "avgEfficiency": 165.9 },
+      { "tempBin": 5, "count": 34, "totalDistance": 620.8, "medianEfficiency": 149.8, "p25Efficiency": 139.2, "p75Efficiency": 163.4, "avgEfficiency": 151.2 },
+      { "tempBin": 10, "count": 52, "totalDistance": 980.4, "medianEfficiency": 138.6, "p25Efficiency": 129.0, "p75Efficiency": 149.5, "avgEfficiency": 139.4 },
+      { "tempBin": 15, "count": 76, "totalDistance": 1492.0, "medianEfficiency": 129.4, "p25Efficiency": 120.8, "p75Efficiency": 139.2, "avgEfficiency": 130.1 },
+      { "tempBin": 20, "count": 104, "totalDistance": 2180.5, "medianEfficiency": 124.2, "p25Efficiency": 115.6, "p75Efficiency": 133.4, "avgEfficiency": 124.8 },
+      { "tempBin": 25, "count": 88, "totalDistance": 1844.2, "medianEfficiency": 127.6, "p25Efficiency": 118.4, "p75Efficiency": 137.8, "avgEfficiency": 128.4 },
+      { "tempBin": 30, "count": 49, "totalDistance": 1012.7, "medianEfficiency": 137.4, "p25Efficiency": 127.5, "p75Efficiency": 149.0, "avgEfficiency": 138.6 },
+      { "tempBin": 35, "count": 21, "totalDistance": 438.5, "medianEfficiency": 148.9, "p25Efficiency": 137.2, "p75Efficiency": 162.5, "avgEfficiency": 150.2 }
+    ],
+    "bestTempBin": 20,
+    "bestEfficiency": 124.2,
+    "overallAvgEfficiency": 135.4,
+    "coldPenaltyPercent": 36.8
+  }
+}

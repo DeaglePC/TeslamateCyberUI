@@ -21,6 +21,11 @@ type StatsRepository interface {
 	GetBattery(ctx context.Context, carID int16) (*model.BatteryStats, error)
 	GetSocHistory(ctx context.Context, carID int16, start, end time.Time) ([]model.SocDataPoint, error)
 	GetStatesTimeline(ctx context.Context, carID int16, start, end time.Time) ([]model.StateTimelineItem, error)
+	GetTempEfficiency(ctx context.Context, carID int16, startDate, endDate *time.Time) (*model.TempEfficiencyStats, error)
+	GetDCChargingCurve(ctx context.Context, carID int16, startDate, endDate *time.Time) (*model.DCChargingCurveStats, error)
+	GetSleepHealth(ctx context.Context, carID int16, days int) (*model.SleepHealthStats, error)
+	GetChargingMix(ctx context.Context, carID int16, startDate, endDate *time.Time) (*model.ChargingMixStats, error)
+	GetHabits(ctx context.Context, carID int16, startDate, endDate *time.Time) (*model.HabitHeatmapStats, error)
 }
 
 type statsRepository struct {
@@ -501,39 +506,48 @@ func (r *statsRepository) GetEfficiency(ctx context.Context, carID int16, days i
 	return stats, nil
 }
 
-// GetBattery 获取电池统计
+// GetBattery 获取电池统计（含里程与满电续航推算）
 func (r *statsRepository) GetBattery(ctx context.Context, carID int16) (*model.BatteryStats, error) {
 	stats := &model.BatteryStats{}
 
 	// 获取车型信息以计算能效
 	var carModel, carMarketingName sql.NullString
-	modelQuery := `SELECT model, marketing_name FROM cars WHERE id = $1`
-	r.db.QueryRowxContext(ctx, modelQuery, carID).Scan(&carModel, &carMarketingName)
+	var carDBEff sql.NullFloat64
+	modelQuery := `SELECT model, marketing_name, efficiency FROM cars WHERE id = $1`
+	_ = r.db.QueryRowxContext(ctx, modelQuery, carID).Scan(&carModel, &carMarketingName, &carDBEff)
 	carEfficiency := getEfficiencyByModel("", "")
-	if carModel.Valid {
+	if carDBEff.Valid && carDBEff.Float64 > 0.05 && carDBEff.Float64 < 0.5 {
+		carEfficiency = carDBEff.Float64
+	} else if carModel.Valid {
 		mktName := ""
 		if carMarketingName.Valid {
 			mktName = carMarketingName.String
 		}
 		carEfficiency = getEfficiencyByModel(carModel.String, mktName)
 	}
-	// 能效系数 * 1000 = Wh/km系数
-	efficiencyFactor := carEfficiency * 1000
 
-	// 获取电池容量历史（基于100%充电记录）
+	// 基于较高电量的充电结束记录估算满电容量，同时关联里程
 	query := `
-		SELECT 
-			DATE(c.date) as date,
-			MAX(c.ideal_battery_range_km) as ideal_range_km,
-			MAX(c.rated_battery_range_km) as rated_range_km,
-			MAX(c.battery_level) as battery_level
-		FROM charges c
-		JOIN charging_processes cp ON c.charging_process_id = cp.id
-		WHERE cp.car_id = $1 
-		AND c.battery_level >= 95
-		GROUP BY DATE(c.date)
-		ORDER BY DATE(c.date) DESC
-		LIMIT 100
+		WITH per_day AS (
+			SELECT
+				DATE(c.date) AS date,
+				MAX(p.odometer) AS odometer,
+				MAX(c.ideal_battery_range_km) AS ideal_range_km,
+				MAX(c.rated_battery_range_km) AS rated_range_km,
+				MAX(c.battery_level) AS battery_level
+			FROM charges c
+			JOIN charging_processes cp ON c.charging_process_id = cp.id
+			LEFT JOIN positions p ON p.id = cp.position_id
+			WHERE cp.car_id = $1
+				AND c.battery_level >= 80
+				AND c.ideal_battery_range_km > 0
+			GROUP BY DATE(c.date)
+			ORDER BY DATE(c.date) DESC
+			LIMIT 120
+		)
+		SELECT date, odometer, ideal_range_km, rated_range_km, battery_level
+		FROM per_day
+		ORDER BY date DESC
 	`
 
 	rows, err := r.db.QueryxContext(ctx, query, carID)
@@ -546,6 +560,7 @@ func (r *statsRepository) GetBattery(ctx context.Context, carID int16) (*model.B
 	for rows.Next() {
 		var row struct {
 			Date         time.Time       `db:"date"`
+			Odometer     sql.NullFloat64 `db:"odometer"`
 			IdealRangeKm sql.NullFloat64 `db:"ideal_range_km"`
 			RatedRangeKm sql.NullFloat64 `db:"rated_range_km"`
 			BatteryLevel sql.NullInt64   `db:"battery_level"`
@@ -557,37 +572,61 @@ func (r *statsRepository) GetBattery(ctx context.Context, carID int16) (*model.B
 		point := model.BatteryDataPoint{
 			Date: row.Date.Format("2006-01-02"),
 		}
+		if row.Odometer.Valid && row.Odometer.Float64 > 0 {
+			v := row.Odometer.Float64
+			point.Odometer = &v
+		}
 		if row.IdealRangeKm.Valid {
 			point.IdealRangeKm = row.IdealRangeKm.Float64
 		}
 		if row.RatedRangeKm.Valid {
 			point.RatedRangeKm = row.RatedRangeKm.Float64
 		}
-		if row.BatteryLevel.Valid {
+		if row.BatteryLevel.Valid && row.BatteryLevel.Int64 > 0 {
 			point.BatteryLevel = int(row.BatteryLevel.Int64)
-			// 估算电池容量，根据车型能效系数计算
-			if point.IdealRangeKm > 0 && point.BatteryLevel > 0 {
-				point.EstimatedCapacity = point.IdealRangeKm * efficiencyFactor / 1000 * 100 / float64(point.BatteryLevel)
+			if point.IdealRangeKm > 0 {
+				point.FullRangeKm = point.IdealRangeKm * 100 / float64(point.BatteryLevel)
+				point.EstimatedCapacity = point.FullRangeKm * carEfficiency
 			}
 		}
 
-		stats.DegradationHistory = append(stats.DegradationHistory, point)
+		if point.EstimatedCapacity > 0 {
+			stats.DegradationHistory = append(stats.DegradationHistory, point)
+		}
 	}
 
-	// 计算当前容量和衰减
+	// 计算当前容量、原始基准容量与健康度
 	if len(stats.DegradationHistory) > 0 {
-		latest := stats.DegradationHistory[0]
-		stats.CurrentCapacity = latest.EstimatedCapacity
+		// 用最近最多3次的均值减小单次 BMS 波动
+		recentCount := min(3, len(stats.DegradationHistory))
+		var recentCap, recentRange float64
+		for i := 0; i < recentCount; i++ {
+			recentCap += stats.DegradationHistory[i].EstimatedCapacity
+			recentRange += stats.DegradationHistory[i].FullRangeKm
+		}
+		stats.CurrentCapacity = recentCap / float64(recentCount)
+		stats.CurrentFullRangeKm = recentRange / float64(recentCount)
 
-		// 获取最早的记录作为原始容量
-		if len(stats.DegradationHistory) > 1 {
-			oldest := stats.DegradationHistory[len(stats.DegradationHistory)-1]
-			stats.OriginalCapacity = oldest.EstimatedCapacity
-			if stats.OriginalCapacity > 0 {
-				stats.DegradationPercent = (1 - stats.CurrentCapacity/stats.OriginalCapacity) * 100
+		// 历史最大估算容量作为新车基准（比单条最老记录更稳健）
+		maxCap := stats.CurrentCapacity
+		maxRange := stats.CurrentFullRangeKm
+		for _, pt := range stats.DegradationHistory {
+			if pt.EstimatedCapacity > maxCap {
+				maxCap = pt.EstimatedCapacity
 			}
-		} else {
-			stats.OriginalCapacity = stats.CurrentCapacity
+			if pt.FullRangeKm > maxRange {
+				maxRange = pt.FullRangeKm
+			}
+		}
+		stats.OriginalCapacity = maxCap
+		stats.OriginalFullRangeKm = maxRange
+		if stats.OriginalCapacity > 0 {
+			deg := (1 - stats.CurrentCapacity/stats.OriginalCapacity) * 100
+			if deg < 0 {
+				deg = 0
+			}
+			stats.DegradationPercent = math.Round(deg*10) / 10
+			stats.HealthPercent = math.Round((100-deg)*10) / 10
 		}
 	}
 

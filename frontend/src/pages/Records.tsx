@@ -37,6 +37,18 @@ import {
 
 const DriveExtras = lazy(() => import('./DriveList'));
 const ChargeExtras = lazy(() => import('./ChargeList'));
+const TempEfficiencyCard = lazy(() =>
+  import('@/dashboard/charts/TempEfficiencyCard').then((m) => ({ default: m.TempEfficiencyCard }))
+);
+const DCChargingEnvelopeCard = lazy(() =>
+  import('@/dashboard/charts/DCChargingEnvelopeCard').then((m) => ({ default: m.DCChargingEnvelopeCard }))
+);
+const ChargingMixCard = lazy(() =>
+  import('@/dashboard/charts/ChargingMixCard').then((m) => ({ default: m.ChargingMixCard }))
+);
+const HabitHeatmapCard = lazy(() =>
+  import('@/dashboard/charts/HabitHeatmapCard').then((m) => ({ default: m.HabitHeatmapCard }))
+);
 type Kind = 'drive' | 'charge';
 type Stats = { drive: DriveStatsSummary; charge?: never } | { charge: ChargeStatsSummary; drive?: never };
 type Day = { date: string; count: number; total: number; minutes?: number; other?: number; priced?: number };
@@ -448,6 +460,22 @@ function Statistics({
       ) : (
         <Notice text={copy('当前服务器没有提供每日数据', 'Daily breakdown unavailable on this server')} />
       )}
+      <div className="analytics-grid">
+        <Suspense fallback={<div className="panel skeleton" style={{ minHeight: 220 }} />}>
+          {drive ? (
+            <TempEfficiencyCard carId={carId} startDate={dates.start} endDate={dates.end} />
+          ) : (
+            <ChargingMixCard carId={carId} startDate={dates.start} endDate={dates.end} />
+          )}
+        </Suspense>
+        <Suspense fallback={<div className="panel skeleton" style={{ minHeight: 220 }} />}>
+          {drive ? (
+            <HabitHeatmapCard carId={carId} startDate={dates.start} endDate={dates.end} defaultMode="drive" />
+          ) : (
+            <DCChargingEnvelopeCard carId={carId} startDate={dates.start} endDate={dates.end} />
+          )}
+        </Suspense>
+      </div>
       <button
         type="button"
         className="panel disclosure between"

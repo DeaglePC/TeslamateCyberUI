@@ -95,7 +95,7 @@ export default function RecordDetail({
   const { revision, primary, summary, charging } = useVehicle();
   const drive = kind === 'drive';
   const [extra, expand] = useState(false);
-  const [other, toggle] = useState(false);
+  const [chartTab, setChartTab] = useState<'default' | 'other' | 'soc'>('default');
   const [cursor, showCursor] = useState<number>();
   const content = useRef<HTMLDivElement>(null);
   const copy = useCopy(),
@@ -120,8 +120,29 @@ export default function RecordDetail({
       positions ? simplifyPositions(positions.filter((p) => validLocation(p.latitude, p.longitude))) : [],
     [positions]
   );
-  const battery = drive ? other : !other;
+  const powerBySoc = !drive && chartTab === 'soc';
+  const battery = drive ? chartTab === 'other' : chartTab === 'default';
   const linePoints = useMemo(() => {
+    if (powerBySoc) {
+      const buckets = new Map<number, { sum: number; count: number; v: number; a: number }>();
+      for (const p of stats?.dataPoints ?? []) {
+        if (!valid(p.batteryLevel) || p.batteryLevel < 0 || p.batteryLevel > 100) continue;
+        const cur = buckets.get(p.batteryLevel) || { sum: 0, count: 0, v: 0, a: 0 };
+        cur.sum += p.chargerPower;
+        cur.count += 1;
+        cur.v = p.chargerVoltage;
+        cur.a = p.chargerCurrent;
+        buckets.set(p.batteryLevel, cur);
+      }
+      return Array.from(buckets.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([soc, b], i) => ({
+          at: soc,
+          index: i,
+          value: Math.round((b.sum / b.count) * 10) / 10,
+          extra: [b.v + ' V', b.a + ' A'].join(' · '),
+        }));
+    }
     const source = positions ?? stats?.dataPoints ?? [];
     return source.map((p, i) => ({
       at: Date.parse(p.date),
@@ -138,7 +159,7 @@ export default function RecordDetail({
       extra:
         'chargerVoltage' in p ? [p.chargerVoltage + ' V', p.chargerCurrent + ' A'].join(' · ') : undefined,
     }));
-  }, [positions, stats, battery, unit]);
+  }, [positions, stats, battery, powerBySoc, unit]);
   if (!car)
     return details.pending ? (
       <div className="skeleton detail-placeholder" />
@@ -149,11 +170,15 @@ export default function RecordDetail({
   const inProgress = !!c && active && charging;
   const start = Date.parse(car.startDate);
   const end = car.endDate ? Date.parse(car.endDate) : Date.now();
-  const first = Math.min(start, linePoints[0]?.at ?? start);
-  const last = Math.max(end, linePoints[linePoints.length - 1]?.at ?? end, first + 1);
+  const first = powerBySoc
+    ? Math.max(0, Math.min(...(linePoints.length ? linePoints.map((p) => p.at) : [0])))
+    : Math.min(start, linePoints[0]?.at ?? start);
+  const last = powerBySoc
+    ? Math.min(100, Math.max(first + 1, ...(linePoints.length ? linePoints.map((p) => p.at) : [100])))
+    : Math.max(end, linePoints[linePoints.length - 1]?.at ?? end, first + 1);
   const labels: [number, string][] = Array.from({ length: 5 }, (_, i) => {
     const stamp = first + ((last - first) * i) / 4;
-    return [stamp, dayjs(stamp).format('HH:mm')];
+    return [stamp, powerBySoc ? `${Math.round(stamp)}%` : dayjs(stamp).format('HH:mm')];
   });
   const e = end > start ? end : start;
   const km = lengthUnit(unit);
@@ -193,7 +218,13 @@ export default function RecordDetail({
           'energy',
         ],
       ];
-  const lineTitle = battery ? copy('电量', 'Battery') : drive ? copy('速度', 'Speed') : copy('功率', 'Power');
+  const lineTitle = powerBySoc
+    ? copy('功率 / 电量', 'Power / SoC')
+    : battery
+      ? copy('电量', 'Battery')
+      : drive
+        ? copy('速度', 'Speed')
+        : copy('功率', 'Power');
   const lineUnit = battery ? '%' : drive ? (unit === 'imperial' ? 'mph' : 'km/h') : 'kW';
   const point = cursor !== undefined ? positions?.[cursor] : undefined;
   const geo = (latitude?: number, longitude?: number) =>
@@ -286,10 +317,10 @@ export default function RecordDetail({
           </h3>
           <Segment
             label={copy('详情图表', 'Chart metric')}
-            value={other ? 'other' : 'default'}
+            value={chartTab}
             onChange={(key) => {
               showCursor(undefined);
-              toggle(key === 'other');
+              setChartTab(key);
             }}
             choices={
               drive
@@ -300,6 +331,7 @@ export default function RecordDetail({
                 : [
                     ['default', copy('电量', 'Battery')],
                     ['other', copy('功率', 'Power')],
+                    ['soc', copy('功率/SoC', 'kW/SoC')],
                   ]
             }
           />
@@ -315,10 +347,11 @@ export default function RecordDetail({
             from={first}
             to={last}
             labels={labels}
-            label={(v) => dayjs(v).format('HH:mm:ss')}
+            label={(v) => (powerBySoc ? `SoC ${Math.round(v)}%` : dayjs(v).format('HH:mm:ss'))}
             unit={lineUnit}
             tone={battery ? 'energy' : kind}
-            onSample={(p) => showCursor(p?.index)}
+            precision={powerBySoc ? 1 : 0}
+            onSample={(p) => showCursor(powerBySoc ? undefined : p?.index)}
           />
         )}
       </section>
@@ -373,7 +406,7 @@ export default function RecordDetail({
             <KeyValue label={t('avgTemp')}>{formatTemperature(car.outsideTempAvg, unit)}</KeyValue>
           )}
           <Suspense fallback={<div className="graph skeleton" />}>
-            {d && positions && <DriveAnalysis id={id} positions={positions} />}
+            {d && positions && <DriveAnalysis id={id} positions={positions} onSample={showCursor} />}
             {c && stats && <ChargeAnalysis stats={stats} />}
           </Suspense>
         </div>

@@ -1,0 +1,37 @@
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "driveCells": [
+      { "day": 0, "hour": 8, "count": 12, "value": 216.4 }, { "day": 0, "hour": 9, "count": 6, "value": 98.2 },
+      { "day": 0, "hour": 12, "count": 4, "value": 36.0 }, { "day": 0, "hour": 18, "count": 11, "value": 204.0 },
+      { "day": 0, "hour": 19, "count": 7, "value": 118.5 },
+      { "day": 1, "hour": 8, "count": 13, "value": 231.0 }, { "day": 1, "hour": 9, "count": 5, "value": 84.0 },
+      { "day": 1, "hour": 18, "count": 12, "value": 218.6 }, { "day": 1, "hour": 20, "count": 4, "value": 52.0 },
+      { "day": 2, "hour": 8, "count": 11, "value": 198.4 }, { "day": 2, "hour": 13, "count": 3, "value": 28.5 },
+      { "day": 2, "hour": 18, "count": 10, "value": 186.2 }, { "day": 2, "hour": 19, "count": 6, "value": 104.0 },
+      { "day": 3, "hour": 8, "count": 14, "value": 252.8 }, { "day": 3, "hour": 18, "count": 13, "value": 238.4 },
+      { "day": 3, "hour": 21, "count": 3, "value": 44.2 },
+      { "day": 4, "hour": 8, "count": 12, "value": 214.0 }, { "day": 4, "hour": 17, "count": 7, "value": 142.0 },
+      { "day": 4, "hour": 18, "count": 11, "value": 224.6 }, { "day": 4, "hour": 20, "count": 5, "value": 88.4 },
+      { "day": 5, "hour": 10, "count": 8, "value": 264.0 }, { "day": 5, "hour": 11, "count": 6, "value": 192.4 },
+      { "day": 5, "hour": 14, "count": 7, "value": 218.0 }, { "day": 5, "hour": 16, "count": 9, "value": 312.5 },
+      { "day": 5, "hour": 19, "count": 5, "value": 112.0 },
+      { "day": 6, "hour": 10, "count": 7, "value": 186.0 }, { "day": 6, "hour": 13, "count": 6, "value": 164.2 },
+      { "day": 6, "hour": 15, "count": 8, "value": 248.6 }, { "day": 6, "hour": 17, "count": 7, "value": 196.0 }
+    ],
+    "chargeCells": [
+      { "day": 0, "hour": 23, "count": 5, "value": 124.2 }, { "day": 1, "hour": 0, "count": 4, "value": 96.4 },
+      { "day": 1, "hour": 1, "count": 3, "value": 72.0 }, { "day": 2, "hour": 23, "count": 6, "value": 148.5 },
+      { "day": 3, "hour": 0, "count": 5, "value": 118.0 }, { "day": 3, "hour": 2, "count": 2, "value": 46.2 },
+      { "day": 4, "hour": 23, "count": 4, "value": 102.6 }, { "day": 5, "hour": 1, "count": 3, "value": 81.4 },
+      { "day": 5, "hour": 14, "count": 3, "value": 104.0 }, { "day": 6, "hour": 15, "count": 2, "value": 68.4 },
+      { "day": 6, "hour": 23, "count": 5, "value": 132.0 }
+    ],
+    "peakDriveDay": 3,
+    "peakDriveHour": 8,
+    "offPeakChargePct": 82.4,
+    "totalDrives": 213,
+    "totalCharges": 42
+  }
+}
