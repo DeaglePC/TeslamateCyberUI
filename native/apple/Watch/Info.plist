@@ -11,4 +11,5 @@
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>WKApplication</key><true/>
 <key>WKCompanionAppBundleIdentifier</key><string>$(APP_BASE_ID)</string>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict></plist>

@@ -21,4 +21,5 @@
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 <key>NSPhotoLibraryUsageDescription</key><string>Choose a photo to use as your dashboard background.</string>
 <key>UILaunchScreen</key><dict/>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict></plist>
