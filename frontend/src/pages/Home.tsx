@@ -39,6 +39,33 @@ import { MapCard, validLocation } from '@/components/MapCard';
 const SocHistoryChart = lazy(() =>
   import('@/components/SocHistoryChart').then((module) => ({ default: module.SocHistoryChart }))
 );
+const BatteryHealthCard = lazy(() =>
+  import('@/dashboard/charts/BatteryHealthCard').then((module) => ({ default: module.BatteryHealthCard }))
+);
+const SleepHealthCard = lazy(() =>
+  import('@/dashboard/charts/SleepHealthCard').then((module) => ({ default: module.SleepHealthCard }))
+);
+
+function HomeInsights({ carId }: { carId: number }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setReady(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  if (!ready) return null;
+  return (
+    <div className="insights-grid">
+      <Suspense fallback={<div className="panel skeleton" style={{ minHeight: 240 }} />}>
+        <BatteryHealthCard carId={carId} />
+      </Suspense>
+      <Suspense fallback={<div className="panel skeleton" style={{ minHeight: 240 }} />}>
+        <SleepHealthCard carId={carId} />
+      </Suspense>
+    </div>
+  );
+}
 
 // Keep the grid positions, but start the map engine and the history requests
 // only after the first frame containing a real vehicle reading.
@@ -338,6 +365,7 @@ export default function Home() {
           )}
         </section>
       </div>
+      <HomeInsights key={`insights-${car.id}`} carId={car.id} />
       {panel === 'all' && (
         <Sheet title={copy('最近活动', 'Recent activity')} onClose={() => open(undefined)}>
           <div className="activity-list">{activities}</div>

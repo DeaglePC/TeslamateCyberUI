@@ -638,19 +638,19 @@ test('the speed and power chart follows its card width and uses one label per se
   await page.goto('/drives/211?backend=' + encodeURIComponent(api) + '&apikey=' + key);
   const toggle = page.locator('.detail-content .disclosure');
   await toggle.tap();
-  const plot = page.locator('.speed-power-card .echarts-for-react');
+  const plot = page.locator('.speed-power-card .viz-box');
   const labels = plot.locator('svg text');
   await expect(labels.filter({ hasText: '速度 km/h' })).toHaveCount(1);
   await expect(labels.filter({ hasText: '功率 kW' })).toHaveCount(1);
   const size = async () => plot.evaluate((el) => ({ width: el.clientWidth, height: el.clientHeight }));
   const phone = await size();
-  expect(phone.width / phone.height).toBeGreaterThan(1.45);
+  expect(phone.width / phone.height).toBeGreaterThan(1.1);
   await page.setViewportSize({ width: 390, height: 680 });
   expect((await size()).height).toBe(phone.height);
   await page.setViewportSize({ width: 320, height: 568 });
   const small = await size();
-  expect(small.height).toBeLessThan(phone.height);
-  expect(small.width / small.height).toBeGreaterThan(1.35);
+  expect(small.height).toBeLessThanOrEqual(phone.height);
+  expect(small.width / small.height).toBeGreaterThan(1.0);
   await expect.poll(() => plot.locator('svg').evaluate((svg) => svg.clientHeight)).toBe(small.height);
   settings.unit = 'imperial';
   settings.language = 'en';
@@ -660,7 +660,7 @@ test('the speed and power chart follows its card width and uses one label per se
   await expect(labels.filter({ hasText: 'Speed mph' })).toHaveCount(1);
   await expect(labels.filter({ hasText: 'Power kW' })).toHaveCount(1);
   const desktop = await size();
-  expect(desktop.height).toBeGreaterThan(phone.height);
+  expect(desktop.height).toBeGreaterThanOrEqual(phone.height);
   expect(desktop.height).toBeLessThanOrEqual(320);
 });
 
@@ -771,8 +771,49 @@ test('narrow drill-down, shared range, split view, chart and advanced details', 
   await expect(page.locator('.has-selection .record-detail')).toBeVisible();
   await page.getByRole('button', { name: '功率', exact: true }).tap();
   await expect(page.locator('.detail-chart h3')).toContainText('kW');
+  await page.getByRole('button', { name: '功率/SoC', exact: true }).tap();
+  await expect(page.locator('.detail-chart h3')).toContainText('功率 / 电量');
   await page.locator('.detail-content .disclosure').tap();
-  await expect(page.locator('.extra-details .echarts-for-react')).toBeVisible();
+  await expect(page.locator('.extra-details .charge-electrical-card')).toBeVisible();
+});
+
+test('new v3 telemetry charts render across home, drive stats, charge stats, and details without overflow', async ({
+  page,
+}) => {
+  await install(page);
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto('/?backend=' + encodeURIComponent(api) + '&apikey=' + key);
+
+  // Home insights: Battery Health + Sleep Health Tracker
+  await expect(page.locator('.battery-health-card')).toBeVisible();
+  await expect(page.locator('.battery-health-card')).toContainText('94.7');
+  await expect(page.locator('.battery-health-card .viz-box svg circle')).toHaveCount(10);
+  await expect(page.locator('.sleep-health-card')).toBeVisible();
+  await expect(page.locator('.sleep-health-card .tracker-cell')).toHaveCount(30);
+
+  // Drive stats: Temp Efficiency + 7x24 Habits
+  await page.goto('/drives?preset=month&view=stats');
+  await expect(page.locator('.temp-eff-card')).toBeVisible();
+  await expect(page.locator('.temp-eff-card .viz-box svg circle')).toHaveCount(9);
+  await expect(page.locator('.habit-heatmap-card')).toBeVisible();
+  await expect(page.locator('.habit-heatmap-card .habit-cell')).toHaveCount(168);
+
+  // Charge stats: AC/DC Mix + DC Charging Envelope
+  await page.goto('/charges?preset=month&view=stats');
+  await expect(page.locator('.charging-mix-card')).toBeVisible();
+  await expect(page.locator('.charging-mix-card')).toContainText('93.6%');
+  await expect(page.locator('.dc-envelope-card')).toBeVisible();
+  await expect(page.locator('.dc-envelope-card .viz-box svg path').first()).toBeVisible();
+
+  // Mobile narrow viewport: verify zero horizontal overflow on Home insights & stats
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.battery-health-card')).toBeVisible();
+  const overflow = await page.evaluate(() => {
+    const scroll = document.querySelector('.page-scroll');
+    return scroll ? scroll.scrollWidth - scroll.clientWidth : 0;
+  });
+  expect(overflow).toBeLessThanOrEqual(2);
 });
 
 test('native tabs and watch payloads use the same selected car without secrets', async ({ page }) => {

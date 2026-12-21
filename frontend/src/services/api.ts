@@ -19,6 +19,11 @@ import type {
   OverviewStats,
   EfficiencyStats,
   BatteryStats,
+  TempEfficiencyStats,
+  DCChargingCurveStats,
+  SleepHealthStats,
+  ChargingMixStats,
+  HabitHeatmapStats,
   SocDataPoint,
   StateTimelineItem,
   ChargeStatsSummary
@@ -214,8 +219,68 @@ export const statsApi = {
     return res.data.data!;
   },
 
-  getBattery: async (carId: number): Promise<BatteryStats> => {
-    const res = await api.get<ApiResponse<BatteryStats>>(`/cars/${carId}/stats/battery`);
+  getBattery: async (carId: number, signal?: AbortSignal): Promise<BatteryStats> => {
+    const res = await api.get<ApiResponse<BatteryStats>>(`/cars/${carId}/stats/battery`, { signal });
+    return res.data.data!;
+  },
+
+  getTempEfficiency: async (
+    carId: number,
+    startDate?: string,
+    endDate?: string,
+    signal?: AbortSignal
+  ): Promise<TempEfficiencyStats> => {
+    const res = await api.get<ApiResponse<TempEfficiencyStats>>(`/cars/${carId}/stats/temp-efficiency`, {
+      params: { startDate, endDate },
+      signal,
+    });
+    return res.data.data!;
+  },
+
+  getDCChargingCurve: async (
+    carId: number,
+    startDate?: string,
+    endDate?: string,
+    signal?: AbortSignal
+  ): Promise<DCChargingCurveStats> => {
+    const res = await api.get<ApiResponse<DCChargingCurveStats>>(`/cars/${carId}/stats/dc-charging-curve`, {
+      params: { startDate, endDate },
+      signal,
+    });
+    return res.data.data!;
+  },
+
+  getSleepHealth: async (carId: number, days = 30, signal?: AbortSignal): Promise<SleepHealthStats> => {
+    const res = await api.get<ApiResponse<SleepHealthStats>>(`/cars/${carId}/stats/sleep-health`, {
+      params: { days },
+      signal,
+    });
+    return res.data.data!;
+  },
+
+  getChargingMix: async (
+    carId: number,
+    startDate?: string,
+    endDate?: string,
+    signal?: AbortSignal
+  ): Promise<ChargingMixStats> => {
+    const res = await api.get<ApiResponse<ChargingMixStats>>(`/cars/${carId}/stats/charging-mix`, {
+      params: { startDate, endDate },
+      signal,
+    });
+    return res.data.data!;
+  },
+
+  getHabits: async (
+    carId: number,
+    startDate?: string,
+    endDate?: string,
+    signal?: AbortSignal
+  ): Promise<HabitHeatmapStats> => {
+    const res = await api.get<ApiResponse<HabitHeatmapStats>>(`/cars/${carId}/stats/habits`, {
+      params: { startDate, endDate },
+      signal,
+    });
     return res.data.data!;
   },
 

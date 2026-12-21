@@ -1,0 +1,62 @@
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "envelope": [
+      { "soc": 10, "medianPower": 148.5, "maxPower": 168.0, "minPower": 126.0, "sampleCount": 8 },
+      { "soc": 15, "medianPower": 162.4, "maxPower": 175.0, "minPower": 142.0, "sampleCount": 11 },
+      { "soc": 20, "medianPower": 166.0, "maxPower": 176.0, "minPower": 148.0, "sampleCount": 14 },
+      { "soc": 25, "medianPower": 164.2, "maxPower": 174.0, "minPower": 145.0, "sampleCount": 16 },
+      { "soc": 30, "medianPower": 158.0, "maxPower": 169.0, "minPower": 138.0, "sampleCount": 18 },
+      { "soc": 35, "medianPower": 149.6, "maxPower": 161.0, "minPower": 131.0, "sampleCount": 19 },
+      { "soc": 40, "medianPower": 139.2, "maxPower": 152.0, "minPower": 122.0, "sampleCount": 20 },
+      { "soc": 45, "medianPower": 129.0, "maxPower": 141.0, "minPower": 114.0, "sampleCount": 21 },
+      { "soc": 50, "medianPower": 118.4, "maxPower": 130.0, "minPower": 102.0, "sampleCount": 22 },
+      { "soc": 55, "medianPower": 104.0, "maxPower": 116.0, "minPower": 91.0, "sampleCount": 22 },
+      { "soc": 60, "medianPower": 92.5, "maxPower": 104.0, "minPower": 80.0, "sampleCount": 22 },
+      { "soc": 65, "medianPower": 80.2, "maxPower": 91.0, "minPower": 69.0, "sampleCount": 21 },
+      { "soc": 70, "medianPower": 68.4, "maxPower": 78.0, "minPower": 58.0, "sampleCount": 20 },
+      { "soc": 75, "medianPower": 57.0, "maxPower": 66.0, "minPower": 48.0, "sampleCount": 19 },
+      { "soc": 80, "medianPower": 46.2, "maxPower": 54.0, "minPower": 38.0, "sampleCount": 16 },
+      { "soc": 85, "medianPower": 35.8, "maxPower": 43.0, "minPower": 29.0, "sampleCount": 12 },
+      { "soc": 90, "medianPower": 25.4, "maxPower": 31.0, "minPower": 20.0, "sampleCount": 8 },
+      { "soc": 95, "medianPower": 16.0, "maxPower": 21.0, "minPower": 12.0, "sampleCount": 5 }
+    ],
+    "sessions": [
+      {
+        "chargeId": 501,
+        "date": "2026-12-16",
+        "peakPower": 175.0,
+        "points": [
+          { "soc": 15, "power": 171 }, { "soc": 25, "power": 175 }, { "soc": 35, "power": 158 },
+          { "soc": 45, "power": 138 }, { "soc": 55, "power": 112 }, { "soc": 65, "power": 88 },
+          { "soc": 75, "power": 63 }, { "soc": 85, "power": 40 }
+        ]
+      },
+      {
+        "chargeId": 496,
+        "date": "2026-12-08",
+        "peakPower": 154.0,
+        "points": [
+          { "soc": 10, "power": 132 }, { "soc": 20, "power": 154 }, { "soc": 30, "power": 146 },
+          { "soc": 40, "power": 129 }, { "soc": 50, "power": 109 }, { "soc": 60, "power": 85 },
+          { "soc": 70, "power": 62 }, { "soc": 80, "power": 41 }
+        ]
+      },
+      {
+        "chargeId": 489,
+        "date": "2026-11-29",
+        "peakPower": 166.0,
+        "points": [
+          { "soc": 20, "power": 166 }, { "soc": 30, "power": 160 }, { "soc": 40, "power": 141 },
+          { "soc": 50, "power": 121 }, { "soc": 60, "power": 94 }, { "soc": 70, "power": 70 },
+          { "soc": 80, "power": 48 }, { "soc": 90, "power": 26 }
+        ]
+      }
+    ],
+    "sessionCount": 22,
+    "peakPower": 176.0,
+    "taperSoc": 50,
+    "avg10To80Min": 28
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "acEnergyAdded": 218.4,
+    "acEnergyUsed": 236.2,
+    "acCost": 128.60,
+    "acCount": 9,
+    "acDurationMin": 1248,
+    "dcEnergyAdded": 96.8,
+    "dcEnergyUsed": 100.4,
+    "dcCost": 142.80,
+    "dcCount": 3,
+    "dcDurationMin": 136,
+    "totalEnergyAdded": 315.2,
+    "totalEnergyUsed": 336.6,
+    "energyLossKwh": 21.4,
+    "chargingEfficiencyPct": 93.6,
+    "totalCost": 271.40,
+    "pricedCount": 12,
+    "totalCount": 12,
+    "totalDistanceKm": 2145.6,
+    "costPer100Km": 12.65,
+    "avgCostPerKwh": 0.86,
+    "acCostPerKwh": 0.59,
+    "dcCostPerKwh": 1.48
+  }
+}

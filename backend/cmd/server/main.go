@@ -140,6 +140,11 @@ func main() {
 		api.GET("/cars/:id/stats/battery", h.GetBatteryStats)
 		api.GET("/cars/:id/stats/soc-history", h.GetSocHistory)
 		api.GET("/cars/:id/stats/states-timeline", h.GetStatesTimeline)
+		api.GET("/cars/:id/stats/temp-efficiency", h.GetTempEfficiencyStats)
+		api.GET("/cars/:id/stats/dc-charging-curve", h.GetDCChargingCurveStats)
+		api.GET("/cars/:id/stats/sleep-health", h.GetSleepHealthStats)
+		api.GET("/cars/:id/stats/charging-mix", h.GetChargingMixStats)
+		api.GET("/cars/:id/stats/habits", h.GetHabitHeatmapStats)
 
 		// UI设置相关
 		api.GET("/settings", h.GetUISettings)

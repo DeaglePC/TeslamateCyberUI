@@ -3,65 +3,22 @@
   "message": "success",
   "data": {
     "degradationHistory": [
-      {
-        "date": "2026-02-13",
-        "idealRangeKm": 404.44,
-        "ratedRangeKm": 455.88,
-        "batteryLevel": 106,
-        "estimatedCapacity": 52.4
-      },
-      {
-        "date": "2026-01-22",
-        "idealRangeKm": 467.52,
-        "ratedRangeKm": 395.81,
-        "batteryLevel": 106,
-        "estimatedCapacity": 55.31
-      },
-      {
-        "date": "2026-01-16",
-        "idealRangeKm": 433.97,
-        "ratedRangeKm": 431.53,
-        "batteryLevel": 107,
-        "estimatedCapacity": 57.39
-      },
-      {
-        "date": "2026-01-06",
-        "idealRangeKm": 450.76,
-        "ratedRangeKm": 457.33,
-        "batteryLevel": 93,
-        "estimatedCapacity": 56.71
-      },
-      {
-        "date": "2025-12-18",
-        "idealRangeKm": 416.61,
-        "ratedRangeKm": 435.92,
-        "batteryLevel": 106,
-        "estimatedCapacity": 60.29
-      },
-      {
-        "date": "2025-12-04",
-        "idealRangeKm": 467.14,
-        "ratedRangeKm": 468.42,
-        "batteryLevel": 92,
-        "estimatedCapacity": 59.94
-      },
-      {
-        "date": "2025-11-21",
-        "idealRangeKm": 383.46,
-        "ratedRangeKm": 408.35,
-        "batteryLevel": 92,
-        "estimatedCapacity": 53.28
-      },
-      {
-        "date": "2025-11-10",
-        "idealRangeKm": 387.12,
-        "ratedRangeKm": 397.88,
-        "batteryLevel": 93,
-        "estimatedCapacity": 60.56
-      }
+      { "date": "2026-12-16", "odometer": 48200, "idealRangeKm": 412.4, "ratedRangeKm": 412.4, "fullRangeKm": 412.4, "batteryLevel": 100, "estimatedCapacity": 56.8 },
+      { "date": "2026-11-18", "odometer": 44100, "idealRangeKm": 413.8, "ratedRangeKm": 413.8, "fullRangeKm": 413.8, "batteryLevel": 100, "estimatedCapacity": 57.0 },
+      { "date": "2026-10-12", "odometer": 39600, "idealRangeKm": 416.2, "ratedRangeKm": 416.2, "fullRangeKm": 416.2, "batteryLevel": 100, "estimatedCapacity": 57.3 },
+      { "date": "2026-08-29", "odometer": 34400, "idealRangeKm": 418.0, "ratedRangeKm": 418.0, "fullRangeKm": 418.0, "batteryLevel": 100, "estimatedCapacity": 57.6 },
+      { "date": "2026-07-08", "odometer": 28900, "idealRangeKm": 417.1, "ratedRangeKm": 417.1, "fullRangeKm": 417.1, "batteryLevel": 100, "estimatedCapacity": 57.4 },
+      { "date": "2026-05-19", "odometer": 23600, "idealRangeKm": 421.4, "ratedRangeKm": 421.4, "fullRangeKm": 421.4, "batteryLevel": 100, "estimatedCapacity": 58.0 },
+      { "date": "2026-03-27", "odometer": 18200, "idealRangeKm": 420.5, "ratedRangeKm": 420.5, "fullRangeKm": 420.5, "batteryLevel": 100, "estimatedCapacity": 57.9 },
+      { "date": "2026-01-30", "odometer": 13100, "idealRangeKm": 426.2, "ratedRangeKm": 426.2, "fullRangeKm": 426.2, "batteryLevel": 100, "estimatedCapacity": 58.7 },
+      { "date": "2025-11-24", "odometer": 7600, "idealRangeKm": 430.5, "ratedRangeKm": 430.5, "fullRangeKm": 430.5, "batteryLevel": 100, "estimatedCapacity": 59.3 },
+      { "date": "2025-09-12", "odometer": 1200, "idealRangeKm": 435.6, "ratedRangeKm": 435.6, "fullRangeKm": 435.6, "batteryLevel": 100, "estimatedCapacity": 60.0 }
     ],
-    "currentCapacity": 53.45,
-    "originalCapacity": 56.76,
-    "degradationPercent": -0.22
+    "currentCapacity": 56.8,
+    "originalCapacity": 60.0,
+    "degradationPercent": 5.3,
+    "healthPercent": 94.7,
+    "currentFullRangeKm": 412.4,
+    "originalFullRangeKm": 435.6
   }
 }

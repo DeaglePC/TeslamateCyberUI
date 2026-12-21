@@ -311,8 +311,10 @@ export interface EfficiencyStats {
 // 电池统计
 export interface BatteryDataPoint {
   date: string;
+  odometer?: number;
   idealRangeKm: number;
   ratedRangeKm: number;
+  fullRangeKm?: number;
   batteryLevel: number;
   estimatedCapacity: number;
 }
@@ -322,6 +324,129 @@ export interface BatteryStats {
   currentCapacity: number;
   originalCapacity: number;
   degradationPercent: number;
+  healthPercent?: number;
+  currentFullRangeKm?: number;
+  originalFullRangeKm?: number;
+}
+
+export interface TempEfficiencyBin {
+  tempBin: number;
+  count: number;
+  totalDistance: number;
+  medianEfficiency: number;
+  p25Efficiency: number;
+  p75Efficiency: number;
+  avgEfficiency: number;
+}
+
+export interface TempEfficiencyStats {
+  bins: TempEfficiencyBin[];
+  bestTempBin?: number;
+  bestEfficiency: number;
+  overallAvgEfficiency: number;
+  coldPenaltyPercent?: number;
+}
+
+export interface DCChargingCurvePoint {
+  soc: number;
+  medianPower: number;
+  maxPower: number;
+  minPower: number;
+  sampleCount: number;
+}
+
+export interface DCChargingSession {
+  chargeId: number;
+  date: string;
+  peakPower: number;
+  points: { soc: number; power: number }[];
+}
+
+export interface DCChargingCurveStats {
+  envelope: DCChargingCurvePoint[];
+  sessions: DCChargingSession[];
+  sessionCount: number;
+  peakPower: number;
+  taperSoc?: number;
+  avg10To80Min?: number;
+}
+
+export interface StateBreakdownItem {
+  state: 'asleep' | 'driving' | 'charging' | 'online' | 'offline' | string;
+  minutes: number;
+  percent: number;
+}
+
+export interface DailySleepStat {
+  date: string;
+  sleepPercent: number;
+  parkedHours: number;
+  drainSoc: number;
+  drainPerHour: number;
+  status: 'healthy' | 'awake' | 'drain' | 'nodata';
+}
+
+export interface VampireDrainEvent {
+  startDate: string;
+  endDate: string;
+  durationHours: number;
+  socLost: number;
+  drainPerHour: number;
+  energyLostKwh: number;
+  location: string;
+}
+
+export interface SleepHealthStats {
+  days: number;
+  sleepPercent: number;
+  avgDailyDrainSoc: number;
+  awakeDays: number;
+  totalVampireKwh: number;
+  breakdown: StateBreakdownItem[];
+  daily: DailySleepStat[];
+  drainEvents: VampireDrainEvent[];
+}
+
+export interface ChargingMixStats {
+  acEnergyAdded: number;
+  acEnergyUsed: number;
+  acCost: number;
+  acCount: number;
+  acDurationMin: number;
+  dcEnergyAdded: number;
+  dcEnergyUsed: number;
+  dcCost: number;
+  dcCount: number;
+  dcDurationMin: number;
+  totalEnergyAdded: number;
+  totalEnergyUsed: number;
+  energyLossKwh: number;
+  chargingEfficiencyPct: number;
+  totalCost: number;
+  pricedCount: number;
+  totalCount: number;
+  totalDistanceKm: number;
+  costPer100Km?: number;
+  avgCostPerKwh?: number;
+  acCostPerKwh?: number;
+  dcCostPerKwh?: number;
+}
+
+export interface HabitCell {
+  day: number; // 0=Mon..6=Sun
+  hour: number; // 0..23
+  count: number;
+  value: number;
+}
+
+export interface HabitHeatmapStats {
+  driveCells: HabitCell[];
+  chargeCells: HabitCell[];
+  peakDriveDay?: number;
+  peakDriveHour?: number;
+  offPeakChargePct: number;
+  totalDrives: number;
+  totalCharges: number;
 }
 
 // SOC历史数据点

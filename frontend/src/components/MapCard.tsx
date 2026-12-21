@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { Expand, LocateFixed, MapPin, MapPinOff, Minus, Plus } from 'lucide-react';
 import type { MapController, UniversalMapProps } from './UniversalMap';
 import { useCopy, valid } from '@/dashboard/format';
+import { useSettingsStore } from '@/store/settings';
 import { Sheet } from '@/dashboard/UI';
 
 function MapUnavailable() {
@@ -25,6 +26,7 @@ export function validLocation(lat?: number, lon?: number) {
 type MapProps = UniversalMapProps & { address?: string; timestamp?: string; home?: boolean };
 export function MapCard({ address, timestamp, home = false, ...props }: MapProps) {
   const copy = useCopy();
+  const { unit } = useSettingsStore();
   const [open, show] = useState(false);
   const [dialogReady, setDialogReady] = useState(false);
   const inlineMap = useRef<MapController | null>(null);
@@ -38,6 +40,7 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
     return () => cancelAnimationFrame(id);
   }, [open]);
   const route = !!props.positions?.length;
+  const hasSpeedRoute = !!props.positions?.some((p) => valid(p.speed) && p.speed > 0);
   const distribution = !!props.heatmapData?.length;
   const hasLocation = route || distribution || validLocation(props.marker?.latitude, props.marker?.longitude);
   const canInteract = !props.fenceRadius;
@@ -112,6 +115,13 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
         <>
           {body(canInteract, false, inlineMap)}
           {controls(inlineMap, true)}
+          {hasSpeedRoute && (
+            <div className="map-legend" aria-hidden>
+              <span>{copy('慢', 'Slow')}</span>
+              <i className="map-legend-bar" />
+              <span>{unit === 'imperial' ? '65+ mph' : '105+ km/h'}</span>
+            </div>
+          )}
         </>
       ) : (
         <div className="map-missing">

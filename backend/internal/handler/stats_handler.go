@@ -229,6 +229,126 @@ func (h *Handler) GetStatesTimeline(c *gin.Context) {
 	c.JSON(http.StatusOK, SuccessResponse(data))
 }
 
+func parseCarIDParam(c *gin.Context) (int16, bool) {
+	carID64, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse(400, "Invalid car ID"))
+		return 0, false
+	}
+	if carID64 < -32768 || carID64 > 32767 {
+		c.JSON(http.StatusBadRequest, ErrorResponse(400, "Car ID out of valid range"))
+		return 0, false
+	}
+	return int16(carID64), true
+}
+
+// GetTempEfficiencyStats 获取室外温度 × 能耗分布
+func (h *Handler) GetTempEfficiencyStats(c *gin.Context) {
+	carID, ok := parseCarIDParam(c)
+	if !ok {
+		return
+	}
+	startDate := parseDateTime(c.Query("startDate"), false)
+	endDate := parseDateTime(c.Query("endDate"), true)
+	key := fmt.Sprintf("stats:temp-efficiency:%d:%s:%s", carID, formatOptTime(startDate), formatOptTime(endDate))
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.TempEfficiencyStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetTempEfficiency(ctx, carID, startDate, endDate)
+		return v, 60 * time.Second, err
+	})
+	if err != nil {
+		logger.Errorf("Failed to get temp efficiency stats: %v", err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get temp efficiency stats"))
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(data))
+}
+
+// GetDCChargingCurveStats 获取历史 DC 快充功率包络
+func (h *Handler) GetDCChargingCurveStats(c *gin.Context) {
+	carID, ok := parseCarIDParam(c)
+	if !ok {
+		return
+	}
+	startDate := parseDateTime(c.Query("startDate"), false)
+	endDate := parseDateTime(c.Query("endDate"), true)
+	key := fmt.Sprintf("stats:dc-curve:%d:%s:%s", carID, formatOptTime(startDate), formatOptTime(endDate))
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.DCChargingCurveStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetDCChargingCurve(ctx, carID, startDate, endDate)
+		return v, 60 * time.Second, err
+	})
+	if err != nil {
+		logger.Errorf("Failed to get DC charging curve stats: %v", err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get DC charging curve stats"))
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(data))
+}
+
+// GetSleepHealthStats 获取车辆状态占比与30天休眠/哨兵掉电健康
+func (h *Handler) GetSleepHealthStats(c *gin.Context) {
+	carID, ok := parseCarIDParam(c)
+	if !ok {
+		return
+	}
+	days, _ := strconv.Atoi(c.DefaultQuery("days", "30"))
+	if days < 7 || days > 90 {
+		days = 30
+	}
+	key := fmt.Sprintf("stats:sleep-health:%d:%d", carID, days)
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.SleepHealthStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetSleepHealth(ctx, carID, days)
+		return v, 60 * time.Second, err
+	})
+	if err != nil {
+		logger.Errorf("Failed to get sleep health stats: %v", err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get sleep health stats"))
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(data))
+}
+
+// GetChargingMixStats 获取 AC/DC 结构、充电损耗与百公里电费
+func (h *Handler) GetChargingMixStats(c *gin.Context) {
+	carID, ok := parseCarIDParam(c)
+	if !ok {
+		return
+	}
+	startDate := parseDateTime(c.Query("startDate"), false)
+	endDate := parseDateTime(c.Query("endDate"), true)
+	key := fmt.Sprintf("stats:charging-mix:%d:%s:%s", carID, formatOptTime(startDate), formatOptTime(endDate))
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.ChargingMixStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetChargingMix(ctx, carID, startDate, endDate)
+		return v, 60 * time.Second, err
+	})
+	if err != nil {
+		logger.Errorf("Failed to get charging mix stats: %v", err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get charging mix stats"))
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(data))
+}
+
+// GetHabitHeatmapStats 获取 7×24 用车与充电习惯热力统计
+func (h *Handler) GetHabitHeatmapStats(c *gin.Context) {
+	carID, ok := parseCarIDParam(c)
+	if !ok {
+		return
+	}
+	startDate := parseDateTime(c.Query("startDate"), false)
+	endDate := parseDateTime(c.Query("endDate"), true)
+	key := fmt.Sprintf("stats:habits:%d:%s:%s", carID, formatOptTime(startDate), formatOptTime(endDate))
+	data, err := cache.GetOrLoad(c.Request.Context(), h.cache, key, func(ctx context.Context) (*model.HabitHeatmapStats, time.Duration, error) {
+		v, err := h.repo.Stats.GetHabits(ctx, carID, startDate, endDate)
+		return v, 60 * time.Second, err
+	})
+	if err != nil {
+		logger.Errorf("Failed to get habit heatmap stats: %v", err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse(500, "Failed to get habit heatmap stats"))
+		return
+	}
+	c.JSON(http.StatusOK, SuccessResponse(data))
+}
+
 // parseTimeRange parses time range from query parameters
 // Supports formats: YYYY-MM-DD, YYYY-MM-DDTHH:mm:ss (local Beijing time), RFC3339
 // Returns UTC time for database queries
