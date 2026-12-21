@@ -1,4 +1,5 @@
 import type { LanguageType } from '@/store/settings';
+import { translateCopy } from '@/utils/translations';
 
 // Translation dictionary
 const translations = {
@@ -151,7 +152,9 @@ type TranslationKey = keyof typeof translations;
 
 export function useTranslation(language: LanguageType) {
     const t = (key: TranslationKey): string => {
-        return translations[key]?.[language] || key;
+        const entry = translations[key];
+        if (!entry) return key;
+        return translateCopy(language, entry.en, entry.zh);
     };
 
     const getStateLabel = (state: string): string => {

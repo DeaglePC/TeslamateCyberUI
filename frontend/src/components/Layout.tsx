@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { useSettingsStore } from '@/store/settings';
+import { isChineseLanguage } from '@/utils/locale';
 import { getThemeColors } from '@/utils/theme';
 import { Brand } from '@/dashboard/UI';
 import { platform, routes, type Tab } from '@/dashboard/bridge';
@@ -66,9 +67,9 @@ function Frame() {
     '(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)'
   );
   const native = !!window.webkit?.messageHandlers?.cyberTabs;
-  const glass = narrow && !native && !android && webGlass && !solidNavigation && !accessible;
+  const glass = narrow && !native && webGlass && !solidNavigation && !accessible;
   const hideNav = narrow && detail;
-  const material = native ? 'native' : android ? 'android' : glass ? 'glass' : 'solid';
+  const material = native ? 'native' : glass ? 'glass' : android ? 'android' : 'solid';
   const scroll = useRef<HTMLElement>(null);
   const datesRef = useRef('');
   const names = {
@@ -130,7 +131,7 @@ function Frame() {
         accentHex: colors.primary,
         pageHex: colors.bg,
         cardHex: colors.cardBg,
-        language,
+        language: isChineseLanguage(language) ? 'zh' : 'en',
       });
     window.cyberNavigate = (target) => {
       if (tabs.includes(target) && !document.querySelector('dialog[open]')) navigate(routeTo(target));
@@ -233,7 +234,7 @@ function Frame() {
         drag.current = undefined;
       }}
     >
-      {narrow && !android && <i className="lens" aria-hidden />}
+      {narrow && (!android || glass) && <i className="lens" aria-hidden />}
       {tabs.map((key) => {
         const Icon = icons[key];
         return (
@@ -303,7 +304,7 @@ function Frame() {
             <h1>{title}</h1>
             {active === 'home' && car && narrow && (
               <button
-                className="icon-btn"
+                className="icon-btn title-info"
                 aria-label={copy('车辆详情', 'Vehicle details')}
                 onClick={() => inspect(true)}
               >

@@ -16,7 +16,7 @@ import { appName, carName, formatted, lengthUnit, range, useCopy, valid } from '
 import { useVehicle } from '@/dashboard/VehicleData';
 import { useMedia } from '@/dashboard/media';
 import { defaultEffects, useSettingsStore, type AppearanceChange } from '@/store/settings';
-import { themeConfigs, themeNames } from '@/utils/theme';
+import { themeConfigs, themeName } from '@/utils/theme';
 import { VehiclePoster } from '@/vehicle/Vehicle';
 import '@/dashboard/appearance.css';
 
@@ -406,7 +406,7 @@ export default function Personalization({ onClose }: { onClose: () => void }) {
                       >
                         {!auto && theme === id && <Check size={19} strokeWidth={3} />}
                       </span>
-                      {themeNames[id][language]}
+                      {themeName(id, language)}
                     </button>
                   );
                 })}

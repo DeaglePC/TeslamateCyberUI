@@ -26,6 +26,10 @@ final class CyberUI: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, WebAssets.local(message.frameInfo.request.url),
               let fields = message.body as? [String: Any] else { return }
+        if message.name == "openMap" {
+            openExternalMap(fields)
+            return
+        }
         switch fields["action"] as? String {
         case "save":
             DashboardPreview.save(fields)
@@ -56,6 +60,7 @@ final class CyberUI: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         let config = WebAssets.configuration(platform: "mac", testing: check)
         if !check {
             config.userContentController.add(self, name: "dashboardPreview")
+            config.userContentController.add(self, name: "openMap")
             config.userContentController.addScriptMessageHandler(launch, contentWorld: .page, name: "launchFleet")
         }
         window = NSWindow(contentRect: NSRect(x: 0,y: 0,width: 1250,height: 820),
@@ -118,6 +123,47 @@ final class CyberUI: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     }
 
     @objc private func refresh() { web.evaluateJavaScript("window.cyberRefresh?.()") }
+
+    private func openExternalMap(_ fields: [String: Any]) {
+        guard let lat = (fields["lat"] as? NSNumber)?.doubleValue,
+              let lon = (fields["lon"] as? NSNumber)?.doubleValue,
+              lat.isFinite, lon.isFinite, abs(lat) <= 90, abs(lon) <= 180 else { return }
+        let gcjLatNum = (fields["gcjLat"] as? NSNumber)?.doubleValue
+        let gcjLonNum = (fields["gcjLon"] as? NSNumber)?.doubleValue
+        let gcjLat = (gcjLatNum?.isFinite == true && abs(gcjLatNum!) <= 90) ? gcjLatNum! : lat
+        let gcjLon = (gcjLonNum?.isFinite == true && abs(gcjLonNum!) <= 180) ? gcjLonNum! : lon
+        let rawLabel = (fields["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let label = String(rawLabel.prefix(120))
+        let fallbackName = String(format: "%.5f, %.5f", lat, lon)
+        let name = label.isEmpty ? fallbackName : label
+        let provider = fields["provider"] as? String
+
+        if provider == "amap" {
+            var web = URLComponents(string: "https://uri.amap.com/marker")
+            web?.queryItems = [
+                URLQueryItem(name: "position", value: String(format: "%.6f,%.6f", gcjLon, gcjLat)),
+                URLQueryItem(name: "name", value: name),
+                URLQueryItem(name: "src", value: appName),
+                URLQueryItem(name: "coordinate", value: "gaode"),
+                URLQueryItem(name: "callnative", value: "1")
+            ]
+            if let url = web?.url { NSWorkspace.shared.open(url) }
+            return
+        }
+
+        let ll = String(format: "%.6f,%.6f", lat, lon)
+        var native = URLComponents()
+        native.scheme = "maps"
+        native.host = ""
+        native.queryItems = [
+            URLQueryItem(name: "ll", value: ll),
+            URLQueryItem(name: "q", value: name)
+        ]
+        var web = URLComponents(string: "https://maps.apple.com/")
+        web?.queryItems = native.queryItems
+        if let nativeURL = native.url, NSWorkspace.shared.open(nativeURL) { return }
+        if let fallback = web?.url { NSWorkspace.shared.open(fallback) }
+    }
 
     func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy)->Void) {

@@ -180,6 +180,52 @@
   background: var(--shade);
   color: var(--accent);
 }
+.locale-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.locale-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 52px;
+  text-align: left;
+  color: var(--ink2);
+  background: var(--soft);
+  border-radius: 12px;
+  min-width: 0;
+}
+.locale-option-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.locale-option-copy b,
+.locale-option-copy small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.locale-option-copy b {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.locale-option-copy small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.locale-option[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--shade);
+  color: var(--accent);
+}
+.locale-option[aria-pressed='true'] b {
+  color: var(--accent);
+}
 .cfg-note {
   display: flex;
   align-items: flex-start;
@@ -302,10 +348,12 @@
   justify-content: center;
   gap: 3px;
   min-height: 45px;
+  padding: 4px 6px;
   background: var(--soft);
   color: var(--ink2);
   border-radius: 10px;
   font-size: 13px;
+  text-align: center;
 }
 .date-grid button[aria-pressed='true'] {
   color: var(--accent);
@@ -415,6 +463,7 @@
 }
 .garage-row {
   gap: 15px;
+  overflow: hidden;
 }
 .garage-row b {
   font-size: 19px;
@@ -500,6 +549,10 @@
   }
 }
 @media (max-width: 375px) {
+  .pref-row:has(.seg) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
   .cfg-label svg {
     display: none;
   }

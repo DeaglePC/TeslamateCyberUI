@@ -2,11 +2,18 @@ import { beginLaunch, verifiedFleet } from '@/services/launch';
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useState, Suspense, lazy } from 'react';
 import { useSettingsStore } from '@/store/settings';
+import { getLanguageMeta, isChineseLanguage } from '@/utils/locale';
 import { getThemeColors } from '@/utils/theme';
 import { extractDominantColor } from '@/utils/colorExtractor';
 import { getUrlParams, clearUrlParams } from '@/utils/urlParams';
 import { serverAddress, testConnection } from '@/services/connection';
 import { clearDashboardPreview, notifyWatch, platform } from '@/dashboard/bridge';
+import {
+  attachGlassSpecularTracker,
+  mountLiquidGlassOptics,
+  unmountLiquidGlassOptics,
+} from '@/dashboard/liquidGlass';
+import { useMedia } from '@/dashboard/media';
 import Layout from '@/components/Layout';
 import Setup, { type Candidate } from '@/components/SetupModal';
 import { Notice } from '@/dashboard/UI';
@@ -16,6 +23,9 @@ import Home from '@/pages/Home';
 const Records = lazy(() => import('@/pages/Records'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const Router = window.cyberNative ? HashRouter : BrowserRouter;
+const supportsGlass =
+  typeof CSS !== 'undefined' &&
+  (CSS.supports('backdrop-filter', 'blur(8px)') || CSS.supports('-webkit-backdrop-filter', 'blur(8px)'));
 const link = getUrlParams();
 beginLaunch(useSettingsStore.getState());
 if (link.backend || link.apikey) clearUrlParams();
@@ -30,6 +40,7 @@ function App() {
     cardOpacity,
     cardBlur,
     largeText,
+    solidNavigation,
     autoThemeFromBg,
     autoThemePrimaryColor,
     setAutoThemePrimaryColor,
@@ -39,6 +50,9 @@ function App() {
   const [verifying, setVerifying] = useState(Boolean(link.backend));
   const [candidate, setCandidate] = useState<Candidate>();
   const copy = useCopy();
+  const accessible = useMedia(
+    '(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)'
+  );
   useEffect(() => {
     if (!link.backend) return;
     const address = link.backend,
@@ -89,15 +103,23 @@ function App() {
     const wallpaperColor = autoThemeFromBg ? autoThemePrimaryColor : '';
     const alt = !!wallpaperColor || !['light', 'dark'].includes(theme);
     const colors = getThemeColors(theme, wallpaperColor);
+    const glassOn = supportsGlass && !solidNavigation && !accessible;
     el.dataset.theme = theme === 'light' ? 'light' : 'dark';
     el.dataset.platform = platform();
+    el.dataset.glass = glassOn ? 'on' : 'off';
+    if (glassOn && mountLiquidGlassOptics()) {
+      el.dataset.glassOptics = 'refract';
+    } else {
+      el.dataset.glassOptics = 'css';
+      if (!glassOn) unmountLiquidGlassOptics();
+    }
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
     el.toggleAttribute('data-standalone', standalone);
     window.cyberSystem?.setLightAppearance(theme === 'light');
     el.classList.toggle('large-text', largeText);
-    el.lang = store.language === 'zh' ? 'zh-CN' : 'en';
+    el.lang = getLanguageMeta(store.language).htmlLang;
     for (const name of ['--page', '--accent', '--card', '--tab-active']) el.style.removeProperty(name);
     el.toggleAttribute('data-tinted', alt);
     if (alt) {
@@ -110,12 +132,18 @@ function App() {
     el.style.setProperty('--card-blur', cardBlur + 'px');
     el.style.setProperty('--theme-bg', colors.bg);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
-  }, [theme, largeText, cardOpacity, cardBlur, store.language, autoThemeFromBg, autoThemePrimaryColor]);
+  }, [theme, largeText, solidNavigation, accessible, cardOpacity, cardBlur, store.language, autoThemeFromBg, autoThemePrimaryColor]);
+
+  useEffect(() => {
+    const glassOn = supportsGlass && !solidNavigation && !accessible;
+    if (!glassOn) return;
+    return attachGlassSpecularTracker();
+  }, [solidNavigation, accessible]);
 
   const connecting = !baseUrl || Boolean(candidate) || verifying;
   useLayoutEffect(() => {
     if (connecting) document.title = appName;
-    const manifest = store.language === 'zh' ? '/manifest.json' : '/manifest-en.json';
+    const manifest = isChineseLanguage(store.language) ? '/manifest.json' : '/manifest-en.json';
     const link = document.querySelector('link[rel="manifest"]');
     if (link && link.getAttribute('href') !== manifest) link.setAttribute('href', manifest);
   }, [store.language, connecting]);
@@ -127,7 +155,7 @@ function App() {
         show: false,
         appearance: theme,
         solid: true,
-        language: store.language,
+        language: isChineseLanguage(store.language) ? 'zh' : 'en',
       });
   }, [connecting, theme, store.language]);
 

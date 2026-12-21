@@ -4,10 +4,18 @@ import { settingsApi, backgroundApi } from '@/services/api';
 import { getCachedBackground, setCachedBackground, clearCachedBackground } from '@/utils/bgCache';
 import { isPreset } from '@/utils/theme';
 import { clearDashboardPreview } from '@/dashboard/bridge';
+import {
+  defaultCurrencyForLanguage,
+  detectBrowserLanguage,
+  isCurrency,
+  isLanguage,
+  type CurrencyType,
+  type LanguageType,
+} from '@/utils/locale';
 
+export type { CurrencyType, LanguageType };
 export type ThemeType = 'cyber' | 'tesla' | 'dark' | 'light' | 'tech' | 'aurora';
 export type UnitType = 'metric' | 'imperial';
-export type LanguageType = 'zh' | 'en';
 export type MapType = 'amap' | 'openstreet';
 export const defaultEffects = { cardOpacity: 70, cardBlur: 16 };
 export type AppearanceChange = Partial<
@@ -25,21 +33,14 @@ function effectValue(value: string | undefined, fallback: number, max: number) {
   return value?.trim() && Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : fallback;
 }
 
-const getInitialLanguage = (): LanguageType => {
-  if (typeof navigator !== 'undefined' && navigator.language) {
-    const lang = navigator.language.toLowerCase();
-    if (lang.startsWith('zh')) {
-      return 'zh';
-    }
-    return 'en';
-  }
-  return 'zh';
-};
+const initialLanguage = detectBrowserLanguage();
+const initialCurrency = defaultCurrencyForLanguage(initialLanguage);
 
 interface SettingsState {
   theme: ThemeType;
   unit: UnitType;
   language: LanguageType;
+  currency: CurrencyType;
   selectedCarId: number | null;
   largeText: boolean;
   solidNavigation: boolean;
@@ -63,6 +64,7 @@ interface SettingsState {
   setTheme: (theme: ThemeType) => void;
   setUnit: (unit: UnitType) => void;
   setLanguage: (language: LanguageType) => void;
+  setCurrency: (currency: CurrencyType) => void;
   setSelectedCarId: (id: number | null) => void;
   saveAppearance: (change: AppearanceChange) => Promise<void>;
   setAutoThemePrimaryColor: (color: string) => void;
@@ -77,7 +79,8 @@ export const useSettingsStore = create<SettingsState>()(
     (set, get) => ({
       theme: 'dark',
       unit: 'metric',
-      language: getInitialLanguage(),
+      language: initialLanguage,
+      currency: initialCurrency,
       selectedCarId: null,
       largeText: false,
       solidNavigation: false,
@@ -142,8 +145,13 @@ export const useSettingsStore = create<SettingsState>()(
         settingsApi.update('unit', unit).catch(() => {});
       },
       setLanguage: (language) => {
-        set({ language });
-        settingsApi.update('language', language).catch(() => {});
+        const currency = defaultCurrencyForLanguage(language);
+        set({ language, currency });
+        settingsApi.batchUpdate({ language, currency }).catch(() => {});
+      },
+      setCurrency: (currency) => {
+        set({ currency });
+        settingsApi.update('currency', currency).catch(() => {});
       },
       setSelectedCarId: (id) => {
         if (get().selectedCarId !== id) clearDashboardPreview();
@@ -236,21 +244,30 @@ export const useSettingsStore = create<SettingsState>()(
           const settings = await settingsApi.get();
           if (get().baseUrl !== state.baseUrl || get().apiKey !== state.apiKey) return;
           const savedTheme = settings.theme === 'auto' ? settings.manualTheme : settings.theme;
-          set((prev) => ({
-            theme: isPreset(savedTheme) ? savedTheme : prev.theme,
-            unit: (settings.unit as UnitType) || prev.unit,
-            language: (settings.language as LanguageType) || prev.language,
-            amapKey: settings.amapKey ?? prev.amapKey,
-            mapType: (settings.mapType as MapType) || prev.mapType,
-            cardOpacity: effectValue(settings.cardOpacity, prev.cardOpacity, 100),
-            cardBlur: effectValue(settings.cardBlur, prev.cardBlur, 30),
-            autoThemeFromBg:
-              settings.autoThemeFromBg !== undefined
-                ? settings.autoThemeFromBg === 'true'
-                : settings.theme
-                  ? settings.theme === 'auto'
-                  : prev.autoThemeFromBg,
-          }));
+          set((prev) => {
+            const nextLang = isLanguage(settings.language) ? settings.language : prev.language;
+            const nextCurrency = isCurrency(settings.currency)
+              ? settings.currency
+              : nextLang !== prev.language
+                ? defaultCurrencyForLanguage(nextLang)
+                : prev.currency;
+            return {
+              theme: isPreset(savedTheme) ? savedTheme : prev.theme,
+              unit: (settings.unit as UnitType) || prev.unit,
+              language: nextLang,
+              currency: nextCurrency,
+              amapKey: settings.amapKey ?? prev.amapKey,
+              mapType: (settings.mapType as MapType) || prev.mapType,
+              cardOpacity: effectValue(settings.cardOpacity, prev.cardOpacity, 100),
+              cardBlur: effectValue(settings.cardBlur, prev.cardBlur, 30),
+              autoThemeFromBg:
+                settings.autoThemeFromBg !== undefined
+                  ? settings.autoThemeFromBg === 'true'
+                  : settings.theme
+                    ? settings.theme === 'auto'
+                    : prev.autoThemeFromBg,
+            };
+          });
         } catch {
           // A settings failure should not prevent loading a cached wallpaper.
         }
@@ -262,9 +279,15 @@ export const useSettingsStore = create<SettingsState>()(
       name: 'cyberui-settings',
       merge: (saved, current) => {
         const prev = saved as (Partial<Omit<SettingsState, 'theme'>> & { theme?: string }) | undefined;
+        const language = isLanguage(prev?.language) ? prev.language : current.language;
+        const currency = isCurrency(prev?.currency)
+          ? prev.currency
+          : defaultCurrencyForLanguage(language);
         return {
           ...current,
           ...prev,
+          language,
+          currency,
           theme: isPreset(prev?.theme) ? prev.theme : current.theme,
           autoThemeFromBg: prev?.autoThemeFromBg ?? prev?.theme === 'auto',
         };
@@ -274,6 +297,7 @@ export const useSettingsStore = create<SettingsState>()(
         theme: state.theme,
         unit: state.unit,
         language: state.language,
+        currency: state.currency,
         selectedCarId: state.selectedCarId,
         largeText: state.largeText,
         solidNavigation: state.solidNavigation,

@@ -14,6 +14,7 @@ import {
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { useSettingsStore } from '@/store/settings';
+import { currencyStatUnit, getLanguageMeta } from '@/utils/locale';
 import { driveApi, chargeApi } from '@/services/api';
 import type { DriveStatsSummary, ChargeStatsSummary } from '@/types';
 import { useResource, invalidateResourceCache } from '@/dashboard/useResource';
@@ -210,7 +211,7 @@ export default function Records({ kind }: { kind: Kind }) {
                     {shortDay(item.startDate, language)}{' '}
                     <span>
                       {dayjs(item.startDate)
-                        .locale(language === 'zh' ? 'zh-cn' : 'en')
+                        .locale(getLanguageMeta(language).dayjsLocale)
                         .format('ddd')}
                     </span>
                   </div>
@@ -262,7 +263,7 @@ function Statistics({
   selectDate: (date: string) => void;
   empty: React.ReactNode;
 }) {
-  const { unit, language } = useSettingsStore(),
+  const { unit, language, currency } = useSettingsStore(),
     copy = useCopy();
   const { drive, charge } = summary;
   const [metric, setMetric] = useState(0);
@@ -357,7 +358,7 @@ function Statistics({
         : partial
           ? copy('已知费用', 'Known cost')
           : copy('充电费用', 'Cost'),
-      unit: drive ? 'Wh/' + km : copy('元', 'CNY'),
+      unit: drive ? 'Wh/' + km : currencyStatUnit(currency, language),
       value: other,
       field: 'other',
       precision: drive ? 0 : 2,
@@ -447,7 +448,7 @@ function Statistics({
                       {field === 'other' && d.priced && d.priced < d.count
                         ? copy(`已计 ${d.priced}/${d.count}`, `${d.priced}/${d.count} priced`)
                         : dayjs(d.date)
-                            .locale(language === 'zh' ? 'zh-cn' : 'en')
+                            .locale(getLanguageMeta(language).dayjsLocale)
                             .format('ddd')}
                     </small>
                     <b>{valid(d[field]) ? formatted(d[field], precision) : blank}</b>

@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, Clock3, Gauge, Route, Zap } from 'lucide-react
 import dayjs from 'dayjs';
 import { driveApi, chargeApi } from '@/services/api';
 import { useSettingsStore } from '@/store/settings';
+import { getLanguageMeta, isChineseLanguage } from '@/utils/locale';
 import { useTranslation } from '@/utils/i18n';
 import { formatSpeed, formatTemperature } from '@/utils/format';
 import { simplifyPositions } from '@/utils/mapSampling';
@@ -237,8 +238,14 @@ export default function RecordDetail({
           <i className={'act-icon ' + kind}>{drive ? <Route size={17} /> : <Zap size={17} />}</i>
           <h2>
             {dayjs(car.startDate)
-              .locale(language === 'zh' ? 'zh-cn' : 'en')
-              .format(language === 'zh' ? 'M 月 D 日 · ddd' : 'ddd, MMM D')}
+              .locale(getLanguageMeta(language).dayjsLocale)
+              .format(
+                isChineseLanguage(language) || language === 'ja'
+                  ? 'M 月 D 日 · ddd'
+                  : language === 'ko'
+                    ? 'M월 D일 · ddd'
+                    : 'ddd, MMM D'
+              )}
           </h2>
         </div>
         {d ? (
@@ -280,6 +287,7 @@ export default function RecordDetail({
             marker={geo(d.endLatitude, d.endLongitude)}
             cursor={point ? geo(point.latitude, point.longitude) : undefined}
             address={location}
+            targetLabel={d.endLocation}
           />
           <div className="soc-change">
             <b>{before ?? blank}%</b>

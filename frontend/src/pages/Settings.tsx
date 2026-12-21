@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import dayjs from 'dayjs';
 import {
+  Check,
   ChevronRight,
+  Coins,
   Database,
   Gauge,
   Languages,
@@ -28,14 +30,20 @@ import { carName, storageSize, useCopy } from '@/dashboard/format';
 import { useResource } from '@/dashboard/useResource';
 import { useVehicle } from '@/dashboard/VehicleData';
 import { KeyValue, Metric, Segment, SettingRow, Sheet } from '@/dashboard/UI';
-import { notifyWatch, platform } from '@/dashboard/bridge';
+import { notifyWatch } from '@/dashboard/bridge';
 import { SecretField, ServerForm } from '@/components/SetupModal';
 import { VehiclePoster } from '@/vehicle/Vehicle';
-import { useMedia } from '@/dashboard/media';
 
 import Personalization from './Personalization';
-import { themeNames } from '@/utils/theme';
-type Panel = 'server' | 'maps' | 'database' | 'appearance' | 'about';
+import { themeName } from '@/utils/theme';
+import {
+  CURRENCIES,
+  LANGUAGES,
+  currencySymbol,
+  getLanguageMeta,
+  isChineseLanguage,
+} from '@/utils/locale';
+type Panel = 'server' | 'maps' | 'database' | 'appearance' | 'language' | 'currency' | 'about';
 
 function Maps({ editKey, onClose }: { editKey: boolean; onClose: () => void }) {
   const { amapKey, mapType, configureMap } = useSettingsStore();
@@ -227,6 +235,8 @@ export default function Settings() {
     amapKey,
     language,
     setLanguage,
+    currency,
+    setCurrency,
     theme,
     backgroundImage,
     autoThemeFromBg,
@@ -241,7 +251,9 @@ export default function Settings() {
   const [panel, open] = useState<Panel>();
   const [editKey, edit] = useState(false);
   const close = () => open(undefined);
-  const phone = useMedia('(max-width: 749px)');
+  const supportsGlass =
+    typeof CSS !== 'undefined' &&
+    (CSS.supports('backdrop-filter', 'blur(8px)') || CSS.supports('-webkit-backdrop-filter', 'blur(8px)'));
   const storage = useResource('database-size', (signal) => statsApi.getDatabaseSize(signal), 0, false, false);
   const { data, error, pending } = storage;
   const size = data && !error ? storageSize(data.sizeBytes) : null;
@@ -371,21 +383,28 @@ export default function Settings() {
               onChange={setUnit}
             />
           </SettingRow>
-          <SettingRow label={copy('语言', 'Language')} icon={Languages} color="energy">
-            <Segment
-              label={copy('语言', 'Language')}
-              choices={[
-                ['zh', '中文'],
-                ['en', 'English'],
-              ]}
-              value={language}
-              onChange={setLanguage}
-            />
+          <SettingRow
+            label={copy('语言', 'Language')}
+            icon={Languages}
+            color="energy"
+            onClick={() => open('language')}
+          >
+            {getLanguageMeta(language).nativeName}
           </SettingRow>
-          {phone && platform() !== 'android' && (
-            <SettingRow label={copy('底栏材质', 'Tab bar')} icon={Layers} color="energy">
+          <SettingRow
+            label={copy('货币', 'Currency')}
+            icon={Coins}
+            color="charge"
+            onClick={() => open('currency')}
+          >
+            {currencySymbol(currency) === currency
+              ? currency
+              : `${currencySymbol(currency)} ${currency}`}
+          </SettingRow>
+          {supportsGlass && (
+            <SettingRow label={copy('液态玻璃', 'Liquid Glass')} icon={Layers} color="energy">
               <Segment
-                label={copy('底栏材质', 'Tab bar')}
+                label={copy('液态玻璃', 'Liquid Glass')}
                 value={solidNavigation ? 'off' : 'auto'}
                 choices={[
                   ['auto', copy('自动', 'Auto')],
@@ -414,7 +433,7 @@ export default function Settings() {
           >
             <span className="appearance-current">
               {backgroundImage ? <img alt="" src={backgroundImage} /> : <i aria-hidden />}
-              {themeNames[autoThemeFromBg && backgroundImage ? 'auto' : theme][language]}
+              {themeName(autoThemeFromBg && backgroundImage ? 'auto' : theme, language)}
             </span>
           </SettingRow>
         </section>
@@ -481,6 +500,83 @@ export default function Settings() {
         </Sheet>
       )}
       {panel === 'appearance' && <Personalization onClose={close} />}
+      {panel === 'language' && (
+        <Sheet title={copy('语言', 'Language')} onClose={close}>
+          <div className="cfg-form">
+            <div className="locale-grid" role="group" aria-label={copy('语言', 'Language')}>
+              {LANGUAGES.map((item) => {
+                const selected = item.code === language;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className="locale-option"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setLanguage(item.code);
+                      close();
+                    }}
+                  >
+                    <span className="locale-option-copy">
+                      <b>{item.nativeName}</b>
+                      <small>
+                        {currencySymbol(item.defaultCurrency)} {item.defaultCurrency}
+                      </small>
+                    </span>
+                    {selected && <Check size={16} />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="cfg-note">
+              <Info size={16} />
+              {copy(
+                '切换语言时将自动切换对应默认货币，也可在「货币」中随时单独调整。',
+                'Switching language updates the default currency automatically. You can change currency separately at any time.'
+              )}
+            </div>
+          </div>
+        </Sheet>
+      )}
+      {panel === 'currency' && (
+        <Sheet title={copy('货币', 'Currency')} onClose={close}>
+          <div className="cfg-form">
+            <div className="locale-grid" role="group" aria-label={copy('货币', 'Currency')}>
+              {CURRENCIES.map((item) => {
+                const selected = item.code === currency;
+                const display = isChineseLanguage(language) ? item.zhName : item.enName;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className="locale-option"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setCurrency(item.code);
+                      close();
+                    }}
+                  >
+                    <span className="locale-option-copy">
+                      <b>
+                        {item.symbol === item.code ? item.code : `${item.symbol} ${item.code}`}
+                      </b>
+                      <small>{display}</small>
+                    </span>
+                    {selected && <Check size={16} />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="cfg-note">
+              <Info size={16} />
+              {copy(
+                '用于充电费用、电价与账单统计显示。',
+                'Currency used for charging costs and pricing display.'
+              )}
+            </div>
+          </div>
+        </Sheet>
+      )}
       {panel === 'about' && (
         <Sheet title={copy('数据与来源', 'Data & credits')} onClose={close}>
           <div className="credits">

@@ -58,6 +58,7 @@
   height: 32px;
   color: var(--ink2);
   padding: 0;
+  text-decoration: none;
 }
 .map-zoom {
   display: flex;
@@ -174,10 +175,21 @@
 }
 .map-bottom {
   padding-top: 14px;
+  gap: 12px;
   overflow-wrap: anywhere;
 }
 .map-bottom b {
   font-weight: 530;
+}
+.map-open-pill {
+  flex: none;
+  text-decoration: none;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.map-open-pill svg {
+  color: var(--accent);
 }
 .records {
   display: flex;
@@ -423,6 +435,13 @@
 /* Keep scrolling WebViews from reusing a chart's SVG tiles in the next card. */
 [data-platform='android'] .extra-analysis .echarts-for-react {
   transform: translateZ(0);
+}
+.detail-chart > .between {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.detail-chart > .between .seg {
+  margin-left: auto;
 }
 .detail-chart .graph {
   height: 177px;

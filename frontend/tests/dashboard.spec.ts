@@ -1068,7 +1068,8 @@ test('touch navigation, large type, dark and light layouts, and compact widths',
   await expect(page).toHaveTitle('车辆概览 · Watt a Drive');
   await nav(page, '设置');
   await page.getByText('较大', { exact: true }).tap();
-  await page.getByText('English', { exact: true }).tap();
+  await page.locator('.pref-row').filter({ hasText: '语言' }).tap();
+  await page.locator('dialog .locale-option').filter({ hasText: 'English' }).tap();
   await expect(page.getByText('Database size', { exact: true })).toBeVisible();
   await expect(page.locator('.sidebar .brand')).toHaveText('Watt a Drive');
   await expect(page).toHaveTitle('Settings · Watt a Drive');
@@ -1854,4 +1855,243 @@ test('missing coordinates, network errors and stale edits never erase a charge',
   await page.keyboard.press('Escape');
   expect(writes).toHaveLength(2);
   await expect(page.locator('.charge-info')).toContainText('未设置');
+});
+
+test('liquid glass applies to sheets, close button, map controls and respects solid mode', async ({
+  page,
+  browserName,
+}) => {
+  await open(page);
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'on');
+  if (browserName === 'chromium') {
+    await expect(page.locator('html')).toHaveAttribute('data-glass-optics', 'refract');
+    await expect(page.locator('#lg-optics-defs filter')).toHaveCount(5);
+    await expect(page.locator('.location .map-controls > .map-ctrl').first()).toHaveCSS(
+      'backdrop-filter',
+      /url\("#lg-opt-orb"\)/
+    );
+  } else {
+    await expect(page.locator('html')).toHaveAttribute('data-glass-optics', 'css');
+    await expect(page.locator('#lg-optics-defs')).toHaveCount(0);
+  }
+  await expect(page.locator('.location .map-controls > .map-ctrl').first()).toHaveCSS(
+    'backdrop-filter',
+    /blur/
+  );
+  await page.locator('.location .expand-map').tap();
+  const dialog = page.locator('dialog.map-dialog[open]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS('backdrop-filter', /blur/);
+  const closeBtn = dialog.locator('.sheet-close');
+  await expect(closeBtn).toHaveCSS('backdrop-filter', /blur/);
+  await closeBtn.tap();
+  await expect(dialog).toHaveCount(0);
+  await nav(page, '设置');
+  await page.getByRole('button', { name: '不透明', exact: true }).tap();
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off');
+  await expect(page.locator('html')).toHaveAttribute('data-glass-optics', 'css');
+  await expect(page.locator('#lg-optics-defs')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-material', 'solid');
+  await page.getByRole('button', { name: '自动', exact: true }).tap();
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'on');
+});
+
+test('non-Mac native shells use optical refraction and Android gets glass tab bar, while Mac stays on WebKit CSS glass', async ({
+  page,
+  browserName,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).cyberNative = 'android';
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.locator('html')).toHaveAttribute('data-material', 'glass');
+  await expect(page.locator('.narrow .tabs .lens')).toHaveCount(1);
+  if (browserName === 'chromium') {
+    await expect(page.locator('html')).toHaveAttribute('data-glass-optics', 'refract');
+    await expect(page.locator('.narrow .tabs')).toHaveCSS('backdrop-filter', /url\("#lg-opt-bar"\)/);
+  }
+  await nav(page, '设置');
+  await page.getByRole('button', { name: '不透明', exact: true }).tap();
+  await expect(page.locator('html')).toHaveAttribute('data-material', 'android');
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off');
+
+  // Verify Mac native WebKit never activates Blink-only SVG backdrop-filter URLs
+  await page.addInitScript(() => {
+    (window as any).cyberNative = 'mac';
+  });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-glass-optics', 'css');
+  await expect(page.locator('#lg-optics-defs')).toHaveCount(0);
+});
+
+test('map external jump opens default maps app for OpenStreetMap and AMap when selected', async ({ page }) => {
+  const { settings } = await open(page);
+  await page.route('https://webapi.amap.com/maps**', (r) =>
+    r.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.AMap={Map:function(){return{add:function(){},setFitView:function(){},setZoomAndCenter:function(){},zoomIn:function(){},zoomOut:function(){},resize:function(){},destroy:function(){}}},Marker:function(){},Pixel:function(){},Polyline:function(){},Circle:function(){},CircleMarker:function(){}};window.___onAPILoaded()',
+    })
+  );
+
+  // Default OpenStreetMap mode -> system default map link (Apple Maps on macOS/iOS or OSM on Linux/Windows)
+  const homeOpen = page.locator('.location .map-open');
+  await expect(homeOpen).toBeVisible();
+  await expect(homeOpen).toHaveAttribute('aria-label', '在地图 App 中打开');
+  const defaultHref = await homeOpen.getAttribute('href');
+  expect(defaultHref).toMatch(/^https:\/\/(maps\.apple\.com\/\?|www\.openstreetmap\.org\/\?mlat=)/);
+
+  // Expanded map dialog also exposes the labeled open-map pill
+  await page.locator('.location .expand-map').tap();
+  const dialogOpen = page.locator('dialog.map-dialog .map-open-pill');
+  await expect(dialogOpen).toBeVisible();
+  await expect(dialogOpen).toHaveAttribute('href', defaultHref!);
+  await page.locator('dialog.map-dialog .sheet-close').tap();
+
+  // Manually select AMap in settings
+  await nav(page, '设置');
+  await page.getByRole('button', { name: /高德地图 API Key/ }).first().tap();
+  await page.locator('#amapKey').fill('map-test-valid');
+  await page.locator('dialog .primary').tap();
+  await expect(page.locator('dialog')).toHaveCount(0);
+  expect(settings.mapType).toBe('amap');
+
+  // Back on Home -> jump button now targets AMap with GCJ-02 & callnative=1
+  await nav(page, '车况');
+  await expect(homeOpen).toHaveAttribute('aria-label', '在高德地图中打开');
+  const amapHref = await homeOpen.getAttribute('href');
+  expect(amapHref).toContain('https://uri.amap.com/marker?');
+  expect(amapHref).toContain('coordinate=gaode');
+  expect(amapHref).toContain('callnative=1');
+
+  // Drive detail also has the AMap jump button labeled with destination
+  await nav(page, '驾驶');
+  await page.locator('.entries .activity-row').first().tap();
+  const driveOpen = page.locator('.detail-map .map-open');
+  await expect(driveOpen).toBeVisible();
+  await expect(driveOpen).toHaveAttribute('href', /https:\/\/uri\.amap\.com\/marker\?/);
+});
+
+test('native map bridges receive structured payloads for default maps and AMap', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.cyberNative = 'ios';
+    w.mapOpens = [];
+    w.webkit = {
+      messageHandlers: {
+        cyberTabs: { postMessage: () => {} },
+        openMap: { postMessage: (payload: unknown) => w.mapOpens.push(payload) },
+      },
+    };
+  });
+  await open(page);
+  const homeOpen = page.locator('.location .map-open');
+  await expect(homeOpen).toBeVisible();
+  await homeOpen.tap();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).mapOpens.at(-1)))
+    .toMatchObject({ provider: 'default' });
+  const first = await page.evaluate(() => (window as any).mapOpens.at(-1));
+  expect(typeof first.lat).toBe('number');
+  expect(typeof first.lon).toBe('number');
+  expect(typeof first.gcjLat).toBe('number');
+  expect(typeof first.gcjLon).toBe('number');
+});
+
+test('segmented controls never clip or overflow their text across viewports and languages', async ({
+  page,
+}) => {
+  await open(page);
+  const checkSegments = async (where: string) => {
+    const broken = await page.evaluate(() => {
+      const issues: string[] = [];
+      for (const el of document.querySelectorAll('.seg, .seg button')) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) continue;
+        if (el.scrollWidth > el.clientWidth + 1) {
+          issues.push(`${el.tagName}:${(el.textContent || '').trim()}:${el.scrollWidth}>${el.clientWidth}`);
+        }
+        if (el.tagName === 'BUTTON') {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const tr = range.getBoundingClientRect();
+          if (tr.right > rect.right + 1 || tr.left < rect.left - 1) {
+            issues.push(`box:${(el.textContent || '').trim()}`);
+          }
+        }
+      }
+      return issues;
+    });
+    expect(broken, where).toEqual([]);
+  };
+
+  for (const [w, h] of [
+    [320, 640],
+    [390, 844],
+    [1280, 820],
+  ]) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect(page.locator('.battery-health-card')).toBeVisible();
+    await expect(page.locator('.sleep-health-card')).toBeVisible();
+    await checkSegments(`zh home ${w}`);
+    await nav(page, '驾驶');
+    await page.getByRole('button', { name: '统计', exact: true }).tap();
+    await expect(page.locator('.temp-eff-card')).toBeVisible();
+    await expect(page.locator('.habit-heatmap-card')).toBeVisible();
+    await checkSegments(`zh drive stats ${w}`);
+    await nav(page, '充电');
+    await page.getByRole('button', { name: '记录', exact: true }).tap();
+    if (w < 750) await page.locator('.entries .activity-row').first().tap();
+    await expect(page.locator('.detail-content.charge .seg')).toBeVisible();
+    await checkSegments(`zh charge ${w}`);
+    if (w < 750) await page.locator('.back').tap();
+    await nav(page, '设置');
+    await expect(page.locator('.prefs')).toBeVisible();
+    await checkSegments(`zh settings ${w}`);
+    await nav(page, w < 750 ? '车况' : '车辆概览');
+  }
+});
+
+test('switching language auto-selects default currency and global currencies/languages work independently', async ({
+  page,
+}) => {
+  const { settings } = await open(page);
+  await nav(page, '设置');
+  await expect(page.locator('.pref-row').filter({ hasText: '语言' })).toContainText('简体中文');
+  await expect(page.locator('.pref-row').filter({ hasText: '货币' })).toContainText('¥ CNY');
+
+  // Switch to English -> auto-switches currency to USD ($)
+  await page.locator('.pref-row').filter({ hasText: '语言' }).tap();
+  await page.locator('dialog .locale-option').filter({ hasText: 'English' }).tap();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.pref-row').filter({ hasText: 'Currency' })).toContainText('$ USD');
+  expect(settings.language).toBe('en');
+  expect(settings.currency).toBe('USD');
+
+  // Charge stats unit now displays USD
+  await nav(page, 'Charging');
+  await page.getByRole('button', { name: 'Stats', exact: true }).tap();
+  await expect(page.locator('.metric-tabs .stat').last()).toContainText('Cost');
+  await page.locator('.metric-tabs .stat').last().tap();
+  await expect(page.locator('.daily small')).toContainText('USD');
+
+  // Switch to Japanese -> auto-switches currency to JPY & translates UI
+  await nav(page, 'Settings');
+  await page.locator('.pref-row').filter({ hasText: 'Language' }).tap();
+  await page.locator('dialog .locale-option').filter({ hasText: '日本語' }).tap();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.locator('.pref-row').filter({ hasText: '通貨' })).toContainText('¥ JPY');
+
+  // Switch to German -> auto-switches currency to EUR
+  await page.locator('.pref-row').filter({ hasText: '言語' }).tap();
+  await page.locator('dialog .locale-option').filter({ hasText: 'Deutsch' }).tap();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('.pref-row').filter({ hasText: 'Währung' })).toContainText('€ EUR');
+
+  // Override currency independently to GBP without changing language
+  await page.locator('.pref-row').filter({ hasText: 'Währung' }).tap();
+  await page.locator('dialog .locale-option').filter({ hasText: 'GBP' }).tap();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('.pref-row').filter({ hasText: 'Währung' })).toContainText('£ GBP');
+  expect(settings.currency).toBe('GBP');
 });

@@ -3,7 +3,9 @@ import { isAxiosError } from 'axios';
 import { MapPin, MapPinOff, Scan, X } from 'lucide-react';
 import { MapCard, validLocation } from '@/components/MapCard';
 import { chargeApi } from '@/services/api';
+import { useSettingsStore } from '@/store/settings';
 import { formatCurrency } from '@/utils/format';
+import { currencyUnit } from '@/utils/locale';
 import type { ChargeDetail, ChargePricing, PricingChange } from '@/types';
 import { useResource } from './useResource';
 import { Notice, Sheet } from './UI';
@@ -79,6 +81,8 @@ function PricingForm({
   busy: (value: boolean) => void;
 }) {
   const copy = useCopy();
+  const { currency, language } = useSettingsStore();
+  const unitLabel = currencyUnit(currency, language);
   const { fence, sourceLocation, latitude, longitude, active, sessionCost, originalCost } = initial;
   const hasGPS = validLocation(latitude ?? undefined, longitude ?? undefined);
   const place = sourceLocation && sourceLocation !== 'Unknown' ? sourceLocation : '';
@@ -212,7 +216,7 @@ function PricingForm({
                         maxLength={12}
                         placeholder={copy('可选', 'Optional')}
                       />
-                      {copy('元/kWh', '¥/kWh')}
+                      {unitLabel}/kWh
                     </span>
                   </label>
                 </div>
@@ -290,7 +294,7 @@ function PricingForm({
                     <X size={16} />
                   </button>
                 )}
-                {copy('元', '¥')}
+                {unitLabel}
               </span>
             </label>
             {!isCost(amount) ? (
@@ -314,7 +318,7 @@ function PricingForm({
                           rate
                         : copy('尚未计费', 'No price yet')}
                 </small>
-                {effective != null && <b>{formatCurrency(effective)}</b>}
+                {effective != null && <b>{formatCurrency(effective, currency, language)}</b>}
               </div>
             )}
           </div>

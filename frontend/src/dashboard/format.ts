@@ -1,6 +1,9 @@
+import { useCallback } from 'react';
 import dayjs from 'dayjs';
 import { catalog, vehicleBody } from '@/vehicle/model';
 import { useSettingsStore, type UnitType, type LanguageType } from '@/store/settings';
+import { getLanguageMeta, isChineseLanguage } from '@/utils/locale';
+import { translateCopy } from '@/utils/translations';
 import type { Car, CarStatus } from '@/types';
 
 export const appName = 'Watt a Drive';
@@ -21,11 +24,14 @@ export const temperature = (temp: number | undefined, unit: UnitType) =>
   valid(temp) ? formatted(unit === 'imperial' ? temp * 1.8 + 32 : temp, 1) : blank;
 export function shortDay(date: string, lang: LanguageType) {
   const when = dayjs(date);
-  if (when.isSame(dayjs(), 'day')) return lang === 'zh' ? '今天' : 'Today';
-  if (when.isSame(dayjs().subtract(1, 'day'), 'day')) return lang === 'zh' ? '昨天' : 'Yesterday';
+  if (when.isSame(dayjs(), 'day')) return translateCopy(lang, 'Today', '今天');
+  if (when.isSame(dayjs().subtract(1, 'day'), 'day')) return translateCopy(lang, 'Yesterday', '昨天');
+  const cjk = isChineseLanguage(lang) || lang === 'ja';
+  const sameYearFormat =
+    lang === 'ko' ? 'M월 D일' : cjk ? 'M 月 D 日' : 'MMM D';
   return when
-    .locale(lang === 'zh' ? 'zh-cn' : 'en')
-    .format(when.isSame(dayjs(), 'year') ? (lang === 'zh' ? 'M 月 D 日' : 'MMM D') : 'YYYY/M/D');
+    .locale(getLanguageMeta(lang).dayjsLocale)
+    .format(when.isSame(dayjs(), 'year') ? sameYearFormat : 'YYYY/M/D');
 }
 export function carName(car?: Car) {
   const body = car && vehicleBody(car);
@@ -40,7 +46,8 @@ export function storageSize(bytes: number) {
 }
 export function useCopy() {
   const language = useSettingsStore((s) => s.language);
-  return language === 'zh' ? zh : en;
+  return useCallback(
+    (chinese: string, english: string) => translateCopy(language, english, chinese),
+    [language]
+  );
 }
-const zh = (chinese: string, _english: string) => chinese;
-const en = (_chinese: string, english: string) => english;

@@ -17,7 +17,7 @@ export function Activity({
   showDay?: boolean;
   onClick: () => void;
 }) {
-  const { unit, language } = useSettingsStore();
+  const { unit, language, currency } = useSettingsStore();
   const copy = useCopy();
   const drive = item.kind === 'drive';
   const stamp = dayjs(item.startDate).format('HH:mm');
@@ -52,7 +52,9 @@ export function Activity({
             formatDuration(item.durationMin, language)
           )}
           {!drive && item.chargeType ? ' · ' + item.chargeType : ''}
-          {!drive && !active && !showDay && valid(item.cost) ? ' · ' + formatCurrency(item.cost) : ''}
+          {!drive && !active && !showDay && valid(item.cost)
+            ? ' · ' + formatCurrency(item.cost, currency, language)
+            : ''}
         </small>
       </div>
       <div className="row-val">

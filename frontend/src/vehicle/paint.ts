@@ -300,6 +300,9 @@ export const paints = {
   neutral: finish('未识别车漆', 'Unknown paint', '#8c9399', '#6e757b', 0.5, 0.26),
 };
 export type Paint = keyof typeof paints;
+export function paintName(id: Paint, language: string): string {
+  return language === 'zh' || language === 'zh-TW' ? paints[id].zh : paints[id].en;
+}
 const normalize = (value: string) =>
   value
     .trim()

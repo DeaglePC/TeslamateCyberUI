@@ -121,6 +121,9 @@ public final class Dashboard extends Activity {
             @JavascriptInterface public void setLightAppearance(boolean light) {
                 runOnUiThread(() -> applyAppearance(light));
             }
+            @JavascriptInterface public void openMap(String provider, double lat, double lon, double gcjLat, double gcjLon, String label) {
+                runOnUiThread(() -> launchExternalMap(provider, lat, lon, gcjLat, gcjLon, label));
+            }
         }, "cyberSystem");
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -236,6 +239,50 @@ public final class Dashboard extends Activity {
             });
         }
     }
+    private void launchExternalMap(String provider, double lat, double lon, double gcjLat, double gcjLon, String label) {
+        if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+        double safeGcjLat = (Double.isFinite(gcjLat) && Math.abs(gcjLat) <= 90) ? gcjLat : lat;
+        double safeGcjLon = (Double.isFinite(gcjLon) && Math.abs(gcjLon) <= 180) ? gcjLon : lon;
+        String clean = label == null ? "" : label.trim();
+        if (clean.length() > 120) clean = clean.substring(0, 120);
+        String name = clean.isEmpty() ? String.format(Locale.US, "%.5f, %.5f", lat, lon) : clean;
+        String appName = getTitle() == null ? "Watt a Drive" : getTitle().toString();
+        if ("amap".equals(provider)) {
+            Uri nativeUri = new Uri.Builder()
+                .scheme("androidamap")
+                .authority("viewMap")
+                .appendQueryParameter("sourceApplication", appName)
+                .appendQueryParameter("poiname", name)
+                .appendQueryParameter("lat", String.format(Locale.US, "%.6f", safeGcjLat))
+                .appendQueryParameter("lon", String.format(Locale.US, "%.6f", safeGcjLon))
+                .appendQueryParameter("dev", "0")
+                .build();
+            Uri webUri = Uri.parse("https://uri.amap.com/marker").buildUpon()
+                .appendQueryParameter("position", String.format(Locale.US, "%.6f,%.6f", safeGcjLon, safeGcjLat))
+                .appendQueryParameter("name", name)
+                .appendQueryParameter("src", appName)
+                .appendQueryParameter("coordinate", "gaode")
+                .appendQueryParameter("callnative", "1")
+                .build();
+            try { startActivity(new Intent(Intent.ACTION_VIEW, nativeUri)); }
+            catch (ActivityNotFoundException ignored) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, webUri)); }
+                catch (ActivityNotFoundException ignored2) {}
+            }
+            return;
+        }
+        String latStr = String.format(Locale.US, "%.6f", lat);
+        String lonStr = String.format(Locale.US, "%.6f", lon);
+        String geo = "geo:" + latStr + "," + lonStr + "?q=" + latStr + "," + lonStr +
+            (clean.isEmpty() ? "" : "(" + Uri.encode(clean) + ")");
+        Uri osmUri = Uri.parse("https://www.openstreetmap.org/?mlat=" + latStr + "&mlon=" + lonStr + "#map=16/" + latStr + "/" + lonStr);
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(geo))); }
+        catch (ActivityNotFoundException ignored) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, osmUri)); }
+            catch (ActivityNotFoundException ignored2) {}
+        }
+    }
+
     private void notifyError() {
         boolean chinese = "zh".equals(Locale.getDefault().getLanguage());
         Toast.makeText(this, chinese ? "无法保存图片" : "Unable to save image", Toast.LENGTH_SHORT).show();

@@ -1,5 +1,6 @@
 import { statsApi } from '@/services/api';
 import { useSettingsStore } from '@/store/settings';
+import { currencySymbol } from '@/utils/locale';
 import { useResource } from '@/dashboard/useResource';
 import { blank, formatted, lengthUnit, useCopy, valid } from '@/dashboard/format';
 import './metrics.css';
@@ -12,9 +13,9 @@ interface Props {
 
 export function ChargingMixCard({ carId, startDate, endDate }: Props) {
   const copy = useCopy();
-  const { unit } = useSettingsStore();
+  const { unit, currency: currencyCode } = useSettingsStore();
   const kmUnit = lengthUnit(unit);
-  const currency = copy('¥', '¥');
+  const currency = currencySymbol(currencyCode);
 
   const res = useResource(
     `charging-mix:${carId}:${startDate || ''}:${endDate || ''}`,

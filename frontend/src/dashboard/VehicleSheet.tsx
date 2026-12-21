@@ -7,7 +7,7 @@ import { useTranslation } from '@/utils/i18n';
 import { formatDistance, formatTemperature } from '@/utils/format';
 import { Vehicle } from '@/vehicle/Vehicle';
 import { catalog, previewPaints } from '@/vehicle/model';
-import { paints, type Paint } from '@/vehicle/paint';
+import { paintName, paints, type Paint } from '@/vehicle/paint';
 import { useVehicle } from './VehicleData';
 import { blank, carName, useCopy, valid } from './format';
 import { KeyValue, Sheet } from './UI';
@@ -79,7 +79,7 @@ export function VehicleSheet() {
               <button
                 key={id}
                 type="button"
-                aria-label={paints[id][language]}
+                aria-label={paintName(id, language)}
                 aria-pressed={shown === id}
                 onClick={() => setPreview(id === paint ? undefined : id)}
               >
@@ -91,7 +91,7 @@ export function VehicleSheet() {
             {preview ? (
               <>
                 <span>
-                  {copy('试色', 'Preview')} · {paints[preview][language]}
+                  {copy('试色', 'Preview')} · {paintName(preview, language)}
                 </span>
                 <button className="text-action" onClick={() => setPreview(undefined)}>
                   {copy('恢复原车颜色', 'Restore factory paint')}
@@ -100,7 +100,7 @@ export function VehicleSheet() {
             ) : paint === 'neutral' ? (
               copy('未识别车漆，暂用中性灰展示', 'Paint unknown, showing neutral gray')
             ) : (
-              copy('跟随 TeslaMate', 'From TeslaMate') + ' · ' + paints[paint][language]
+              copy('跟随 TeslaMate', 'From TeslaMate') + ' · ' + paintName(paint, language)
             )}
           </div>
         </>
@@ -116,7 +116,7 @@ export function VehicleSheet() {
       )}
       {car?.exteriorColor && (
         <KeyValue label={copy('原车颜色', 'Exterior color')}>
-          {paint === 'neutral' ? car.exteriorColor : paints[paint][language]}
+          {paint === 'neutral' ? car.exteriorColor : paintName(paint, language)}
         </KeyValue>
       )}
       {status?.batteryTime && (
