@@ -337,16 +337,17 @@ button img {
   gap: 2px;
   border-radius: 11px;
   background: var(--soft);
+  flex: none;
+  max-width: 100%;
   min-width: 0;
 }
 .seg button {
   color: var(--muted);
   padding: 6px 12px;
-  min-width: 0;
   border-radius: 8px;
   font-size: 13px;
   white-space: nowrap;
-  flex: 1;
+  flex: 1 0 auto;
   font-weight: 500;
 }
 .seg button[aria-pressed='true'] {
@@ -625,7 +626,7 @@ button img {
     --control: 44px;
   }
   .seg button {
-    padding: 8px 12px;
+    padding: 7px 11px;
   }
 }
 @media (max-width: 360px) {
@@ -636,7 +637,7 @@ button img {
     --rad: 18px;
   }
   .seg button {
-    padding-inline: 9px;
+    padding-inline: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

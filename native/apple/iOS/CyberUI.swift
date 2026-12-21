@@ -77,6 +77,7 @@ private final class TabRelay: NSObject, WKScriptMessageHandler {
               let info = message.body as? [String: Any] else { return }
         if message.name == "vehicleSnapshot" { PhoneLink.shared.publish(info) }
         else if message.name == "dashboardPreview" { owner?.previewEvent(info) }
+        else if message.name == "openMap" { owner?.openExternalMap(info) }
         else { owner?.sync(info) }
     }
 }
@@ -125,6 +126,7 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
         let config = WebAssets.configuration(platform:platform)
         config.userContentController.add(relay,name:"cyberTabs")
         config.userContentController.add(relay,name:"dashboardPreview")
+        config.userContentController.add(relay,name:"openMap")
         config.userContentController.addScriptMessageHandler(launch, contentWorld: .page, name: "launchFleet")
         if platform == "ios" {
             config.userContentController.add(relay,name:"vehicleSnapshot")
@@ -270,6 +272,71 @@ private final class DashboardTabs: UITabBarController, UITabBarControllerDelegat
         wantsSolid = info["solid"] as? Bool == true
         updateMaterial()
     }
+    func openExternalMap(_ info: [String: Any]) {
+        guard let lat = (info["lat"] as? NSNumber)?.doubleValue,
+              let lon = (info["lon"] as? NSNumber)?.doubleValue,
+              lat.isFinite, lon.isFinite, abs(lat) <= 90, abs(lon) <= 180 else { return }
+        let gcjLatNum = (info["gcjLat"] as? NSNumber)?.doubleValue
+        let gcjLonNum = (info["gcjLon"] as? NSNumber)?.doubleValue
+        let gcjLat = (gcjLatNum?.isFinite == true && abs(gcjLatNum!) <= 90) ? gcjLatNum! : lat
+        let gcjLon = (gcjLonNum?.isFinite == true && abs(gcjLonNum!) <= 180) ? gcjLonNum! : lon
+        let rawLabel = (info["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let label = String(rawLabel.prefix(120))
+        let fallbackName = String(format: "%.5f, %.5f", lat, lon)
+        let name = label.isEmpty ? fallbackName : label
+        let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Watt a Drive"
+        let provider = info["provider"] as? String
+
+        if provider == "amap" {
+            var native = URLComponents()
+            native.scheme = "iosamap"
+            native.host = "viewMap"
+            native.queryItems = [
+                URLQueryItem(name: "sourceApplication", value: appName),
+                URLQueryItem(name: "poiname", value: name),
+                URLQueryItem(name: "lat", value: String(format: "%.6f", gcjLat)),
+                URLQueryItem(name: "lon", value: String(format: "%.6f", gcjLon)),
+                URLQueryItem(name: "dev", value: "0")
+            ]
+            var web = URLComponents(string: "https://uri.amap.com/marker")
+            web?.queryItems = [
+                URLQueryItem(name: "position", value: String(format: "%.6f,%.6f", gcjLon, gcjLat)),
+                URLQueryItem(name: "name", value: name),
+                URLQueryItem(name: "src", value: appName),
+                URLQueryItem(name: "coordinate", value: "gaode"),
+                URLQueryItem(name: "callnative", value: "1")
+            ]
+            let fallback = web?.url
+            if let nativeURL = native.url {
+                UIApplication.shared.open(nativeURL, options: [:]) { opened in
+                    if !opened, let fallback { UIApplication.shared.open(fallback) }
+                }
+            } else if let fallback {
+                UIApplication.shared.open(fallback)
+            }
+            return
+        }
+
+        let ll = String(format: "%.6f,%.6f", lat, lon)
+        var native = URLComponents()
+        native.scheme = "maps"
+        native.host = ""
+        native.queryItems = [
+            URLQueryItem(name: "ll", value: ll),
+            URLQueryItem(name: "q", value: name)
+        ]
+        var web = URLComponents(string: "https://maps.apple.com/")
+        web?.queryItems = native.queryItems
+        let fallback = web?.url
+        if let nativeURL = native.url {
+            UIApplication.shared.open(nativeURL, options: [:]) { opened in
+                if !opened, let fallback { UIApplication.shared.open(fallback) }
+            }
+        } else if let fallback {
+            UIApplication.shared.open(fallback)
+        }
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url = action.request.url

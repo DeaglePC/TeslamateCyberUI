@@ -6,6 +6,7 @@ import './dashboard/navigation.css';
 import './dashboard/board.css';
 import './dashboard/records.css';
 import './dashboard/settings.css';
+import './dashboard/glass.css';
 
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
   let reloading = false;

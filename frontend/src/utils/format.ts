@@ -1,7 +1,22 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
+import 'dayjs/locale/zh-tw';
+import 'dayjs/locale/ja';
+import 'dayjs/locale/ko';
+import 'dayjs/locale/de';
+import 'dayjs/locale/fr';
+import 'dayjs/locale/es';
+import 'dayjs/locale/it';
+import 'dayjs/locale/pt';
+import 'dayjs/locale/nl';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import duration from 'dayjs/plugin/duration';
+import {
+  getLanguageMeta,
+  isChineseLanguage,
+  type CurrencyType,
+  type LanguageType,
+} from '@/utils/locale';
 
 dayjs.extend(relativeTime);
 dayjs.extend(duration);
@@ -11,20 +26,38 @@ export function formatDate(date: string | Date, format = 'YYYY-MM-DD HH:mm'): st
   return dayjs(date).format(format);
 }
 
-export function formatRelativeTime(date: string | Date, language: 'zh' | 'en' = 'zh'): string {
-  return dayjs(date).locale(language === 'zh' ? 'zh-cn' : 'en').fromNow();
+export function formatRelativeTime(date: string | Date, language: LanguageType = 'zh'): string {
+  return dayjs(date).locale(getLanguageMeta(language).dayjsLocale).fromNow();
 }
 
-export function formatDuration(minutes: number, language: 'zh' | 'en' = 'zh'): string {
+export function formatDuration(minutes: number, language: LanguageType = 'zh'): string {
+  const hourSuffix =
+    language === 'zh'
+      ? '小时'
+      : language === 'zh-TW'
+        ? '小時'
+        : language === 'ja'
+          ? '時間'
+          : language === 'ko'
+            ? '시간'
+            : 'h';
+  const minSuffix =
+    language === 'zh' || language === 'zh-TW'
+      ? '分钟'.replace('钟', language === 'zh-TW' ? '鐘' : '钟')
+      : language === 'ja'
+        ? '分'
+        : language === 'ko'
+          ? '분'
+          : 'm';
   if (minutes < 60) {
-    return `${minutes}${language === 'zh' ? '分钟' : 'm'}`;
+    return `${minutes}${minSuffix}`;
   }
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   if (mins === 0) {
-    return `${hours}${language === 'zh' ? '小时' : 'h'}`;
+    return `${hours}${hourSuffix}`;
   }
-  return `${hours}${language === 'zh' ? '小时' : 'h'} ${mins}${language === 'zh' ? '分钟' : 'm'}`;
+  return `${hours}${hourSuffix} ${mins}${minSuffix}`;
 }
 
 export function formatDistance(km: number, unit: 'metric' | 'imperial' = 'metric'): string {
@@ -55,7 +88,7 @@ export function formatEfficiency(whPerKm: number, unit: 'metric' | 'imperial' = 
 
 export function formatTemperature(celsius: number, unit: 'metric' | 'imperial' = 'metric'): string {
   if (unit === 'imperial') {
-    const fahrenheit = celsius * 9 / 5 + 32;
+    const fahrenheit = (celsius * 9) / 5 + 32;
     return `${fahrenheit.toFixed(1)}°F`;
   }
   return `${celsius.toFixed(1)}°C`;
@@ -69,11 +102,24 @@ export function formatSpeed(kmh: number, unit: 'metric' | 'imperial' = 'metric')
   return `${kmh.toFixed(0)} km/h`;
 }
 
-export function formatCurrency(amount: number, currency = 'CNY'): string {
-  return new Intl.NumberFormat('zh-CN', {
-    style: 'currency',
-    currency,
-  }).format(amount);
+export function formatCurrency(
+  amount: number,
+  currency: CurrencyType = 'CNY',
+  language: LanguageType = 'zh'
+): string {
+  const locale = getLanguageMeta(language).intlLocale;
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol',
+    }).format(amount);
+  } catch {
+    return new Intl.NumberFormat(isChineseLanguage(language) ? 'zh-CN' : 'en-US', {
+      style: 'currency',
+      currency: 'CNY',
+    }).format(amount);
+  }
 }
 
 export function formatNumber(num: number, decimals = 0): string {

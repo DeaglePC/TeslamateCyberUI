@@ -84,7 +84,7 @@ export function Sheet({
           <h2 id={id}>{title}</h2>
           <button
             type="button"
-            className="icon-btn surface"
+            className="icon-btn surface sheet-close"
             aria-label={copy('关闭', 'Close')}
             onClick={onClose}
             disabled={closeDisabled}
@@ -125,8 +125,34 @@ export function FactDuration({ minutes }: { minutes?: number | null }) {
   const total = Math.floor(minutes);
   const hours = Math.floor(total / 60);
   const mins = total % 60;
-  const hourLabel = language === 'en' ? 'h' : mins ? '时' : '小时';
-  const minuteLabel = language === 'en' ? 'm' : hours ? '分' : '分钟';
+  const hourLabel =
+    language === 'zh'
+      ? mins
+        ? '时'
+        : '小时'
+      : language === 'zh-TW'
+        ? mins
+          ? '時'
+          : '小時'
+        : language === 'ja'
+          ? '時間'
+          : language === 'ko'
+            ? '시간'
+            : 'h';
+  const minuteLabel =
+    language === 'zh'
+      ? hours
+        ? '分'
+        : '分钟'
+      : language === 'zh-TW'
+        ? hours
+          ? '分'
+          : '分鐘'
+        : language === 'ja'
+          ? '分'
+          : language === 'ko'
+            ? '분'
+            : 'm';
   return (
     <time className="fact-duration" dateTime={`PT${total}M`} aria-label={formatDuration(total, language)}>
       {hours > 0 && (

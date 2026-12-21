@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import dayjs from 'dayjs';
-import { Expand, LocateFixed, MapPin, MapPinOff, Minus, Plus } from 'lucide-react';
+import { Expand, LocateFixed, MapPin, MapPinOff, Minus, Navigation, Plus } from 'lucide-react';
 import type { MapController, UniversalMapProps } from './UniversalMap';
 import { useCopy, valid } from '@/dashboard/format';
 import { useSettingsStore } from '@/store/settings';
 import { Sheet } from '@/dashboard/UI';
+import { buildExternalMapLink, openExternalMapNative } from '@/utils/mapLinks';
 
 function MapUnavailable() {
   const copy = useCopy();
@@ -23,10 +24,15 @@ const MapLayer = lazy(() =>
 export function validLocation(lat?: number, lon?: number) {
   return valid(lat) && valid(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0);
 }
-type MapProps = UniversalMapProps & { address?: string; timestamp?: string; home?: boolean };
-export function MapCard({ address, timestamp, home = false, ...props }: MapProps) {
+type MapProps = UniversalMapProps & {
+  address?: string;
+  targetLabel?: string;
+  timestamp?: string;
+  home?: boolean;
+};
+export function MapCard({ address, targetLabel, timestamp, home = false, ...props }: MapProps) {
   const copy = useCopy();
-  const { unit } = useSettingsStore();
+  const { unit, mapType } = useSettingsStore();
   const [open, show] = useState(false);
   const [dialogReady, setDialogReady] = useState(false);
   const inlineMap = useRef<MapController | null>(null);
@@ -56,6 +62,37 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
       ? props.marker.latitude.toFixed(5) + ', ' + props.marker.longitude.toFixed(5)
       : '';
   const title = address && address !== 'Unknown' ? address : coords || copy('暂无定位', 'No location');
+  const targetPoint = validLocation(props.marker?.latitude, props.marker?.longitude)
+    ? props.marker
+    : validLocation(props.endMarker?.latitude, props.endMarker?.longitude)
+      ? props.endMarker
+      : props.positions?.length
+        ? (() => {
+            const last = props.positions[props.positions.length - 1];
+            return validLocation(last?.latitude, last?.longitude)
+              ? { latitude: last.latitude, longitude: last.longitude }
+              : undefined;
+          })()
+        : undefined;
+  const externalLabel =
+    targetLabel?.trim() && targetLabel !== 'Unknown'
+      ? targetLabel.trim()
+      : address && address !== 'Unknown'
+        ? address.includes(' → ')
+          ? address.split(' → ').pop()!.trim()
+          : address
+        : undefined;
+  const externalLink = targetPoint
+    ? buildExternalMapLink({ ...targetPoint, label: externalLabel }, mapType)
+    : undefined;
+  const openMapLabel =
+    mapType === 'amap' ? copy('在高德地图中打开', 'Open in AMap') : copy('在地图 App 中打开', 'Open in Maps');
+  const openMapShort = mapType === 'amap' ? copy('高德地图', 'AMap') : copy('打开地图', 'Open Maps');
+  const isExternalHttps = !!externalLink?.href.startsWith('https://');
+  const handleOpenExternal = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!externalLink) return;
+    if (openExternalMapNative(externalLink.payload)) e.preventDefault();
+  };
   const body = (interactive: boolean, scrollWheel: boolean, controllerRef: typeof inlineMap) => (
     <Suspense fallback={<div className="skeleton map-placeholder" />}>
       <MapLayer {...props} interactive={interactive} scrollWheel={scrollWheel} controllerRef={controllerRef} />
@@ -73,6 +110,19 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
         >
           <Expand size={15} />
         </button>
+      )}
+      {externalLink && (
+        <a
+          className="map-ctrl map-open"
+          href={externalLink.href}
+          target={isExternalHttps ? '_blank' : undefined}
+          rel={isExternalHttps ? 'noreferrer' : undefined}
+          onClick={handleOpenExternal}
+          aria-label={openMapLabel}
+          title={openMapLabel}
+        >
+          <Navigation size={15} />
+        </a>
       )}
       {(canInteract || !allowExpand) && (
         <>
@@ -146,9 +196,24 @@ export function MapCard({ address, timestamp, home = false, ...props }: MapProps
             {dialogReady ? body(true, true, dialogMap) : <div className="skeleton map-placeholder" />}
             {controls(dialogMap, false)}
           </div>
-          <div className="map-bottom row">
-            <MapPin size={16} />
-            <b>{distribution ? label : title}</b>
+          <div className="map-bottom between">
+            <div className="row grow">
+              <MapPin size={16} />
+              <b>{distribution ? label : title}</b>
+            </div>
+            {externalLink && (
+              <a
+                className="pill map-open-pill"
+                href={externalLink.href}
+                target={isExternalHttps ? '_blank' : undefined}
+                rel={isExternalHttps ? 'noreferrer' : undefined}
+                onClick={handleOpenExternal}
+                aria-label={openMapLabel}
+              >
+                <Navigation size={14} />
+                {openMapShort}
+              </a>
+            )}
           </div>
         </Sheet>
       )}

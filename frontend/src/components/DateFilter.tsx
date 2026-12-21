@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSettingsStore } from '@/store/settings';
+import { translateCopy } from '@/utils/translations';
 import { getThemeColors } from '@/utils/theme';
 import { DatePicker } from '@/components/DatePicker';
 
@@ -178,7 +179,7 @@ export function DateFilter({ onFilter, className = '', initialPreset = 'last24h'
                             boxShadow: preset === p.id ? `0 0 0 1px ${colors.primary}40` : '0 8px 32px rgba(0, 0, 0, 0.2)',
                         }}
                     >
-                        {p.label[language]}
+                        {translateCopy(language, p.label.en, p.label.zh)}
                     </button>
                 ))}
             </div>

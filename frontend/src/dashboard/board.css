@@ -542,8 +542,13 @@
   min-height: 100%;
   grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1.08fr);
 }
+.timeline .section-heading {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
 .timeline .section-heading .row {
   gap: 3px;
+  margin-left: auto;
 }
 .timeline .section-heading > .row > .icon-btn {
   color: var(--muted);

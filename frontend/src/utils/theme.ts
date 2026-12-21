@@ -1,5 +1,6 @@
-import type { ThemeType } from '@/store/settings';
+import type { LanguageType, ThemeType } from '@/store/settings';
 import { generateThemeFromColor } from '@/utils/colorExtractor';
+import { translateCopy } from '@/utils/translations';
 
 // Complete theme color definitions
 export interface ThemeColors {
@@ -87,6 +88,10 @@ export const themeNames: Record<ThemeType | 'auto', { zh: string; en: string }> 
   aurora: { zh: '极光', en: 'Aurora' },
   auto: { zh: '自动取色', en: 'Adaptive' },
 };
+export function themeName(id: ThemeType | 'auto', language: LanguageType): string {
+  const entry = themeNames[id];
+  return translateCopy(language, entry.en, entry.zh);
+}
 export const themeConfigs: Record<ThemeType, ThemeColors> = {
   dark,
   light,

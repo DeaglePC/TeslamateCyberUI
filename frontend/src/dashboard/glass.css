@@ -1,0 +1,394 @@
+/* Curated Liquid Glass material layer — strictly for floating overlays and top-level
+   floating chrome (sheets, sheet close orbs, floating nav bars, map controls, floating
+   appbar pills/orbs, and chart tooltips). Embedded in-card controls stay crisp and quiet. */
+:root {
+  --lg-tint: rgb(38 41 48 / 0.56);
+  --lg-tint-hover: rgb(58 63 74 / 0.68);
+  --lg-tint-strong: rgb(28 30 35 / 0.78);
+  --lg-edge: rgb(255 255 255 / 0.28);
+  --lg-highlight: rgb(255 255 255 / 0.13);
+  --lg-subtle: rgb(255 255 255 / 0.085);
+  --lg-low: rgb(0 0 0 / 0.3);
+  --lg-shadow: rgb(0 0 0 / 0.42);
+  --lg-tip: rgb(32 35 42 / 0.78);
+}
+:root[data-theme='light'] {
+  --lg-tint: rgb(255 255 255 / 0.62);
+  --lg-tint-hover: rgb(255 255 255 / 0.82);
+  --lg-tint-strong: rgb(252 253 255 / 0.82);
+  --lg-edge: rgb(255 255 255 / 0.96);
+  --lg-highlight: rgb(255 255 255 / 0.72);
+  --lg-subtle: rgb(255 255 255 / 0.44);
+  --lg-low: rgb(15 23 42 / 0.1);
+  --lg-shadow: rgb(15 23 42 / 0.13);
+  --lg-tip: rgb(28 35 46 / 0.8);
+}
+:root[data-tinted][data-theme='dark'] {
+  --lg-tint: color-mix(in srgb, var(--card) 66%, transparent);
+  --lg-tint-hover: color-mix(in srgb, var(--raised) 76%, transparent);
+  --lg-tint-strong: color-mix(in srgb, var(--card) 82%, transparent);
+}
+:root[data-tinted][data-theme='light'] {
+  --lg-tint: color-mix(in srgb, var(--card) 68%, transparent);
+  --lg-tint-hover: color-mix(in srgb, var(--card) 86%, transparent);
+  --lg-tint-strong: color-mix(in srgb, var(--card) 84%, transparent);
+}
+
+/* Specular rim support for WebKit/Safari on mobile floating glass tab bar. */
+:root[data-material='glass'] .narrow .tabs:before {
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+}
+
+/* Keep the subtle vehicle info icon next to the mobile title quiet and borderless. */
+.appbar .title-info {
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+/* ---------- Floating Sheets / Modals ---------- */
+:root[data-glass='on'] .cy-sheet {
+  background:
+    linear-gradient(142deg, var(--lg-subtle), transparent 34%, transparent 72%, var(--lg-subtle)),
+    var(--lg-tint-strong);
+  backdrop-filter: saturate(185%) blur(28px);
+  -webkit-backdrop-filter: saturate(185%) blur(28px);
+  border: 1px solid var(--lg-highlight);
+  box-shadow:
+    0 24px 68px -18px var(--lg-shadow),
+    0 4px 16px -4px var(--lg-low),
+    inset 0 1px 1px var(--lg-edge),
+    inset 0 -1px 1px var(--lg-highlight);
+}
+:root[data-glass='on'] .cy-sheet::backdrop {
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+}
+:root[data-glass='on'] .sheet-frame > header {
+  border-bottom-color: var(--lg-highlight);
+  background: linear-gradient(180deg, var(--lg-subtle), transparent);
+}
+
+/* ---------- Floating Circular Glass Orbs (Sheet Close, Map Orbs, Appbar Back & Theme) ---------- */
+:root[data-glass='on']
+  :is(
+    .sheet-close,
+    .appbar .icon-btn.surface,
+    .appbar .icon-btn.back,
+    .map-controls > .map-ctrl
+  ) {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(135deg, var(--lg-subtle), transparent 44%, transparent 70%, var(--lg-subtle)),
+    var(--lg-tint);
+  backdrop-filter: saturate(185%) blur(16px);
+  -webkit-backdrop-filter: saturate(185%) blur(16px);
+  border: 0;
+  box-shadow:
+    0 4px 14px -3px var(--lg-shadow),
+    0 1px 3px -1px var(--lg-low),
+    inset 0 1px 1px var(--lg-edge),
+    inset 0 -1px 1px var(--lg-highlight),
+    inset 0 0 0 0.6px var(--lg-highlight);
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.16s cubic-bezier(0.22, 0.85, 0.3, 1),
+    color 0.16s ease;
+}
+
+:root[data-glass='on']
+  :is(
+    .sheet-close,
+    .appbar .icon-btn.surface,
+    .appbar .icon-btn.back,
+    .map-controls > .map-ctrl
+  )::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    radial-gradient(ellipse at var(--lg-mx, 24%) var(--lg-my, 0%), var(--bright), transparent 56%),
+    linear-gradient(
+      135deg,
+      var(--lg-edge) 0%,
+      transparent 34%,
+      var(--lg-low) 56%,
+      transparent 74%,
+      var(--lg-highlight) 100%
+    );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  opacity: 0.82;
+}
+
+:root[data-glass='on'] .sheet-close {
+  color: var(--ink);
+}
+:root[data-glass='on'] .narrow .appbar .back {
+  width: 36px;
+  height: 36px;
+  margin-left: 0;
+  margin-right: 10px;
+  color: var(--ink);
+}
+:root[data-glass='on'] .map-controls > .map-ctrl {
+  border-radius: 50%;
+}
+
+/* ---------- Floating Map Zoom Capsule & Speed Legend ---------- */
+:root[data-glass='on'] .map-zoom {
+  position: relative;
+  isolation: isolate;
+  border-radius: 17px;
+  border: 0;
+  background:
+    linear-gradient(135deg, var(--lg-subtle), transparent 42%, transparent 70%, var(--lg-subtle)),
+    var(--lg-tint);
+  backdrop-filter: saturate(185%) blur(16px);
+  -webkit-backdrop-filter: saturate(185%) blur(16px);
+  box-shadow:
+    0 6px 18px -4px var(--lg-shadow),
+    0 1px 4px -1px var(--lg-low),
+    inset 0 1px 1px var(--lg-edge),
+    inset 0 -1px 1px var(--lg-highlight),
+    inset 0 0 0 0.6px var(--lg-highlight);
+}
+:root[data-glass='on'] .map-zoom::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    radial-gradient(ellipse at var(--lg-mx, 24%) var(--lg-my, 0%), var(--bright), transparent 56%),
+    linear-gradient(
+      135deg,
+      var(--lg-edge) 0%,
+      transparent 34%,
+      var(--lg-low) 56%,
+      transparent 74%,
+      var(--lg-highlight) 100%
+    );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  opacity: 0.82;
+}
+:root[data-glass='on'] .map-zoom .map-ctrl {
+  border-radius: 0;
+}
+:root[data-glass='on'] .map-zoom .map-ctrl + .map-ctrl {
+  border-top-color: var(--lg-highlight);
+}
+@media (max-width: 749px) {
+  :root[data-glass='on'] .location .map-zoom .map-ctrl + .map-ctrl {
+    border-top: 0;
+    border-left-color: var(--lg-highlight);
+  }
+}
+
+:root[data-glass='on'] .map-legend {
+  border-radius: 999px;
+  background:
+    linear-gradient(125deg, var(--lg-subtle), transparent 55%),
+    var(--lg-tint);
+  border: 1px solid var(--lg-highlight);
+  backdrop-filter: saturate(175%) blur(14px);
+  -webkit-backdrop-filter: saturate(175%) blur(14px);
+  box-shadow:
+    0 4px 12px -4px var(--lg-shadow),
+    inset 0 1px 0.8px var(--lg-edge);
+}
+
+/* ---------- Floating Pills & Tablet Top Tabs ---------- */
+:root[data-glass='on'] :is(.pill, .top-tabs) {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(128deg, var(--lg-subtle), transparent 40%, transparent 72%, var(--lg-subtle)),
+    var(--lg-tint);
+  backdrop-filter: saturate(185%) blur(16px);
+  -webkit-backdrop-filter: saturate(185%) blur(16px);
+  border: 0;
+  box-shadow:
+    0 6px 20px -5px var(--lg-shadow),
+    0 1px 4px -1px var(--lg-low),
+    inset 0 1px 1px var(--lg-edge),
+    inset 0 -1px 1px var(--lg-highlight),
+    inset 0 0 0 0.6px var(--lg-highlight);
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.16s cubic-bezier(0.22, 0.85, 0.3, 1),
+    color 0.16s ease;
+}
+:root[data-glass='on'] :is(.pill, .top-tabs)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    radial-gradient(ellipse at var(--lg-mx, 26%) var(--lg-my, 0%), var(--bright), transparent 54%),
+    linear-gradient(
+      130deg,
+      var(--lg-edge) 0%,
+      transparent 32%,
+      var(--lg-low) 56%,
+      transparent 74%,
+      var(--lg-highlight) 100%
+    );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  opacity: 0.78;
+}
+:root[data-glass='on'] .top-tabs .nav-item[aria-current='page'] {
+  background:
+    linear-gradient(135deg, var(--lg-subtle), transparent 55%),
+    color-mix(in srgb, var(--accent) 18%, var(--lg-tint));
+  box-shadow:
+    inset 0 1px 0.8px var(--lg-edge),
+    inset 0 -1px 0.8px var(--lg-highlight),
+    0 2px 8px -2px var(--lg-low);
+}
+
+/* ---------- Floating Chart Tooltips ---------- */
+:root[data-glass='on'] :is(.graph .chart-tip, .viz-tip) {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.14), transparent 52%),
+    var(--lg-tip);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow:
+    0 12px 30px -8px rgb(0 0 0 / 0.45),
+    inset 0 1px 0.8px rgb(255 255 255 / 0.22);
+}
+
+/* ---------- Hover & Tactile Press States ---------- */
+@media (hover: hover) {
+  :root[data-glass='on']
+    :is(
+      .sheet-close,
+      .appbar .icon-btn.surface,
+      .appbar .icon-btn.back,
+      .map-controls > .map-ctrl,
+      .pill
+    ):hover:not(:disabled) {
+    background:
+      linear-gradient(135deg, var(--lg-subtle), transparent 44%, transparent 70%, var(--lg-subtle)),
+      var(--lg-tint-hover);
+    color: var(--ink);
+  }
+  :root[data-glass='on'] .map-zoom .map-ctrl:hover:not(:disabled) {
+    background: var(--lg-subtle);
+    color: var(--ink);
+  }
+}
+
+:root[data-glass='on']
+  :is(
+    .sheet-close,
+    .appbar .icon-btn.surface,
+    .appbar .icon-btn.back,
+    .map-controls > .map-ctrl,
+    .pill
+  ):active:not(:disabled) {
+  transform: scale(0.95);
+  filter: none;
+}
+
+/* ---------- Real Snell's Law Optical Refraction + Chromatic Aberration (Non-Apple / Chromium) ---------- */
+:root[data-glass='on'][data-glass-optics='refract']
+  :is(
+    .sheet-close,
+    .appbar .icon-btn.surface,
+    .appbar .icon-btn.back,
+    .map-controls > .map-ctrl
+  ) {
+  background:
+    linear-gradient(135deg, var(--lg-subtle), transparent 44%, transparent 72%, var(--lg-subtle)),
+    color-mix(in srgb, var(--lg-tint) 74%, transparent);
+  backdrop-filter: url(#lg-opt-orb) blur(2.5px) saturate(145%);
+  -webkit-backdrop-filter: url(#lg-opt-orb) blur(2.5px) saturate(145%);
+}
+
+:root[data-glass='on'][data-glass-optics='refract'] :is(.pill, .map-legend) {
+  backdrop-filter: url(#lg-opt-pill) blur(2.5px) saturate(145%);
+  -webkit-backdrop-filter: url(#lg-opt-pill) blur(2.5px) saturate(145%);
+}
+
+:root[data-glass='on'][data-glass-optics='refract'] :is(.top-tabs, .narrow .tabs) {
+  background:
+    linear-gradient(120deg, var(--lg-subtle), transparent 38%, transparent 72%, var(--lg-subtle)),
+    color-mix(in srgb, var(--lens-tint) 76%, transparent);
+  backdrop-filter: url(#lg-opt-bar) blur(3px) saturate(150%);
+  -webkit-backdrop-filter: url(#lg-opt-bar) blur(3px) saturate(150%);
+}
+
+:root[data-glass='on'][data-glass-optics='refract'] .map-zoom {
+  background:
+    linear-gradient(135deg, var(--lg-subtle), transparent 44%, transparent 72%, var(--lg-subtle)),
+    color-mix(in srgb, var(--lg-tint) 74%, transparent);
+  backdrop-filter: url(#lg-opt-vpill) blur(2.5px) saturate(145%);
+  -webkit-backdrop-filter: url(#lg-opt-vpill) blur(2.5px) saturate(145%);
+}
+
+@media (max-width: 749px) {
+  :root[data-glass='on'][data-glass-optics='refract'] .location .map-zoom {
+    backdrop-filter: url(#lg-opt-pill) blur(2.5px) saturate(145%);
+    -webkit-backdrop-filter: url(#lg-opt-pill) blur(2.5px) saturate(145%);
+  }
+}
+
+:root[data-glass='on'][data-glass-optics='refract'] .cy-sheet {
+  backdrop-filter: url(#lg-opt-sheet) blur(14px) saturate(155%);
+  -webkit-backdrop-filter: url(#lg-opt-sheet) blur(14px) saturate(155%);
+}
+
+:root[data-glass='on'][data-glass-optics='refract'] :is(.graph .chart-tip, .viz-tip) {
+  backdrop-filter: url(#lg-opt-sheet) blur(8px) saturate(155%);
+  -webkit-backdrop-filter: url(#lg-opt-sheet) blur(8px) saturate(155%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-glass='on']
+    :is(
+      .sheet-close,
+      .appbar .icon-btn.surface,
+      .appbar .icon-btn.back,
+      .map-controls > .map-ctrl,
+      .pill
+    ):active:not(:disabled) {
+    transform: none;
+  }
+}

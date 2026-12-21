@@ -37,7 +37,17 @@ declare global {
     cyberRefresh?: () => void;
     cyberOpenChargePricing?: (id: number) => boolean;
     cyberExport?: string;
-    cyberSystem?: { setLightAppearance: (light: boolean) => void };
+    cyberSystem?: {
+      setLightAppearance: (light: boolean) => void;
+      openMap?: (
+        provider: 'amap' | 'default',
+        lat: number,
+        lon: number,
+        gcjLat: number,
+        gcjLon: number,
+        label: string
+      ) => void;
+    };
     webkit?: {
       messageHandlers?: {
         cyberTabs?: Bridge<{
@@ -53,6 +63,14 @@ declare global {
         vehicleSnapshot?: Bridge<Record<string, unknown>>;
         dashboardPreview?: Bridge<PreviewEvent>;
         launchFleet?: LaunchHandler;
+        openMap?: Bridge<{
+          provider: 'amap' | 'default';
+          lat: number;
+          lon: number;
+          gcjLat: number;
+          gcjLon: number;
+          label: string;
+        }>;
       };
     };
   }

@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { carApi, chargeApi, driveApi, statsApi } from '@/services/api';
 import type { ChargeListItem, DriveListItem } from '@/types';
 import { useSettingsStore } from '@/store/settings';
+import { isChineseLanguage } from '@/utils/locale';
 import { useResource, invalidateResourceCache } from './useResource';
 import { clearDashboardPreview, dashboardPreviewBridge, notifyWatch } from './bridge';
 import { useWatchAppearance } from './useWatchAppearance';
@@ -145,7 +146,7 @@ function useFleet() {
     const odometer = primary.odometer || summary?.currentOdometer;
     const name = car.name || carName(car);
     const display = {
-      english: language === 'en', light: theme === 'light', metric: unit === 'metric',
+      english: !isChineseLanguage(language), light: theme === 'light', metric: unit === 'metric',
       body: body ?? undefined, ...posterFrame(paint),
     };
     rememberLaunch({ baseUrl, apiKey: apiKey || '', selectedCarId, ...display });

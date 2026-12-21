@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, MapPin, SlidersHorizontal } from 'lucide-react';
 import dayjs from 'dayjs';
 import { formatCurrency } from '@/utils/format';
+import { useSettingsStore } from '@/store/settings';
 import type { ChargeDetail } from '@/types';
 import { blank, useCopy, valid } from './format';
 import { ChargePricingSheet } from './ChargePricingSheet';
@@ -89,6 +90,7 @@ export function ChargeBill({
   onChange: () => void;
 }) {
   const copy = useCopy();
+  const { currency, language } = useSettingsStore();
   const [open, setOpen] = useState(false);
   const { state, pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -112,7 +114,7 @@ export function ChargeBill({
           .format('HH:mm')
       : blank
     : valid(charge.cost)
-      ? formatCurrency(charge.cost)
+      ? formatCurrency(charge.cost, currency, language)
       : copy('未设置', 'Not set');
   const unset = !active && !valid(charge.cost);
   return (

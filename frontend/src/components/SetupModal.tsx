@@ -2,6 +2,7 @@ import { verifiedFleet } from '@/services/launch';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, BookOpen, Link2, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { useSettingsStore } from '@/store/settings';
+import { isChineseLanguage } from '@/utils/locale';
 import { serverAddress, testConnection, type ConnectionProblem } from '@/services/connection';
 import { useCopy } from '@/dashboard/format';
 import { Brand, Segment } from '@/dashboard/UI';
@@ -293,7 +294,7 @@ export default function Setup({ initial, onComplete }: ServerFormProps) {
               ['zh', '中文'],
               ['en', 'EN'],
             ]}
-            value={language}
+            value={isChineseLanguage(language) ? 'zh' : 'en'}
             onChange={setLanguage}
           />
         </div>
