@@ -59,6 +59,9 @@ export function Sheet({
     const dialog = ref.current!;
     const active = document.activeElement;
     dialog.showModal();
+    if (!dialog.querySelector('[autofocus]')) {
+      dialog.focus({ preventScroll: true });
+    }
     window.dispatchEvent(new Event('cyber-navigation'));
     return () => {
       dialog.close();
@@ -69,6 +72,7 @@ export function Sheet({
   return createPortal(
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={`cy-sheet ${className}`}
       aria-labelledby={id}
       onCancel={(e) => {

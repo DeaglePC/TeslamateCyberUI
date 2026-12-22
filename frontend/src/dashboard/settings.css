@@ -279,6 +279,9 @@
 .cy-sheet[open] {
   animation: enter 0.17s ease-out;
 }
+.cy-sheet:focus {
+  outline: none;
+}
 .cy-sheet::backdrop {
   background: var(--overlay);
   backdrop-filter: blur(5px);
