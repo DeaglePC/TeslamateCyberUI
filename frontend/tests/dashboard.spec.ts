@@ -2095,3 +2095,59 @@ test('switching language auto-selects default currency and global currencies/lan
   await expect(page.locator('.pref-row').filter({ hasText: 'Währung' })).toContainText('£ GBP');
   expect(settings.currency).toBe('GBP');
 });
+
+test('sheets do not focus the close button by default while keeping keyboard navigation', async ({
+  page,
+  browserName,
+}) => {
+  await open(page);
+
+  const assertNoCloseFocus = async () => {
+    const dialog = page.locator('dialog.cy-sheet[open]');
+    await expect(dialog).toBeVisible();
+    const state = await dialog.evaluate((el) => {
+      const close = el.querySelector<HTMLElement>('.sheet-close');
+      return {
+        activeIsDialog: document.activeElement === el,
+        activeIsClose: document.activeElement === close,
+        closeFocusVisible: close ? close.matches(':focus-visible') : false,
+        dialogOutlineStyle: getComputedStyle(el).outlineStyle,
+      };
+    });
+    expect(state.activeIsDialog).toBe(true);
+    expect(state.activeIsClose).toBe(false);
+    expect(state.closeFocusVisible).toBe(false);
+    expect(state.dialogOutlineStyle).toBe('none');
+    return dialog;
+  };
+
+  // Date filter sheet on Drives page
+  await nav(page, '驾驶');
+  await page.locator('.head-actions .pill').tap();
+  let dialog = await assertNoCloseFocus();
+  if (browserName === 'chromium') {
+    await page.keyboard.press('Tab');
+    await expect(dialog.locator('.sheet-close')).toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  // Vehicle details sheet on Home page
+  await nav(page, '车况');
+  await page.locator('.title-info').tap();
+  dialog = await assertNoCloseFocus();
+  await dialog.locator('.sheet-close').tap();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  // Settings sheets (Language & Appearance)
+  await nav(page, '设置');
+  await page.locator('.pref-row').filter({ hasText: '语言' }).tap();
+  dialog = await assertNoCloseFocus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  await page.locator('.pref-row').filter({ hasText: '主题与背景' }).tap();
+  dialog = await assertNoCloseFocus();
+  await dialog.locator('.sheet-close').tap();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+});
